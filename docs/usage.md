@@ -91,13 +91,14 @@ Rules to remember:
 
 ## 5. The MCP tools
 
-All eight are read-only. Results use one envelope: `schema_version`, `data`, and `meta` (generated time, index version, freshness). Errors come back as `{"error": {"code", "message"}}` with a code such as `INVALID_INPUT`, `PROJECT_NOT_FOUND` or `INDEX_UNAVAILABLE`.
+All nine are read-only. Results use one envelope: `schema_version`, `data`, and `meta` (generated time, index version, freshness). Errors come back as `{"error": {"code", "message"}}` with a code such as `INVALID_INPUT`, `PROJECT_NOT_FOUND` or `INDEX_UNAVAILABLE`.
 
 | Tool | Input | Returns |
 |---|---|---|
 | `search_projects` | optional `query`, `state`, `provider`, `identity_status`, `language`, `language_status`, `documentation_only`, `marker`, `marker_state`, `technology`, `limit`, `cursor` | Matching projects (name, state, providers, languages), ordered by name, paged. Filters combine with AND; several values in one filter with OR. |
 | `get_project` | `project_id` | Identity and aliases; per checkout the remote, languages, file composition, markers, frameworks and the report status; the declared profile; open review candidates; timestamps. |
 | `get_project_dependencies` | `project_id` | Direct dependencies, dependents (at most 100, with a total), and a `coverage` object saying how far to trust the answer. |
+| `find_related_projects` | `project_id`, optional `relationship_types`, `limit`, `cursor` | The projects the profile declares as related (`depends_on`, `used_by`, `related_project`), with status, rule, evidence, and read time; declarations that match no project or several are listed unresolved, never guessed. |
 | `get_index_status` | none | Freshness (`current`, `stale`, `partial`, `unknown`), the latest run, project counts by state, open review candidates. |
 | `get_profile_guide` | none | How to write `.vyasa/project-profile.toml`: every field, limits, allowed values, an example. Works without an index. |
 | `get_profile_context` | `project_id` | The observed facts, the profile as read, the differences between them, and a short workflow for the agent. |
@@ -109,6 +110,7 @@ Typical questions:
 - "Which of my projects use FastAPI and have no tests?" -> `search_projects` with `technology=fastapi`, `marker=tests`, `marker_state=not_detected`.
 - "What is project X and how is it built?" -> `get_project`, then `get_project_report`.
 - "What does X depend on, and who depends on X?" -> `get_project_dependencies`.
+- "What does X say it is related to?" -> `find_related_projects` (declared relations only; a declaration that does not resolve is reported as unresolved).
 - "Is the index up to date?" -> `get_index_status`.
 
 ## 6. Letting an agent describe a repository
@@ -130,6 +132,7 @@ To refresh after the repository changes, have the agent update the files, commit
 ## 7. What is not provided yet
 
 - Google Sheets synchronization and GitHub or Bitbucket discovery (later phases).
-- `find_related_projects` and an MCP refresh tool (refresh is `vyasa scan`).
+- An MCP refresh tool (refresh is `vyasa scan`).
+- Related-project candidates derived from shared technologies, dependency ownership or duplicate flags: `find_related_projects` reports only relations a profile declares.
 - A staleness check of the report against the repository head, search over report text, and one report per checkout only.
 - Dependencies are direct and from root manifests only: no transitive dependencies, lockfiles or nested manifests.

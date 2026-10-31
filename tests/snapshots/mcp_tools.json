@@ -6,6 +6,64 @@
       "open_world_hint": false,
       "read_only_hint": true
     },
+    "description": "Find the projects a project declares as related in its profile (`project_id` from search_projects). Each result has the related `project_id` and `display_name`, its `relationship_type` (`depends_on`, `used_by`, or `related_project`), status `confirmed`, rule `declared_in_profile`, the profile field it came from in `evidence_refs`, and the `observed_at` time that profile was read. A declaration is resolved through a remote alias or an exact project name; one that matches no project (`not_indexed`) or several (`ambiguous`) is returned in `unresolved` with its identity and type, never guessed, so an empty `relationships` list does not prove there are no declared relations. `relationship_types` filters by type; results are ordered by name, then identifier, then type; `limit` is 1 to 100 (default 10) and `next_cursor` pages them. Only confirmed declarations are reported: no candidates are derived from technologies, dependencies, or duplicate flags.",
+    "input_schema": {
+      "properties": {
+        "cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cursor"
+        },
+        "limit": {
+          "default": 10,
+          "title": "Limit",
+          "type": "integer"
+        },
+        "project_id": {
+          "title": "Project Id",
+          "type": "string"
+        },
+        "relationship_types": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Relationship Types"
+        }
+      },
+      "required": [
+        "project_id"
+      ],
+      "title": "find_related_projectsArguments",
+      "type": "object"
+    },
+    "name": "find_related_projects"
+  },
+  {
+    "annotations": {
+      "destructive_hint": false,
+      "idempotent_hint": true,
+      "open_world_hint": false,
+      "read_only_hint": true
+    },
     "description": "Report how reliable the index is: freshness (current, stale, partial, unknown), the latest run, project counts by state, and the number of open review candidates.",
     "input_schema": {
       "properties": {},
