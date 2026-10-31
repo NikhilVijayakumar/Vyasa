@@ -145,6 +145,7 @@ def search_projects(
     technology: object = None,
     workspace: str | None = None,
     activity: str | None = None,
+    sort_order: str = "name",
     limit: int = DEFAULT_LIMIT,
     cursor: str | None = None,
     now: Callable[[], datetime] = _utc_now,
@@ -170,7 +171,18 @@ def search_projects(
     technologies = _technologies(technology)
     labels = _languages(language)
     kinds = _choices("language_status", language_status, LANGUAGE_STATUSES)
-    after = _decode(cursor) if cursor else None
+    if sort_order not in ("name", "workspace", "technology", "workspace-technology"):
+        raise IndexStoreError(INVALID_INPUT, "invalid sort order")
+    after = _decode(cursor) if cursor and sort_order == "name" else None
+    sort_after = None
+    if cursor and sort_order != "name":
+        try:
+            parts = json.loads(base64.urlsafe_b64decode(cursor.encode()))
+            if not isinstance(parts, list) or len(parts) != 4 or parts[0] != sort_order or not all(isinstance(x, str) for x in parts):
+                raise ValueError()
+            sort_after = parts[1:]
+        except (ValueError, TypeError, binascii.Error):
+            raise IndexStoreError(INVALID_CURSOR, "the cursor does not match this sort order")
 
     if activity is not None and activity not in ("active", "inactive", "unknown"):
         raise IndexStoreError(INVALID_INPUT, "invalid activity")
@@ -250,12 +262,23 @@ def search_projects(
             f" AND t.key IN ({', '.join('?' * len(technologies))}))"
         )
         args += technologies
+    workspace_key = "COALESCE((SELECT '0' || lower(MIN(c.root)) FROM checkouts c WHERE c.project_id = p.project_id), '1')"
+    technology_key = ("COALESCE((SELECT '0' || MIN(t.key) FROM checkouts c JOIN language_observations o ON o.observation_id = "
+                      "(SELECT MAX(observation_id) FROM language_observations WHERE checkout_id = c.checkout_id) "
+                      "JOIN checkout_technologies t ON t.observation_id = o.observation_id "
+                      "WHERE c.project_id = p.project_id AND c.state = 'active'), '1')")
+    keys = {"name": "''", "workspace": workspace_key, "technology": technology_key,
+            "workspace-technology": workspace_key + " || char(0) || " + technology_key}
+    sort_key = keys[sort_order]
     if after:
         where.append("(lower(p.display_name), p.project_id) > (?, ?)")
         args += list(after)
+    if sort_after:
+        where.append(f"({sort_key}, lower(p.display_name), p.project_id) > (?, ?, ?)")
+        args += sort_after
     rows = connection.execute(
-        f"SELECT p.project_id, p.display_name, p.state, {activity_column} AS activity, p.identity_status, lower(p.display_name) AS name_key"
-        f" FROM projects p WHERE {' AND '.join(where)} ORDER BY name_key, p.project_id LIMIT ?",
+        f"SELECT p.project_id, p.display_name, p.state, {activity_column} AS activity, p.identity_status, lower(p.display_name) AS name_key, {sort_key} AS sort_key"
+        f" FROM projects p WHERE {' AND '.join(where)} ORDER BY sort_key, name_key, p.project_id LIMIT ?",
         (*args, limit + 1),
     ).fetchall()
 
@@ -297,7 +320,7 @@ def search_projects(
     last = page[-1] if page else None
     data = {
         "projects": items,
-        "page": {"limit": limit, "next_cursor": _encode(last["name_key"], last["project_id"]) if more and last else None, "has_more": more},
+        "page": {"limit": limit, "next_cursor": (_encode(last["name_key"], last["project_id"]) if sort_order == "name" else base64.urlsafe_b64encode(json.dumps([sort_order, last["sort_key"], last["name_key"], last["project_id"]]).encode()).decode()) if more and last else None, "has_more": more},
     }
     return _envelope(connection, data, now())
 
