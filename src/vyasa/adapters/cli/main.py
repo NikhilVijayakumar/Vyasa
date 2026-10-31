@@ -19,6 +19,7 @@ from vyasa.application import profile_context
 from vyasa.application import query as queries
 from vyasa.application.configuration.workspace import load_workspace_config, check_roots, data_directory
 from vyasa.application.configuration.workspace_names import read_name, write_name
+from vyasa.application.configuration.workspace_add import add_workspace
 from vyasa.application.indexing.scan import RootResult, scan_workspace
 from vyasa.application.indexing.project_scan import scan_project
 from vyasa.application.scanning.frameworks import default_registry
@@ -150,7 +151,7 @@ def profile_context_command(path: str, out: TextIO, err: TextIO) -> int:
 def indexed_query(args: argparse.Namespace, environ: Mapping[str, str], out: TextIO) -> int:
     """Run one fixed indexed query; never create or update the index."""
     if args.operation == "capabilities":
-        out.write(json.dumps({"schema_version": "1", "data": {"capabilities": {"project_scan": 1}}}) + "\n")
+        out.write(json.dumps({"schema_version": "1", "data": {"capabilities": {"project_scan": 1, "project_activity": 1, "workspace_add": 1}}}) + "\n")
         return OK
     if args.operation == "version":
         try:
@@ -196,7 +197,7 @@ def indexed_query(args: argparse.Namespace, environ: Mapping[str, str], out: Tex
                 result = queries.get_index_status(connection)
             elif args.operation == "search":
                 result = queries.search_projects(connection, query=args.query, technology=args.technology,
-                                                 limit=args.limit, cursor=args.cursor, workspace=workspace)
+                                                 limit=args.limit, cursor=args.cursor, workspace=workspace, activity=args.activity)
             elif args.operation == "project":
                 result = queries.get_project(connection, args.project_id)
             elif args.operation == "dependencies":
@@ -243,9 +244,16 @@ def main(argv: Sequence[str] | None = None, environ: Mapping[str, str] | None = 
     scan_parser.add_argument("--config", help="path to a configuration file (default: config.toml in the data directory)")
     workspace_parser = commands.add_parser("workspace", help="manage local workspace metadata")
     workspace_commands = workspace_parser.add_subparsers(dest="workspace_operation", required=True)
+    add_parser = workspace_commands.add_parser("add")
+    add_parser.add_argument("--root", required=True)
     set_name_parser = workspace_commands.add_parser("set-name")
     set_name_parser.add_argument("--root", required=True)
     set_name_parser.add_argument("--name", required=True)
+    project_parser = commands.add_parser("project")
+    project_ops = project_parser.add_subparsers(dest="project_operation", required=True)
+    activity_parser = project_ops.add_parser("set-activity")
+    activity_parser.add_argument("--project", required=True)
+    activity_parser.add_argument("--activity", required=True)
     query_parser = commands.add_parser("query", help="query the existing index as JSON without scanning")
     operations = query_parser.add_subparsers(dest="operation", required=True)
     operations.add_parser("version", help="report the installed backend version")
@@ -254,6 +262,7 @@ def main(argv: Sequence[str] | None = None, environ: Mapping[str, str] | None = 
     operations.add_parser("workspaces", help="list configured workspace roots")
     operations.add_parser("technologies", help="list supported technology filters")
     search_parser = operations.add_parser("search", help="search indexed projects")
+    search_parser.add_argument("--activity")
     search_parser.add_argument("--query")
     search_parser.add_argument("--technology")
     search_parser.add_argument("--workspace")
@@ -267,7 +276,7 @@ def main(argv: Sequence[str] | None = None, environ: Mapping[str, str] | None = 
     )
     context_parser.add_argument("path", nargs="?", default=".", help="the repository root (default: the current directory)")
     arguments = list(sys.argv[1:] if argv is None else argv)
-    project_request = any(arg == "--project" or arg.startswith("--project=") for arg in arguments)
+    project_request = bool(arguments and arguments[0] == "scan") and any(arg == "--project" or arg.startswith("--project=") for arg in arguments)
     try:
         if project_request:
             with contextlib.redirect_stderr(io.StringIO()):
@@ -286,7 +295,33 @@ def main(argv: Sequence[str] | None = None, environ: Mapping[str, str] | None = 
             out.write(json.dumps({"error": {"code": "INVALID_INPUT", "message": "Invalid project scan arguments."}}) + "\n")
             return USAGE
         return project_scan_command(args.project, args.config, os.environ if environ is None else environ, out)
+    if args.command == "project":
+        path = index_path(os.environ if environ is None else environ)
+        if args.activity not in ("active", "inactive") or not args.project or not path.is_file():
+            out.write(json.dumps({"error": {"code": INVALID_INPUT, "message": "Invalid activity request or unavailable index."}}) + "\n")
+            return INDEX
+        try:
+            connection = open_index(path)
+            try:
+                changed = connection.execute("UPDATE projects SET activity = ? WHERE project_id = ?", (args.activity, args.project)).rowcount
+            finally:
+                connection.close()
+            if not changed:
+                raise IndexStoreError(INVALID_INPUT, "Project not found.")
+            out.write(json.dumps({"schema_version": "1", "data": {"project_id": args.project, "activity": args.activity}}) + "\n")
+            return OK
+        except IndexStoreError as error:
+            out.write(json.dumps({"error": {"code": error.code, "message": str(error)}}) + "\n")
+            return INDEX
     if args.command == "workspace":
+        if args.workspace_operation == "add":
+            try:
+                root = add_workspace(os.environ if environ is None else environ, args.root)
+                out.write(json.dumps({"schema_version": "1", "data": {"root": root}}) + "\n")
+                return OK
+            except (IndexStoreError, ConfigError) as error:
+                out.write(json.dumps({"error": {"code": INVALID_INPUT, "message": str(error)}}) + "\n")
+                return INDEX
         return name_workspace(args.root, args.name, os.environ if environ is None else environ, out)
     if args.command == "profile-context":
         return profile_context_command(args.path, out, err)

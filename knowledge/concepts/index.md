@@ -11,3 +11,4 @@
 * [Glossary](glossary.md) - Definitions of the terms Vyasa documents use, in one place.
 
 * [Workspace Names](workspace-names.md) - Human-managed local display names for configured workspace roots.
+* [Local Repository Activity](local-repository-activity.md) - User-managed local activity separate from scan and profile state.
