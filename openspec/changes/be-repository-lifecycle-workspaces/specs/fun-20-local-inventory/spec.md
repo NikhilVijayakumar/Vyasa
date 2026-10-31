@@ -28,3 +28,11 @@ The system SHALL return matching projects when workspace, technology, and local 
 - **GIVEN** indexed projects in different workspaces with different technologies and activity designations
 - **WHEN** the person filters by a workspace, technology and activity
 - **THEN** only projects matching all three are returned across all pages
+
+### Requirement: Inventory can be ordered by workspace and technology
+The desktop inventory SHALL support ordering by workspace, technology, or workspace then technology. Ordering SHALL apply before pagination and use project name and ID as deterministic tie breakers. For projects associated with multiple roots or technologies, the lexically first matching indexed value is used; absent values sort after present values. Workspace paths remain confined to the local CLI and desktop.
+
+#### Scenario: Ordering persists across pages
+- **GIVEN** projects from several workspaces and technologies
+- **WHEN** the person selects workspace then technology order and loads successive pages
+- **THEN** the combined results are ordered consistently without duplicates or omissions

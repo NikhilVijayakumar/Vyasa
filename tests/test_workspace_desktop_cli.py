@@ -88,3 +88,40 @@ def test_register_workspace_preserves_settings_and_rejects_overlap(tmp_path):
     code, out, _ = call(home, "workspace", "add", "--root", str(roots[0]))
     assert code != 0 and json.loads(out)["error"]
     assert config.read_bytes() == before
+
+
+def test_workspace_sort_is_stable_across_pages(tmp_path):
+    home, roots = setup(tmp_path)
+    assert call(home, "scan")[0] == 0
+    code, out, _ = call(home, "query", "search", "--sort", "workspace", "--limit", "1")
+    assert code == 0
+    first = json.loads(out)["data"]
+    assert first["projects"][0]["display_name"] == "alpha"
+    cursor = first["page"]["next_cursor"]
+    assert cursor
+    code, out, _ = call(home, "query", "search", "--sort", "workspace", "--limit", "1", "--cursor", cursor)
+    assert code == 0 and json.loads(out)["data"]["projects"][0]["display_name"] == "beta"
+    code, _, _ = call(home, "query", "search", "--sort", "technology", "--cursor", cursor)
+    assert code != 0
+
+
+def test_technology_and_combined_sort_across_pages(tmp_path):
+    home, roots = setup(tmp_path)
+    (roots[0] / "alpha" / "package.json").write_text('{"dependencies":{"react":"1"}}', encoding="utf-8")
+    (roots[1] / "beta" / "package.json").write_text('{"dependencies":{"express":"1"}}', encoding="utf-8")
+    assert call(home, "scan")[0] == 0
+    for sort, expected in (("technology", ["beta", "alpha"]), ("workspace-technology", ["alpha", "beta"])):
+        cursor = None
+        found = []
+        while True:
+            args = ["query", "search", "--sort", sort, "--limit", "1"]
+            if cursor:
+                args += ["--cursor", cursor]
+            code, out, _ = call(home, *args)
+            assert code == 0
+            data = json.loads(out)["data"]
+            found.extend(p["display_name"] for p in data["projects"])
+            cursor = data["page"]["next_cursor"]
+            if not cursor:
+                break
+        assert found == expected

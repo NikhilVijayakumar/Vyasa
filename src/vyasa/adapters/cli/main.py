@@ -151,7 +151,7 @@ def profile_context_command(path: str, out: TextIO, err: TextIO) -> int:
 def indexed_query(args: argparse.Namespace, environ: Mapping[str, str], out: TextIO) -> int:
     """Run one fixed indexed query; never create or update the index."""
     if args.operation == "capabilities":
-        out.write(json.dumps({"schema_version": "1", "data": {"capabilities": {"project_scan": 1, "project_activity": 1, "workspace_add": 1}}}) + "\n")
+        out.write(json.dumps({"schema_version": "1", "data": {"capabilities": {"project_scan": 1, "project_activity": 1, "workspace_add": 1, "inventory_sort": 1}}}) + "\n")
         return OK
     if args.operation == "version":
         try:
@@ -197,7 +197,7 @@ def indexed_query(args: argparse.Namespace, environ: Mapping[str, str], out: Tex
                 result = queries.get_index_status(connection)
             elif args.operation == "search":
                 result = queries.search_projects(connection, query=args.query, technology=args.technology,
-                                                 limit=args.limit, cursor=args.cursor, workspace=workspace, activity=args.activity)
+                                                 limit=args.limit, cursor=args.cursor, workspace=workspace, activity=args.activity, sort_order=args.sort)
             elif args.operation == "project":
                 result = queries.get_project(connection, args.project_id)
             elif args.operation == "dependencies":
@@ -262,6 +262,7 @@ def main(argv: Sequence[str] | None = None, environ: Mapping[str, str] | None = 
     operations.add_parser("workspaces", help="list configured workspace roots")
     operations.add_parser("technologies", help="list supported technology filters")
     search_parser = operations.add_parser("search", help="search indexed projects")
+    search_parser.add_argument("--sort", default="name")
     search_parser.add_argument("--activity")
     search_parser.add_argument("--query")
     search_parser.add_argument("--technology")

@@ -7,3 +7,5 @@ Workspace roots live in local TOML configuration. Preserve existing contents and
 The desktop uses both filters together, provides an activity action, a root picker and rename action, and a paginated inventory with status labels and empty/error/loading states. Older backend versions show unavailable actions instead of pretending edits succeeded.
 
 Knowledge: `knowledge/concepts/local-repository-activity.md`, `knowledge/concepts/workspace-names.md`, `knowledge/concepts/field-ownership.md`.
+
+Sorting uses indexed checkout roots and technologies from latest active checkout observations, not filesystem access. Each project sorts by the first lexical value for each requested dimension, with missing values last. Cursor keys include the selected ordering plus name and stable identity. Sorting is exposed only through the local desktop CLI, not the shared MCP interface, because workspace roots are local.
