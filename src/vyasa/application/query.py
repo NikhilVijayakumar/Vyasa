@@ -35,6 +35,8 @@ IDENTITY_STATUSES = ("resolved", "provisional", "ambiguous")
 PROVIDERS = ("github", "bitbucket", "gitlab", "other", "local", "none")
 LANGUAGE_STATUSES = ("files_detected", "declared")
 MARKER_STATES = ("detected", "not_detected")
+RELATIONSHIP_TYPES = ("depends_on", "used_by", "related_project")
+RELATED_LIMIT = 10
 
 
 def _utc_now() -> datetime:
@@ -109,6 +111,20 @@ def _decode(cursor: str) -> tuple[str, str]:
         key, project_id = json.loads(base64.urlsafe_b64decode(cursor.encode()))
         if isinstance(key, str) and isinstance(project_id, str):
             return key, project_id
+    except (ValueError, TypeError, binascii.Error):
+        pass
+    raise IndexStoreError(INVALID_CURSOR, "the cursor was not issued by this server")
+
+
+def _encode_relationship(name_key: str, project_id: str, relationship_type: str) -> str:
+    return base64.urlsafe_b64encode(json.dumps([name_key, project_id, relationship_type]).encode()).decode()
+
+
+def _decode_relationship(cursor: str) -> tuple[str, str, str]:
+    try:
+        parts = json.loads(base64.urlsafe_b64decode(cursor.encode()))
+        if isinstance(parts, list) and len(parts) == 3 and all(isinstance(part, str) for part in parts):
+            return parts[0], parts[1], parts[2]
     except (ValueError, TypeError, binascii.Error):
         pass
     raise IndexStoreError(INVALID_CURSOR, "the cursor was not issued by this server")
@@ -402,6 +418,102 @@ def get_project_dependencies(connection: sqlite3.Connection, project_id: str, *,
     if row is None:
         raise IndexStoreError(PROJECT_NOT_FOUND, "no project has that identifier")
     data = {"project_id": row["project_id"], "display_name": row["display_name"], **dependencies.project_dependencies(connection, project_id)}
+    return _envelope(connection, data, now())
+
+
+def _declared_relationships(fields: dict) -> list[tuple[str, str, str]]:
+    """(identity, relationship type, evidence reference) for every relationship a profile declares."""
+    declared: list[tuple[str, str, str]] = []
+    for item in fields.get("related_projects") or []:
+        if not isinstance(item, dict) or not isinstance(item.get("identity"), str):
+            continue
+        relation = item.get("relation")
+        if relation in ("depends_on", "used_by"):
+            declared.append((item["identity"], relation, "profile.related_projects"))
+        elif relation == "related":
+            declared.append((item["identity"], "related_project", "profile.related_projects"))
+    for label in fields.get("project.relationships.related_project_ids") or []:
+        if isinstance(label, str):
+            declared.append((label, "related_project", "profile.project.relationships.related_project_ids"))
+    return declared
+
+
+def _resolve_relationship(connection: sqlite3.Connection, identity: str) -> tuple[str | None, str | None]:
+    """The one indexed project an identity names, or why it cannot be resolved."""
+    rows = connection.execute("SELECT project_id FROM project_aliases WHERE alias_value = ?", (identity,)).fetchall()
+    if rows:
+        return rows[0][0], None
+    rows = connection.execute("SELECT project_id FROM projects WHERE lower(display_name) = lower(?)", (identity,)).fetchall()
+    if len(rows) == 1:
+        return rows[0][0], None
+    return None, "ambiguous" if rows else "not_indexed"
+
+
+def find_related_projects(
+    connection: sqlite3.Connection,
+    project_id: str,
+    *,
+    relationship_types: object = None,
+    limit: int = RELATED_LIMIT,
+    cursor: str | None = None,
+    now: Callable[[], datetime] = _utc_now,
+) -> dict:
+    """Confirmed relationships one project declares in its profile, resolved against the index."""
+    if not isinstance(project_id, str) or not project_id:
+        raise IndexStoreError(INVALID_INPUT, "project_id must be a non-empty string")
+    if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= MAX_LIMIT:
+        raise IndexStoreError(INVALID_INPUT, f"limit must be an integer from 1 to {MAX_LIMIT}")
+    if cursor is not None and not isinstance(cursor, str):
+        raise IndexStoreError(INVALID_INPUT, "cursor must be a string")
+    wanted = _choices("relationship_types", relationship_types, RELATIONSHIP_TYPES)
+    after = _decode_relationship(cursor) if cursor else None
+    if connection.execute("SELECT 1 FROM projects WHERE project_id = ?", (project_id,)).fetchone() is None:
+        raise IndexStoreError(PROJECT_NOT_FOUND, "no project has that identifier")
+
+    fields, observed_at = projects.declared_profile_fields(connection, project_id)
+    targets: dict[tuple[str, str], str] = {}
+    unresolved: set[tuple[str, str, str]] = set()
+    for identity, relationship_type, evidence in _declared_relationships(fields):
+        if wanted and relationship_type not in wanted:
+            continue
+        target, reason = _resolve_relationship(connection, identity)
+        if target is None:
+            unresolved.add((identity, relationship_type, reason))
+        elif target != project_id:
+            targets.setdefault((target, relationship_type), evidence)
+
+    names: dict[str, str] = {}
+    entries = []
+    for (target, relationship_type), evidence in targets.items():
+        if target not in names:
+            names[target] = connection.execute("SELECT display_name FROM projects WHERE project_id = ?", (target,)).fetchone()[0]
+        entries.append({
+            "project_id": target,
+            "display_name": names[target],
+            "relationship_type": relationship_type,
+            "relationship_status": "confirmed",
+            "rule_id": "declared_in_profile",
+            "evidence_refs": [evidence],
+            "observed_at": observed_at,
+            "name_key": names[target].lower(),
+        })
+    entries.sort(key=lambda entry: (entry["name_key"], entry["project_id"], entry["relationship_type"]))
+    if after:
+        entries = [entry for entry in entries if (entry["name_key"], entry["project_id"], entry["relationship_type"]) > after]
+    page = entries[:limit]
+    more = len(entries) > limit
+    next_cursor = _encode_relationship(page[-1]["name_key"], page[-1]["project_id"], page[-1]["relationship_type"]) if more and page else None
+    for entry in page:
+        del entry["name_key"]
+    data = {
+        "project_id": project_id,
+        "relationships": page,
+        "unresolved": [
+            {"identity": identity, "relationship_type": relationship_type, "reason": reason}
+            for identity, relationship_type, reason in sorted(unresolved)
+        ],
+        "page": {"limit": limit, "next_cursor": next_cursor, "has_more": more},
+    }
     return _envelope(connection, data, now())
 
 

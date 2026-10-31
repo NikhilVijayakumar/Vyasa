@@ -21,7 +21,7 @@ from vyasa.domain.git_remote import GitRemote  # noqa: E402
 
 SNAPSHOT = Path(__file__).parent / "snapshots" / "mcp_tools.json"
 SRC = Path(__file__).resolve().parents[1] / "src"
-TOOLS = ["get_index_status", "get_profile_context", "get_profile_guide", "get_project", "get_project_dependencies", "get_project_report", "get_report_template", "search_projects"]
+TOOLS = ["find_related_projects", "get_index_status", "get_profile_context", "get_profile_guide", "get_project", "get_project_dependencies", "get_project_report", "get_report_template", "search_projects"]
 
 
 def remote(identity):
@@ -54,7 +54,7 @@ def tools(index_file):
 # -- listing and pinning --------------------------------------------------------------------------------
 
 
-def test_exactly_eight_read_tools(index):
+def test_exactly_nine_read_tools(index):
     listed = tools(index)
     assert sorted(t.name for t in listed) == TOOLS
     assert all(t.description and t.input_schema for t in listed)
@@ -122,11 +122,40 @@ def test_dependencies_tool_takes_one_project_id(index):
     assert list(tool.input_schema["properties"]) == ["project_id"] and tool.input_schema["required"] == ["project_id"]
 
 
+def test_related_projects_tool_answers_from_the_declared_profile(index):
+    connection = open_index(index)
+    checkout = connection.execute(
+        "SELECT c.checkout_id FROM checkouts c JOIN projects p USING (project_id) WHERE p.display_name = 'alpha'"
+    ).fetchone()[0]
+    fields = {"related_projects": [{"identity": "beta", "relation": "depends_on"}, {"identity": "absent", "relation": "related"}]}
+    connection.execute(
+        "UPDATE checkout_profiles SET status = 'valid', fields = ?, problems = '[]', read_at = ? WHERE checkout_id = ?",
+        (json.dumps(fields), T0.isoformat(), checkout),
+    )
+    connection.commit()
+    connection.close()
+    pid = call(index, "search_projects", {"query": "alpha"}).structured_content["data"]["projects"][0]["project_id"]
+    data = call(index, "find_related_projects", {"project_id": pid}).structured_content["data"]
+    assert [(r["display_name"], r["relationship_type"], r["relationship_status"]) for r in data["relationships"]] == [
+        ("beta", "depends_on", "confirmed")
+    ]
+    assert data["unresolved"] == [{"identity": "absent", "relationship_type": "related_project", "reason": "not_indexed"}]
+    assert data["page"] == {"limit": 10, "next_cursor": None, "has_more": False}
+    assert str(ROOT) not in json.dumps(data)
+
+
+def test_related_projects_tool_takes_bounded_arguments(index):
+    (tool,) = [t for t in tools(index) if t.name == "find_related_projects"]
+    assert list(tool.input_schema["properties"]) == ["project_id", "relationship_types", "limit", "cursor"]
+    assert tool.input_schema["required"] == ["project_id"]
+
+
 def test_tools_leave_the_index_untouched(index):
     before = index.read_bytes()
     pid = call(index, "search_projects").structured_content["data"]["projects"][0]["project_id"]
     call(index, "get_project", {"project_id": pid})
     call(index, "get_project_dependencies", {"project_id": pid})
+    call(index, "find_related_projects", {"project_id": pid})
     call(index, "get_index_status")
     assert index.read_bytes() == before
 
@@ -147,6 +176,9 @@ def test_no_result_contains_the_root(index):
     ("get_project", {"project_id": "nope"}, "PROJECT_NOT_FOUND"),
     ("get_project_dependencies", {"project_id": "nope"}, "PROJECT_NOT_FOUND"),
     ("get_project_dependencies", {"project_id": ""}, "INVALID_INPUT"),
+    ("find_related_projects", {"project_id": "nope"}, "PROJECT_NOT_FOUND"),
+    ("find_related_projects", {"project_id": ""}, "INVALID_INPUT"),
+    ("find_related_projects", {"project_id": "x", "relationship_types": ["sibling"]}, "INVALID_INPUT"),
 ])
 def test_domain_failures_are_structured(index, name, args, code):
     result = call(index, name, args)

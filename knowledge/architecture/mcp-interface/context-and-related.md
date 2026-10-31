@@ -125,6 +125,9 @@ Discover other projects that may provide reusable code, architecture, tooling, o
 | `limit` | integer | No | Maximum results, default 10, maximum 100 |
 | `cursor` | string | No | Opaque pagination cursor |
 
+`technologies` and `include_candidates` are part of the target contract but are not implemented yet; the shipped v1
+tool returns declared relationships only (see 10.6).
+
 Supported relationship types may include:
 
 - `depends_on`
@@ -135,6 +138,25 @@ Supported relationship types may include:
 - `potential_duplicate`
 
 These types have different meanings and must not be treated as interchangeable.
+
+### 10.6 Shipped v1: Declared Relationships Only
+
+The tool as shipped reads the profile the profile view selects for the project (an active checkout first, a
+readable profile before an unreadable one, then the earliest seen) and returns only the relationships that profile
+declares. It returns no candidate types and derives nothing from technologies, dependencies, or duplicate flags.
+
+- Input: `project_id` (required), `relationship_types` (one of `depends_on`, `used_by`, `related_project`),
+  `limit` (1 to 100, default 10), `cursor`. `technologies` and `include_candidates` are not accepted.
+- Declarations: schema 1 `related_projects` entries keep `depends_on` and `used_by` and map `related` to
+  `related_project`; schema 2 `project.relationships.related_project_ids` labels map to `related_project`.
+- Resolution: an exact remote alias first, then an exact case-insensitive display name. No match is `not_indexed`;
+  several matches is `ambiguous`; both are returned in `unresolved` with the declared identity and type, never as a
+  project result. A declaration that resolves to the queried project is dropped.
+- Each relationship carries status `confirmed`, rule `declared_in_profile`, the declaring field in
+  `evidence_refs` (`profile.related_projects` or `profile.project.relationships.related_project_ids`), and the
+  profile read time as `observed_at`. Results are deduplicated by target project and type, ordered by
+  case-insensitive name, then identifier, then type; `unresolved` is ordered by identity then type and is not
+  paginated. The envelope's `meta.freshness` still describes the whole index.
 
 ### 10.3 Relationship Evidence
 

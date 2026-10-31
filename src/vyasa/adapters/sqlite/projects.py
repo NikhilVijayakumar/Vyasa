@@ -339,14 +339,19 @@ def checkout_languages(connection: sqlite3.Connection, checkout_id: int) -> dict
     return result
 
 
-def project_profile(connection: sqlite3.Connection, project_id: str) -> dict:
-    """The profile shown for a project: an active checkout first, readable before not, then the earliest seen."""
-    row = connection.execute(
-        "SELECT p.status, p.fields, p.problems FROM checkouts c LEFT JOIN checkout_profiles p USING (checkout_id)"
+def _selected_profile(connection: sqlite3.Connection, project_id: str) -> sqlite3.Row | None:
+    """The profile row the profile view shows: an active checkout first, readable before not, then the earliest seen."""
+    return connection.execute(
+        "SELECT p.status, p.fields, p.problems, p.read_at FROM checkouts c LEFT JOIN checkout_profiles p USING (checkout_id)"
         " WHERE c.project_id = ? ORDER BY (c.state = 'active') DESC, (p.status IN ('valid', 'invalid')) DESC,"
         " c.first_seen_at, c.checkout_id LIMIT 1",
         (project_id,),
     ).fetchone()
+
+
+def project_profile(connection: sqlite3.Connection, project_id: str) -> dict:
+    """The profile shown for a project: an active checkout first, readable before not, then the earliest seen."""
+    row = _selected_profile(connection, project_id)
     if row is None or row["status"] is None:
         return {"status": ABSENT, "source": PROFILE_PATH, "declared": {}, "problems": []}
     return {
@@ -355,6 +360,14 @@ def project_profile(connection: sqlite3.Connection, project_id: str) -> dict:
         "declared": {k: {"value": v, "status": "declared"} for k, v in json.loads(row["fields"]).items()},
         "problems": json.loads(row["problems"]),
     }
+
+
+def declared_profile_fields(connection: sqlite3.Connection, project_id: str) -> tuple[dict, str | None]:
+    """The stored fields and read time of the selected profile, or empty fields when it is absent."""
+    row = _selected_profile(connection, project_id)
+    if row is None or row["status"] is None:
+        return {}, None
+    return json.loads(row["fields"]), row["read_at"]
 
 
 def upsert(connection: sqlite3.Connection, candidate: Candidate, root: Path, run_id: str, now: datetime) -> str:

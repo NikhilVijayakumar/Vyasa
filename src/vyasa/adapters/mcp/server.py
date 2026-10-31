@@ -108,6 +108,16 @@ def build_server(index_file: Path) -> MCPServer:
         return _run(index_file, queries.get_project_dependencies, project_id)
 
     @server.tool(annotations=READ_ONLY)
+    def find_related_projects(
+        project_id: str,
+        relationship_types: list[str] | str | None = None,
+        limit: int = queries.RELATED_LIMIT,
+        cursor: str | None = None,
+    ) -> CallToolResult:
+        """Find the projects a project declares as related in its profile (`project_id` from search_projects). Each result has the related `project_id` and `display_name`, its `relationship_type` (`depends_on`, `used_by`, or `related_project`), status `confirmed`, rule `declared_in_profile`, the profile field it came from in `evidence_refs`, and the `observed_at` time that profile was read. A declaration is resolved through a remote alias or an exact project name; one that matches no project (`not_indexed`) or several (`ambiguous`) is returned in `unresolved` with its identity and type, never guessed, so an empty `relationships` list does not prove there are no declared relations. `relationship_types` filters by type; results are ordered by name, then identifier, then type; `limit` is 1 to 100 (default 10) and `next_cursor` pages them. Only confirmed declarations are reported: no candidates are derived from technologies, dependencies, or duplicate flags."""
+        return _run(index_file, queries.find_related_projects, project_id, relationship_types=relationship_types, limit=limit, cursor=cursor)
+
+    @server.tool(annotations=READ_ONLY)
     def get_profile_context(project_id: str) -> CallToolResult:
         """Give a coding agent what Vyasa observed about one project, to write or update its profile from evidence: the checkouts with their languages, file counts, markers, and frameworks from the latest scan; the profile as read; for each checkout the differences between the declared profile and those observations (findings for a person to review, claimed only where the scan was complete); and a short workflow. Use `project_id` from search_projects. Vyasa never launches an agent and never writes the profile: the agent writes `.vyasa/project-profile.toml` itself, after calling get_profile_guide."""
         return _run(index_file, profile_context.profile_context, project_id)

@@ -1,5 +1,8 @@
 # Knowledge Update Log
 
+## 2026-10-31
+* **Update**: [MCP Interface: Project Context and Related Projects Tools](/architecture/mcp-interface/context-and-related.md) records the shipped v1 `find_related_projects` surface: declared relationships only, alias-then-name resolution, unresolved reporting, and the deferred candidate filters.
+
 ## 2026-10-29
 * **Update**: [Frameworks Come From Strictly Read Root Manifests With Scoped Dependencies and Honest States](/decisions/framework-detection-from-manifests.md) now states that one dependency row is kept per name and scope, so a package declared twice in one scope is stored once.
 
