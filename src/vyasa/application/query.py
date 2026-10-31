@@ -144,6 +144,7 @@ def search_projects(
     marker_state: object = None,
     technology: object = None,
     workspace: str | None = None,
+    activity: str | None = None,
     limit: int = DEFAULT_LIMIT,
     cursor: str | None = None,
     now: Callable[[], datetime] = _utc_now,
@@ -171,8 +172,14 @@ def search_projects(
     kinds = _choices("language_status", language_status, LANGUAGE_STATUSES)
     after = _decode(cursor) if cursor else None
 
+    if activity is not None and activity not in ("active", "inactive", "unknown"):
+        raise IndexStoreError(INVALID_INPUT, "invalid activity")
+    activity_column = "p.activity" if connection.execute("PRAGMA user_version").fetchone()[0] >= 13 else "NULL"
     # Clauses are fixed strings; every value is bound.
     where, args = ["1 = 1"], []
+    if activity is not None:
+        where.append(f"COALESCE({activity_column}, 'unknown') = ?")
+        args.append(activity)
     if workspace is not None:
         if not isinstance(workspace, str) or not workspace:
             raise IndexStoreError(INVALID_INPUT, "workspace must be a non-empty root")
@@ -247,7 +254,7 @@ def search_projects(
         where.append("(lower(p.display_name), p.project_id) > (?, ?)")
         args += list(after)
     rows = connection.execute(
-        "SELECT p.project_id, p.display_name, p.state, p.identity_status, lower(p.display_name) AS name_key"
+        f"SELECT p.project_id, p.display_name, p.state, {activity_column} AS activity, p.identity_status, lower(p.display_name) AS name_key"
         f" FROM projects p WHERE {' AND '.join(where)} ORDER BY name_key, p.project_id LIMIT ?",
         (*args, limit + 1),
     ).fetchall()
@@ -272,6 +279,7 @@ def search_projects(
             "project_id": row["project_id"],
             "display_name": row["display_name"],
             "state": row["state"],
+            "activity": row["activity"] or "unknown",
             "identity_status": row["identity_status"],
             "providers": sorted({c["provider"] for c in checkouts}),
             "has_open_candidates": flagged is not None,
@@ -313,7 +321,7 @@ def get_project(
     if not isinstance(project_id, str) or not project_id:
         raise IndexStoreError(INVALID_INPUT, "project_id must be a non-empty string")
     row = connection.execute(
-        "SELECT project_id, display_name, state, identity_status, identity_source, created_at, updated_at, last_seen_at"
+        "SELECT project_id, display_name, state, activity, identity_status, identity_source, created_at, updated_at, last_seen_at"
         " FROM projects WHERE project_id = ?",
         (project_id,),
     ).fetchone()
@@ -352,6 +360,7 @@ def get_project(
         "project_id": row["project_id"],
         "display_name": row["display_name"],
         "state": row["state"],
+        "activity": row["activity"] or "unknown",
         "identity": {
             "status": row["identity_status"],
             "source": row["identity_source"],

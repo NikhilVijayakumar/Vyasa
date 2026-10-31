@@ -53,3 +53,5 @@
 
 * **Creation (2026-10-30):** Added [Workspace Names](/concepts/workspace-names.md), human-managed local metadata for configured roots.
 * **Creation (2026-10-30):** Added [Project-Scoped Scans Preserve Workspace Freshness](/decisions/project-scoped-scan-freshness.md) as a draft decision.
+
+* **Creation**: [Local Repository Activity](/concepts/local-repository-activity.md) distinguishes local user annotations from scan and profile state.

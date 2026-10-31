@@ -70,3 +70,21 @@ def test_workspace_filter_applies_before_pagination(tmp_path):
     assert code == 0
     assert {first["projects"][0]["display_name"], second["projects"][0]["display_name"]} == {"alpha", "zeta"}
     assert not second["page"]["has_more"]
+
+
+def test_register_workspace_preserves_settings_and_rejects_overlap(tmp_path):
+    home, roots = setup(tmp_path)
+    config = home / "config.toml"
+    config.write_text(config.read_text(encoding="utf-8") + "\n[report]\nmax_file_kib = 300\n", encoding="utf-8")
+    new_root = tmp_path / "three"
+    new_root.mkdir()
+    code, out, _ = call(home, "workspace", "add", "--root", str(new_root))
+    assert code == 0, out
+    code, out, _ = call(home, "query", "workspaces")
+    assert {x["root"] for x in json.loads(out)["data"]["workspaces"]} == {str(x) for x in [*roots, new_root]}
+    import tomllib
+    assert tomllib.loads(config.read_text(encoding="utf-8"))["report"]["max_file_kib"] == 300
+    before = config.read_bytes()
+    code, out, _ = call(home, "workspace", "add", "--root", str(roots[0]))
+    assert code != 0 and json.loads(out)["error"]
+    assert config.read_bytes() == before
