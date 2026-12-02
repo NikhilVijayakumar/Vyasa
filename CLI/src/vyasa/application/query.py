@@ -1,7 +1,7 @@
 """Read-only questions about the index: search, one project, and index status.
 
 Every function takes a connection opened read-only and never writes or scans. Absolute paths and scanned
-roots are left out unless the caller asks. Nothing here knows about MCP.
+roots are left out unless the caller asks. Nothing here knows about any transport.
 """
 
 from __future__ import annotations

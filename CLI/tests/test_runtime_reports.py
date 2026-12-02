@@ -1,20 +1,11 @@
-import asyncio
+"""The report actions, ported from the retired tool tests."""
+
 import json
 
 import pytest
+from actions_support import call
 
-pytest.importorskip("mcp")
-from mcp import Client  # noqa: E402
-
-from vyasa.adapters.mcp.server import build_server  # noqa: E402
-from vyasa.domain.report import report_template  # noqa: E402
-
-
-def call(index_file, name, arguments=None):
-    async def go():
-        async with Client(build_server(index_file)) as client:
-            return await client.call_tool(name, arguments or {})
-    return asyncio.run(go())
+from vyasa.domain.report import report_template
 
 
 def test_template_needs_no_index_and_creates_nothing(tmp_path):
@@ -92,7 +83,7 @@ def test_a_project_without_a_stored_observation_is_not_assessed(index):
 
 
 def test_a_project_whose_report_is_missing_says_not_present(tmp_path):
-    path = tmp_path / "i.sqlite3"
+    path = tmp_path / "index.sqlite3"
     db = open_index(path)
     store(db, make_run([replace(repo("gamma"), report=ReportResult(NOT_PRESENT))]))
     db.close()
@@ -106,7 +97,7 @@ def test_unknown_project_is_refused(index):
 
 
 def test_earlier_sections_stay_servable_after_a_failed_read_and_say_where_they_came_from(tmp_path):
-    path = tmp_path / "i.sqlite3"
+    path = tmp_path / "index.sqlite3"
     db = open_index(path)
     store(db, make_run([replace(repo("alpha"), report=read_report(TEXT, ReportLimits(), "h1"))]))
     failed = ReportResult(UNREADABLE, reason="could not be read")
@@ -141,7 +132,7 @@ def test_the_template_shows_the_limits_of_the_latest_scan(index):
 
 
 def test_the_template_falls_back_to_defaults_on_an_index_without_report_data(tmp_path):
-    path = tmp_path / "i.sqlite3"
+    path = tmp_path / "index.sqlite3"
     db = open_index(path)
     store(db, make_run([repo("alpha")]))
     db.close()
@@ -149,7 +140,7 @@ def test_the_template_falls_back_to_defaults_on_an_index_without_report_data(tmp
 
 
 def test_an_index_from_before_reports_answers_not_assessed(tmp_path):
-    path = tmp_path / "i.sqlite3"
+    path = tmp_path / "index.sqlite3"
     db = open_index(path)
     store(db, make_run([repo("alpha")]))
     db.execute("DROP TABLE report_sections")
@@ -165,14 +156,6 @@ def test_the_tools_are_read_only_and_the_index_is_unchanged(index):
     report_of(index, "alpha")
     call(index, "get_report_template")
     assert index.read_bytes() == before
-
-
-def test_report_tool_inputs_are_not_paths(index):
-    from test_mcp_server import tools
-
-    [tool] = [t for t in tools(index) if t.name == "get_project_report"]
-    assert set(tool.input_schema["properties"]) == {"project_id", "section"}
-    assert {name for name, _ in SECTIONS} >= {"Overview"} and INVALID == "invalid"
 
 
 def test_the_context_workflow_names_the_report_and_shows_status_only(index):

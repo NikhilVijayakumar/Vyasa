@@ -43,13 +43,13 @@ def _failure(error: Exception) -> ProtocolError:
     return ProtocolError(INVALID_INPUT, str(error))
 
 
-def create_app(environ: Mapping[str, str] | None = None) -> Application:
+def create_app(environ: Mapping[str, str] | None = None, name: str = "vyasa") -> Application:
     env = os.environ if environ is None else environ
     try:
         backend = version("vyasa")
     except PackageNotFoundError:
         backend = "0+unknown"
-    app = Application("vyasa", backend)
+    app = Application(name, backend)  # names are unique among live objects; tests pass their own
 
     def action(name: str, run: Callable[[dict], dict], allowed: tuple[str, ...] = (), required: tuple[str, ...] = ()) -> None:
         @app.action(name, validate=_fields(allowed, required))
