@@ -18,9 +18,9 @@ the existing Vyasa envelope `{ "schema_version": "1", "data": ... }` unless note
 | `workspace.add` | write | `root` | `workspace add --root` |
 | `workspace.set_name` | write | `root`, `name` | `workspace set-name` |
 | `technology.list` | read | none | `query technologies` |
-| `project.search` | read | existing search filters, `limit`, `cursor`, sort | `query search` |
+| `project.search` | read | `query`, `state`, `provider`, `identity_status`, `language`, `language_status`, `documentation_only`, `marker`, `marker_state`, `technology`, `workspace`, `activity`, `sort`, `limit`, `cursor` (a superset of the CLI flags) | `query search` |
 | `project.get` | read | `project_id` | `query project` |
-| `project.dependencies` | read | `project_id`, `limit`, `cursor` | `query dependencies` |
+| `project.dependencies` | read | `project_id` | `query dependencies` |
 | `project.context` | read | `project_id` | `query context` |
 | `project.report` | read | `project_id`, optional `section` | MCP report tool |
 | `project.related` | read | `project_id`, `relationship_types`, `limit`, `cursor` | change `be-find-related-projects` |

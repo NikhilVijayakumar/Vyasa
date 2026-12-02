@@ -16,6 +16,7 @@ from typing import TextIO
 
 from vyasa.adapters.sqlite.database import open_index
 from vyasa.application import operations, profile_context
+from vyasa.application.operations import selected_root
 from vyasa.application import query as queries
 from vyasa.application.configuration.workspace import load_workspace_config, check_roots, data_directory
 from vyasa.application.configuration.workspace_names import read_name, write_name
@@ -49,14 +50,6 @@ def _root_lines(result: RootResult) -> list[str]:
         lines.append(f"  {len(run.issues) + run.issues_omitted} directories could not be read")
     lines += [f"  skipped {w.reason} x{w.count}: {w.advice}" for w in run.warnings]
     return lines
-
-
-def selected_root(config, requested: str) -> Path:
-    key = os.path.normcase(os.path.normpath(requested))
-    root = next ( (r for r in config.roots if os.path.normcase(os.path.normpath(str(r))) == key), None )
-    if root is None:
-        raise IndexStoreError(INVALID_INPUT, "The workspace is not a configured root.")
-    return root
 
 
 def scan(config_path: str | None, environ: Mapping[str, str], out: TextIO, err: TextIO, workspace: str | None = None) -> int:
@@ -170,27 +163,21 @@ def indexed_query(args: argparse.Namespace, environ: Mapping[str, str], out: Tex
         except (IndexStoreError, ConfigError) as error:
             out.write(json.dumps({"error": {"code": INVALID_INPUT, "message": str(error)}}) + "\n")
             return INDEX
-    path = index_path(environ)
     try:
-        if not path.is_file():
-            raise IndexStoreError(UNAVAILABLE, "The index is not available. Run a scan first.")
-        connection = open_index(path, read_only=True)
-        try:
-            if args.operation == "status":
-                result = queries.get_index_status(connection)
-            elif args.operation == "search":
-                result = queries.search_projects(connection, query=args.query, technology=args.technology,
-                                                 limit=args.limit, cursor=args.cursor, workspace=workspace, activity=args.activity, sort_order=args.sort)
-            elif args.operation == "project":
-                result = queries.get_project(connection, args.project_id)
-            elif args.operation == "dependencies":
-                result = queries.get_project_dependencies(connection, args.project_id)
-            elif args.operation == "context":
-                result = profile_context.profile_context(connection, args.project_id)
-            else:
-                result = queries.get_project_report(connection, args.project_id)
-        finally:
-            connection.close()
+        if args.operation == "status":
+            result = operations.index_status(environ)
+        elif args.operation == "search":
+            result = operations.read(environ, queries.search_projects, query=args.query, technology=args.technology,
+                                     limit=args.limit, cursor=args.cursor, workspace=workspace, activity=args.activity,
+                                     sort_order=args.sort)
+        elif args.operation == "project":
+            result = operations.get_project(environ, args.project_id)
+        elif args.operation == "dependencies":
+            result = operations.project_dependencies(environ, args.project_id)
+        elif args.operation == "context":
+            result = operations.project_context(environ, args.project_id)
+        else:
+            result = operations.project_report(environ, args.project_id)
     except IndexStoreError as error:
         out.write(json.dumps({"error": {"code": error.code, "message": str(error).split(": ", 1)[-1]}}) + "\n")
         return INDEX

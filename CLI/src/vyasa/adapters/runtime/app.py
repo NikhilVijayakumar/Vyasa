@@ -16,11 +16,24 @@ from vyasa.application import operations
 from vyasa.domain.index import INVALID_INPUT, IndexStoreError
 from vyasa.domain.workspace_config import ConfigError
 
+SEARCH_FIELDS = ("query", "state", "provider", "identity_status", "language", "language_status", "documentation_only",
+                 "marker", "marker_state", "technology", "workspace", "activity", "sort", "limit", "cursor")
+RELATED_FIELDS = ("relationship_types", "limit", "cursor")
 
-def _no_payload(payload: dict) -> dict:
-    if payload:
-        raise ValueError("This action takes no input.")
-    return payload
+
+def _fields(allowed: tuple[str, ...] = (), required: tuple[str, ...] = ()) -> Callable[[dict], dict]:
+    """A payload check: only the allowed names, every required one present."""
+
+    def check(payload: dict) -> dict:
+        unknown = sorted(set(payload) - set(allowed) - set(required))
+        if unknown:
+            raise ValueError("Unknown input: " + ", ".join(unknown))
+        missing = [name for name in required if name not in payload]
+        if missing:
+            raise ValueError("Missing input: " + ", ".join(missing))
+        return payload
+
+    return check
 
 
 def _failure(error: Exception) -> ProtocolError:
@@ -37,19 +50,35 @@ def create_app(environ: Mapping[str, str] | None = None) -> Application:
         backend = "0+unknown"
     app = Application("vyasa", backend)
 
-    def action(name: str, run: Callable[[], dict]) -> None:
-        @app.action(name, validate=_no_payload)
+    def action(name: str, run: Callable[[dict], dict], allowed: tuple[str, ...] = (), required: tuple[str, ...] = ()) -> None:
+        @app.action(name, validate=_fields(allowed, required))
         def handler(payload, context):  # noqa: ARG001 - the framework passes both
+            """Vyasa operation."""
             try:
-                return run()
+                return run(payload)
             except (IndexStoreError, ConfigError) as error:
                 raise _failure(error) from None
 
-        handler.__doc__ = f"Vyasa operation {name}."
+    def search(p: dict) -> dict:
+        filters = dict(p)
+        if "sort" in filters:
+            filters["sort_order"] = filters.pop("sort")
+        return operations.search_projects(env, **filters)
 
-    action("backend.version", operations.backend_version)
-    action("backend.capabilities", operations.capabilities)
-    action("technology.list", operations.technologies)
-    action("workspace.list", lambda: operations.workspaces(env))
-    action("index.status", lambda: operations.index_status(env))
+    action("backend.version", lambda p: operations.backend_version())
+    action("backend.capabilities", lambda p: operations.capabilities())
+    action("technology.list", lambda p: operations.technologies())
+    action("workspace.list", lambda p: operations.workspaces(env))
+    action("index.status", lambda p: operations.index_status(env))
+    action("project.search", search, SEARCH_FIELDS)
+    action("project.get", lambda p: operations.get_project(env, p["project_id"]), required=("project_id",))
+    action("project.dependencies", lambda p: operations.project_dependencies(env, p["project_id"]), required=("project_id",))
+    action("project.context", lambda p: operations.project_context(env, p["project_id"]), required=("project_id",))
+    action("project.report", lambda p: operations.project_report(env, p["project_id"], p.get("section")),
+           ("section",), ("project_id",))
+    action("project.related",
+           lambda p: operations.related_projects(env, p["project_id"], **{k: v for k, v in p.items() if k != "project_id"}),
+           RELATED_FIELDS, ("project_id",))
+    action("profile.guide", lambda p: operations.profile_guide())
+    action("report.template", lambda p: operations.report_template(env))
     return app

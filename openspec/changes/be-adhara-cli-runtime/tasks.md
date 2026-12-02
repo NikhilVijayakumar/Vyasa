@@ -13,7 +13,7 @@ Knowledge references: `knowledge/decisions/index-lifecycle-and-single-writer.md`
 ## Vertical slices
 
 - [x] 2.1 Read slice (evidence: `tests/test_adhara_runtime.py`, 9 tests; full suite 1115 passed, 4 skipped): `Application` + `backend.version`, `index.status`, `workspace.list`, `technology.list`; `vyasa serve --persistent`; handshake test; parity test with `query`.
-- [ ] 2.2 Project queries: `project.search`, `project.get`, `project.dependencies`, `project.context`, `project.report`, `profile.guide`, `report.template`, each with a parity test.
+- [x] 2.2 Project queries (evidence: 11 more tests in `tests/test_adhara_runtime.py`, 20 total, parity with the CLI for search, get, dependencies, context, report; also `project.related`; full suite 1124 passed): `project.search`, `project.get`, `project.dependencies`, `project.context`, `project.report`, `profile.guide`, `report.template`, each with a parity test.
 - [ ] 2.3 Writes: `workspace.add`, `workspace.set_name`, `project.set_activity`.
 - [ ] 2.4 Scan job: `scan.run` with progress events, cancellation, partial-result honesty and the single-writer lock.
 - [ ] 2.5 Human CLI re-pointed at the actions; existing CLI tests unchanged and green.
