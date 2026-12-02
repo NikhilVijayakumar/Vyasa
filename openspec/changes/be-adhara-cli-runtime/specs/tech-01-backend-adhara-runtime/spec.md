@@ -34,11 +34,11 @@ The system SHALL keep the commands `scan`, `workspace`, `project` and `query` an
 
 ### Requirement: A scan is a managed job with progress events
 
-The system SHALL run a scan as an application job that emits `scan.progress` events carrying checkout counts and SHALL support cancellation with `system.cancel`.
+The system SHALL run a scan as an application job that emits `scan.progress` events after each workspace root and SHALL support cancellation with `system.cancel`.
 
 #### Scenario: Progress
 
-- **GIVEN** a configured workspace with several checkouts
+- **GIVEN** a configured workspace with several roots
 - **WHEN** `scan.run` is submitted
 - **THEN** progress events correlated by `job_id` are emitted before the terminal job result
 
@@ -46,7 +46,7 @@ The system SHALL run a scan as an application job that emits `scan.progress` eve
 
 - **GIVEN** a running scan job
 - **WHEN** `system.cancel` is sent with its `job_id`
-- **THEN** the job stops, the index keeps the last committed state, and the result reports the partial outcome without implying absence
+- **THEN** the root in progress finishes, the job stops, the index keeps every committed root, and a `scan.partial` event reports how many roots were done without implying absence of the others
 
 ### Requirement: Existing result shapes and errors are preserved
 

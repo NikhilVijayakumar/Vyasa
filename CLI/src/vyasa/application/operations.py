@@ -17,7 +17,8 @@ from vyasa.adapters.sqlite.database import open_index
 from vyasa.application import profile_context
 from vyasa.application import query as queries
 from vyasa.application.configuration.workspace import check_roots, data_directory, load_workspace_config
-from vyasa.application.configuration.workspace_names import read_name
+from vyasa.application.configuration.workspace_add import add_workspace
+from vyasa.application.configuration.workspace_names import read_name, write_name
 from vyasa.application.indexing.store import index_path
 from vyasa.application.scanning.frameworks import default_registry
 from vyasa.domain.index import INTERNAL_ERROR, INVALID_INPUT, UNAVAILABLE, IndexStoreError
@@ -135,3 +136,29 @@ def report_template(environ: Mapping[str, str]) -> dict:
     if found is not None:
         limits, source = found, "index"
     return {"schema_version": queries.SCHEMA_VERSION, "data": _report_template(limits, source), "meta": _generated()}
+
+
+def workspace_add(environ: Mapping[str, str], root: str) -> dict:
+    return _envelope({"root": add_workspace(environ, root)})
+
+
+def workspace_set_name(environ: Mapping[str, str], root: str, name: str) -> dict:
+    config = load_workspace_config(None, environ)
+    if isinstance(config, NotConfigured):
+        raise IndexStoreError(UNAVAILABLE, config.reason)
+    configured = selected_root(config, root)
+    return _envelope({"root": str(configured), "name": write_name(data_directory(environ), configured, name)})
+
+
+def set_activity(environ: Mapping[str, str], project_id: str, activity: str) -> dict:
+    path = index_path(environ)
+    if activity not in ("active", "inactive") or not project_id or not path.is_file():
+        raise IndexStoreError(INVALID_INPUT, "Invalid activity request or unavailable index.")
+    connection = open_index(path)
+    try:
+        changed = connection.execute("UPDATE projects SET activity = ? WHERE project_id = ?", (activity, project_id)).rowcount
+    finally:
+        connection.close()
+    if not changed:
+        raise IndexStoreError(INVALID_INPUT, "Project not found.")
+    return _envelope({"project_id": project_id, "activity": activity})

@@ -12,6 +12,7 @@ from importlib.metadata import PackageNotFoundError, version
 
 from nikhi.adhara_sutra import Application, ProtocolError
 
+from vyasa.adapters.runtime import scan_job
 from vyasa.application import operations
 from vyasa.domain.index import INVALID_INPUT, IndexStoreError
 from vyasa.domain.workspace_config import ConfigError
@@ -79,6 +80,25 @@ def create_app(environ: Mapping[str, str] | None = None) -> Application:
     action("project.related",
            lambda p: operations.related_projects(env, p["project_id"], **{k: v for k, v in p.items() if k != "project_id"}),
            RELATED_FIELDS, ("project_id",))
+    action("workspace.add", lambda p: operations.workspace_add(env, p["root"]), required=("root",))
+    action("workspace.set_name", lambda p: operations.workspace_set_name(env, p["root"], p["name"]), required=("root", "name"))
+    action("project.set_activity", lambda p: operations.set_activity(env, p["project_id"], p["activity"]),
+           required=("project_id", "activity"))
     action("profile.guide", lambda p: operations.profile_guide())
     action("report.template", lambda p: operations.report_template(env))
+
+    @app.job("scan")
+    async def scan(payload, context):
+        """Scan the configured workspace roots, or one root, or one project."""
+        return await scan_job.scan_job(env, payload, context)
+
+    @app.action("scan.run", validate=_fields(("workspace", "project_id")))
+    def submit_scan(payload, context):
+        """Start a scan as a job; progress arrives as scan.progress events."""
+        try:
+            scan_job.preflight(env, payload)
+        except (IndexStoreError, ConfigError) as error:
+            raise _failure(error) from None
+        return {"schema_version": "1", "data": {"job_id": context.jobs.submit("scan", payload)}}
+
     return app

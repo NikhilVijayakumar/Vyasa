@@ -190,12 +190,7 @@ def indexed_query(args: argparse.Namespace, environ: Mapping[str, str], out: Tex
 
 def name_workspace(root: str, name: str, environ: Mapping[str, str], out: TextIO) -> int:
     try:
-        config = load_workspace_config(None, environ)
-        if isinstance(config, NotConfigured):
-            raise IndexStoreError(UNAVAILABLE, config.reason)
-        configured = selected_root(config, root)
-        value = write_name(data_directory(environ), configured, name)
-        out.write(json.dumps({"schema_version": "1", "data": {"root": str(configured), "name": value}}) + "\n")
+        out.write(json.dumps(operations.workspace_set_name(environ, root, name)) + "\n")
         return OK
     except (IndexStoreError, ConfigError) as error:
         code = error.code if isinstance(error, IndexStoreError) else INVALID_INPUT
@@ -225,13 +220,13 @@ def main(argv: Sequence[str] | None = None, environ: Mapping[str, str] | None = 
     activity_parser.add_argument("--project", required=True)
     activity_parser.add_argument("--activity", required=True)
     query_parser = commands.add_parser("query", help="query the existing index as JSON without scanning")
-    operations = query_parser.add_subparsers(dest="operation", required=True)
-    operations.add_parser("version", help="report the installed backend version")
-    operations.add_parser("capabilities", help="report supported backend capabilities")
-    operations.add_parser("status", help="report index status")
-    operations.add_parser("workspaces", help="list configured workspace roots")
-    operations.add_parser("technologies", help="list supported technology filters")
-    search_parser = operations.add_parser("search", help="search indexed projects")
+    query_operations = query_parser.add_subparsers(dest="operation", required=True)
+    query_operations.add_parser("version", help="report the installed backend version")
+    query_operations.add_parser("capabilities", help="report supported backend capabilities")
+    query_operations.add_parser("status", help="report index status")
+    query_operations.add_parser("workspaces", help="list configured workspace roots")
+    query_operations.add_parser("technologies", help="list supported technology filters")
+    search_parser = query_operations.add_parser("search", help="search indexed projects")
     search_parser.add_argument("--sort", default="name")
     search_parser.add_argument("--activity")
     search_parser.add_argument("--query")
@@ -240,7 +235,7 @@ def main(argv: Sequence[str] | None = None, environ: Mapping[str, str] | None = 
     search_parser.add_argument("--limit", type=int, default=20)
     search_parser.add_argument("--cursor")
     for name in ("project", "dependencies", "context", "report"):
-        operation = operations.add_parser(name)
+        operation = query_operations.add_parser(name)
         operation.add_argument("project_id")
     serve_parser = commands.add_parser("serve", help="serve the backend protocol on standard input and output")
     serve_parser.add_argument("--persistent", action="store_true", help="keep one session open for many requests (the desktop application)")
@@ -273,19 +268,8 @@ def main(argv: Sequence[str] | None = None, environ: Mapping[str, str] | None = 
             return USAGE
         return project_scan_command(args.project, args.config, os.environ if environ is None else environ, out)
     if args.command == "project":
-        path = index_path(os.environ if environ is None else environ)
-        if args.activity not in ("active", "inactive") or not args.project or not path.is_file():
-            out.write(json.dumps({"error": {"code": INVALID_INPUT, "message": "Invalid activity request or unavailable index."}}) + "\n")
-            return INDEX
         try:
-            connection = open_index(path)
-            try:
-                changed = connection.execute("UPDATE projects SET activity = ? WHERE project_id = ?", (args.activity, args.project)).rowcount
-            finally:
-                connection.close()
-            if not changed:
-                raise IndexStoreError(INVALID_INPUT, "Project not found.")
-            out.write(json.dumps({"schema_version": "1", "data": {"project_id": args.project, "activity": args.activity}}) + "\n")
+            out.write(json.dumps(operations.set_activity(os.environ if environ is None else environ, args.project, args.activity)) + "\n")
             return OK
         except IndexStoreError as error:
             out.write(json.dumps({"error": {"code": error.code, "message": str(error)}}) + "\n")
@@ -293,8 +277,7 @@ def main(argv: Sequence[str] | None = None, environ: Mapping[str, str] | None = 
     if args.command == "workspace":
         if args.workspace_operation == "add":
             try:
-                root = add_workspace(os.environ if environ is None else environ, args.root)
-                out.write(json.dumps({"schema_version": "1", "data": {"root": root}}) + "\n")
+                out.write(json.dumps(operations.workspace_add(os.environ if environ is None else environ, args.root)) + "\n")
                 return OK
             except (IndexStoreError, ConfigError) as error:
                 out.write(json.dumps({"error": {"code": INVALID_INPUT, "message": str(error)}}) + "\n")

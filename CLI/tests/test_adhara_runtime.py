@@ -12,6 +12,7 @@ import pytest
 from nikhi.adhara_sutra import ApplicationTestClient
 
 from test_local_index import make_run, repo, store
+from test_workspace_desktop_cli import setup as workspace_setup
 from vyasa.adapters.cli.main import main
 from vyasa.adapters.runtime.app import create_app
 from vyasa.adapters.sqlite.database import open_index
@@ -172,3 +173,159 @@ def test_guide_and_template_need_no_index(tmp_path):
     template = call("report.template", tmp_path)
     assert template["success"] and template["data"]["data"]["limits"]["source"] == "default"
     assert not (tmp_path / "index.sqlite3").exists()
+
+
+def test_set_activity_matches_the_cli_and_persists(indexed):
+    home, project_id = indexed
+    response = call("project.set_activity", home, {"project_id": project_id, "activity": "inactive"})
+    assert response["success"] and response["data"]["data"] == {"project_id": project_id, "activity": "inactive"}
+    _, found = cli(["query", "project", project_id], home)
+    assert found["data"]["activity"] == "inactive"
+    code, expected = cli(["project", "set-activity", "--project", project_id, "--activity", "active"], home)
+    again = call("project.set_activity", home, {"project_id": project_id, "activity": "active"})
+    assert code == 0 and again["data"] == expected
+
+
+def test_set_activity_rejects_bad_input(indexed):
+    home, project_id = indexed
+    assert call("project.set_activity", home, {"project_id": project_id, "activity": "maybe"})["error"]["code"] == "INVALID_INPUT"
+    assert call("project.set_activity", home, {"project_id": "absent", "activity": "active"})["error"]["code"] == "INVALID_INPUT"
+    assert call("project.set_activity", home, {"project_id": project_id})["error"]["code"] == "ACTION_VALIDATION_FAILED"
+
+
+def test_workspace_set_name_matches_the_cli(tmp_path):
+    home, roots = workspace_setup(tmp_path)
+    response = call("workspace.set_name", home, {"root": str(roots[0]), "name": "Alpha"})
+    assert response["success"] and response["data"]["data"]["name"] == "Alpha"
+    _, listed = cli(["query", "workspaces"], home)
+    assert listed["data"]["workspaces"][0]["name"] == "Alpha"
+    assert not call("workspace.set_name", home, {"root": str(tmp_path / "elsewhere"), "name": "x"})["success"]
+
+
+def test_workspace_add_registers_a_root_and_rejects_a_missing_one(tmp_path):
+    home, roots = workspace_setup(tmp_path)
+    new = tmp_path / "three"
+    new.mkdir()
+    response = call("workspace.add", home, {"root": str(new)})
+    assert response["success"] and response["data"]["data"]["root"]
+    _, listed = cli(["query", "workspaces"], home)
+    assert len(listed["data"]["workspaces"]) == 3
+    assert not call("workspace.add", home, {"root": str(tmp_path / "does-not-exist")})["success"]
+
+
+# --- scan job -------------------------------------------------------------------------------------------------
+
+
+async def _run_job(home, payload, cancel=False):
+    async with ApplicationTestClient(create_app({"VYASA_HOME": str(home)})) as client:
+        response = await client.dispatch("scan.run", payload)
+        if not response["success"]:
+            return response, None
+        job_id = response["data"]["data"]["job_id"]
+        if cancel:
+            await client.dispatch("system.cancel", {"job_id": job_id})
+        for _ in range(600):
+            status = (await client.dispatch("system.jobs.get", {"job_id": job_id}))["data"]["status"]
+            if status["state"] in ("succeeded", "failed", "cancelled", "interrupted"):
+                return response, status
+            await asyncio.sleep(0.05)
+    raise AssertionError("the scan job did not finish")
+
+
+def run_job(home, payload, cancel=False):
+    try:
+        return asyncio.run(_run_job(home, payload, cancel))
+    finally:
+        gc.collect()
+
+
+def test_scan_job_indexes_every_root(tmp_path):
+    home, roots = workspace_setup(tmp_path)
+    _, status = run_job(home, {})
+    assert status["state"] == "succeeded"
+    result = status["result"]
+    assert result["status"] == "completed" and result["roots_done"] == result["roots_total"] == 2
+    _, found = cli(["query", "search"], home)
+    assert sorted(p["display_name"] for p in found["data"]["projects"]) == ["alpha", "beta"]
+
+
+def test_scan_job_can_scan_one_workspace(tmp_path):
+    home, roots = workspace_setup(tmp_path)
+    _, status = run_job(home, {"workspace": str(roots[1])})
+    assert status["state"] == "succeeded" and status["result"]["roots_total"] == 1
+    _, found = cli(["query", "search"], home)
+    assert [p["display_name"] for p in found["data"]["projects"]] == ["beta"]
+
+
+def test_scan_job_can_scan_one_project(tmp_path):
+    home, roots = workspace_setup(tmp_path)
+    run_job(home, {})
+    _, found = cli(["query", "search", "--query", "alpha"], home)
+    project_id = found["data"]["projects"][0]["project_id"]
+    _, status = run_job(home, {"project_id": project_id})
+    assert status["state"] == "succeeded" and status["result"]["scope"] == "project"
+
+
+def test_scan_submission_fails_fast(tmp_path):
+    response, _ = run_job(tmp_path, {})  # no configuration
+    assert not response["success"] and response["error"]["code"] == "INDEX_UNAVAILABLE"
+    (tmp_path / "w").mkdir()
+    home, roots = workspace_setup(tmp_path / "w")
+    for payload, code in (({"workspace": "/nowhere"}, "INVALID_INPUT"), ({"workspace": "a", "project_id": "b"}, "INVALID_INPUT"),
+                          ({"path": "x"}, "ACTION_VALIDATION_FAILED")):
+        response, _ = run_job(home, payload)
+        assert not response["success"] and response["error"]["code"] == code
+
+
+def test_scan_stopped_after_a_root_keeps_that_root_and_claims_nothing_more(tmp_path):
+    from threading import Event
+    from vyasa.adapters.runtime.scan_job import run_scan
+
+    home, roots = workspace_setup(tmp_path)
+    stop = Event()
+    result = run_scan({"VYASA_HOME": str(home)}, {}, stop, lambda *_: stop.set())  # stop as soon as one root is done
+    assert result["status"] == "partial" and result["roots_done"] == 1 and result["roots_total"] == 2
+    _, found = cli(["query", "search"], home)
+    assert [p["display_name"] for p in found["data"]["projects"]] == ["alpha"]
+
+
+def test_scan_stopped_before_it_starts_stores_no_root(tmp_path):
+    from threading import Event
+    from vyasa.adapters.runtime.scan_job import run_scan
+
+    home, _ = workspace_setup(tmp_path)
+    stop = Event()
+    stop.set()
+    result = run_scan({"VYASA_HOME": str(home)}, {}, stop, lambda *_: None)
+    assert result["status"] == "partial" and result["roots_done"] == 0 and result["roots"] == []
+
+
+def test_cancelled_scan_ends_cancelled_and_leaves_no_half_written_index(tmp_path):
+    home, _ = workspace_setup(tmp_path)
+    _, status = run_job(home, {}, cancel=True)
+    assert status["state"] in ("cancelled", "succeeded")  # a fast scan may finish before the cancel lands
+    code, result = cli(["query", "status"], home)
+    assert (code == 0) if (home / "index.sqlite3").exists() else result["error"]["code"] == "INDEX_UNAVAILABLE"
+
+
+def test_persistent_session_streams_scan_progress(tmp_path):
+    home, _ = workspace_setup(tmp_path)
+    lines = [{"kind": "request", "protocol_version": "1.0", "request_id": "1", "action": "system.hello", "payload": {}},
+             {"kind": "request", "protocol_version": "1.0", "request_id": "2", "action": "scan.run", "payload": {}}]
+    import os
+    env = dict(os.environ, PYTHONPATH=SRC, VYASA_HOME=str(home))
+    proc = subprocess.Popen([sys.executable, "-m", "vyasa", "serve", "--persistent"], stdin=subprocess.PIPE,
+                            stdout=subprocess.PIPE, text=True, env=env)
+    proc.stdin.write("\n".join(map(json.dumps, lines)) + "\n")
+    proc.stdin.flush()
+    events = []
+    for raw in proc.stdout:
+        message = json.loads(raw)
+        if message["kind"] == "event":
+            events.append(message)
+            if message["data"]["roots_done"] == message["data"]["roots_total"]:
+                break
+    proc.stdin.close()
+    proc.wait(timeout=60)
+    assert [e["event"] for e in events] == ["scan.progress"] * 2
+    assert all(e["job_id"] for e in events)

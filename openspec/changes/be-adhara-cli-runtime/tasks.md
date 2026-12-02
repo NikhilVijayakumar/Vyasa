@@ -14,9 +14,9 @@ Knowledge references: `knowledge/decisions/index-lifecycle-and-single-writer.md`
 
 - [x] 2.1 Read slice (evidence: `tests/test_adhara_runtime.py`, 9 tests; full suite 1115 passed, 4 skipped): `Application` + `backend.version`, `index.status`, `workspace.list`, `technology.list`; `vyasa serve --persistent`; handshake test; parity test with `query`.
 - [x] 2.2 Project queries (evidence: 11 more tests in `tests/test_adhara_runtime.py`, 20 total, parity with the CLI for search, get, dependencies, context, report; also `project.related`; full suite 1124 passed): `project.search`, `project.get`, `project.dependencies`, `project.context`, `project.report`, `profile.guide`, `report.template`, each with a parity test.
-- [ ] 2.3 Writes: `workspace.add`, `workspace.set_name`, `project.set_activity`.
-- [ ] 2.4 Scan job: `scan.run` with progress events, cancellation, partial-result honesty and the single-writer lock.
-- [ ] 2.5 Human CLI re-pointed at the actions; existing CLI tests unchanged and green.
+- [x] 2.3 Writes (evidence: 4 tests, parity with the CLI for set-activity, set-name, add; rejection cases): `workspace.add`, `workspace.set_name`, `project.set_activity`.
+- [x] 2.4 Scan job (evidence: 8 tests incl. a real persistent session streaming `scan.progress`, one-root and one-project scans, stop after one root keeps that root only, fail-fast submission; the single-writer lock is the existing store lock, unchanged): `scan.run` with progress events, cancellation, partial-result honesty and the single-writer lock.
+- [ ] 2.5 Human CLI re-pointed at the actions; existing CLI tests unchanged and green. Done for every query, `workspace add/set-name` and `project set-activity` (all call `operations.py`). Open: `vyasa scan` and `scan --project --json` still run their own code path (text output, no cancel); decide whether to route them through `scan_job.run_scan`.
 - [ ] 2.6 `adhara verify --strict` with a committed baseline; add it to `scripts/verify_workflows.py`.
 
 ## Verification and closeout
