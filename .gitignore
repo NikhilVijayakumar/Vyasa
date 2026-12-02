@@ -1,12 +1,4 @@
-/.idea/inspectionProfiles/profiles_settings.xml
-/.idea/.gitignore
-/.idea/misc.xml
-/.idea/modules.xml
-/.idea/vcs.xml
-/.idea/Vyasa.iml
+graphify-out/
+.venv/
+.idea/
 __pycache__/
-
-*.egg-info/
-/.idea/
-/.env
-/venv/

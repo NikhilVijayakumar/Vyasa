@@ -18,3 +18,4 @@
 * [System Architecture](system-architecture.md) - Layers, components, runtime model, and technology choices of the Vyasa MCP server.
 * [System Architecture — parts](system-architecture/) - The same concept split into parts that can be read on their own.
 * [Views](views/) - Diagram-first concepts: deployment, scan pipeline, data model, MCP, storage, synchronization, remote discovery, and security.
+* [Frontend Architecture](frontend-architecture.md) - Electron process boundaries and Astra/Prati responsibilities of the desktop UI.

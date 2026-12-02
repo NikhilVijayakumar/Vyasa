@@ -12,3 +12,6 @@
 
 * [Workspace Names](workspace-names.md) - Human-managed local display names for configured workspace roots.
 * [Local Repository Activity](local-repository-activity.md) - User-managed local activity separate from scan and profile state.
+* [Vyasa UI Product](vyasa-ui-product.md) - Purpose and boundaries of the Vyasa desktop interface.
+* [Shared Vyasa Domain](shared-vyasa-domain.md) - Product principles shared by the backend and the desktop interface.
+* [Design System](design-system/) - Visual foundations, components, accessibility and localization of the desktop UI.

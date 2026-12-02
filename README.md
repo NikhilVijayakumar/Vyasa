@@ -8,6 +8,21 @@ Vyasa maintains a structured index of software projects across local workspaces 
 
 The goal is simple: **help coding agents understand what already exists before building something new.**
 
+## Repository layout
+
+Vyasa is one application in two parts that share one knowledge base, requirement set, OpenSpec workflow and skill library.
+
+| Path | Contents |
+|---|---|
+| `CLI/` | Backend: the CLI and MCP server (Python 3.12+). Source in `CLI/src`, tests in `CLI/tests`. |
+| `UI/` | Desktop UI: Electron + React. Prati supplies UI components; Astra supplies application state and MVVM utilities. |
+| `knowledge/` | OKF knowledge bundle shared by both parts. |
+| `docs/` | Requirements, backend usage and setup guides, UI mockups, Astra/Prati reference ([docs/reference](docs/reference/README.md)). |
+| `openspec/` | Specs and changes for both parts. |
+| `skills/`, `scripts/` | Agent skills (shared, backend, frontend, qa) and the verification and build scripts. |
+
+Agent instructions are in [AGENTS.md](AGENTS.md).
+
 ---
 
 ## 1. Vision
@@ -426,8 +441,10 @@ Vyasa will be successful when:
 
 ## Development
 
+### Backend (`CLI/`)
+
 ```bash
-# inside the project virtual environment (venv/)
+# from CLI/, inside the project virtual environment (venv/)
 python -m pip install -e ".[dev,mcp,build]"
 python -m pytest
 ```
@@ -435,6 +452,16 @@ python -m pytest
 Setup, MCP client configuration, a standalone build (`scripts/build_mcp.py`, output folder from `VYASA_MCP_OUT` in `.env`), an example configuration (`examples/config.toml`), and the limitations are in [docs/setup.md](docs/setup.md).
 
 Requires Python 3.12 or newer. The tests are platform independent; tests that need a directory symlink or a Windows junction skip with a stated reason where the platform cannot create one.
+
+### Desktop UI (`UI/`)
+
+An Electron desktop shell for Vyasa. Requires Node.js 22 or newer and npm. From `UI/`, run `npm install`, then `npm run dev`. Use `npm run build` to type-check and build, and `npm start` to preview the build. Astra and Prati are GitHub-hosted dependencies and installation requires access to their repositories. The shell does not yet connect to Vyasa; specify the transport and lifecycle before implementing the integration.
+
+Intended behavior is in [OpenSpec](openspec/specs/desktop-shell/spec.md); frontend requirements and interview questions are in [docs/requirements](docs/requirements/README.md). Never commit local environment files or credentials.
+
+### Graphify
+
+The knowledge graph covers the whole repository and is written to `graphify-out/` at the root (git-ignored). Install the repository-local tool from the root with `python -m venv .venv` and `.venv\Scripts\python -m pip install -r requirements-tools.txt` on Windows. Activate the virtual environment or run `.venv\Scripts\graphify update .` after code changes.
 
 ## Configuration
 

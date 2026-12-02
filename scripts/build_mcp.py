@@ -24,7 +24,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent / "CLI"  # backend lives in CLI/; scripts are shared at the repo root
 ENTRIES = {
     "vyasa": "from vyasa.adapters.cli.main import run\n\nif __name__ == '__main__':\n    run()\n",
     "vyasa-mcp": "from vyasa.adapters.mcp.launch import main\n\nif __name__ == '__main__':\n    main()\n",
