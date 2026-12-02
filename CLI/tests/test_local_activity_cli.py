@@ -1,4 +1,4 @@
-﻿import io
+import io
 import json
 
 from test_local_index import make_run, repo, store

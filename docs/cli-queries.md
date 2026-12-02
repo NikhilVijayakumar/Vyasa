@@ -16,3 +16,20 @@ Query output is JSON. Indexed success results use the existing schema_version, d
 `vyasa query technologies` lists the versioned detector registry without opening the index. These are supported filters, not a claim that any project uses them.
 
 `vyasa workspace set-name --root ROOT --name NAME` assigns local human-managed display metadata to a configured root. Workspace listings include nullable `name`; configuration and index are unchanged. Back up `data/workspace-names/` with the rest of the installation data.
+
+## Protocol server for the desktop application
+
+`vyasa serve --persistent` runs the backend as an AdharaSutra application: newline-delimited JSON on standard input and output (protocol 1.0), diagnostics on standard error. Send `system.hello` first, then requests such as `{"kind":"request","protocol_version":"1.0","request_id":"1","action":"project.search","payload":{"query":"billing"}}`. `system.help` lists the actions.
+
+| Action | Payload | Same as |
+|---|---|---|
+| `backend.version`, `backend.capabilities`, `technology.list`, `workspace.list`, `index.status` | none | `query version`, `capabilities`, `technologies`, `workspaces`, `status` |
+| `project.search` | any of `query`, `state`, `provider`, `identity_status`, `language`, `language_status`, `documentation_only`, `marker`, `marker_state`, `technology`, `workspace`, `activity`, `sort`, `limit`, `cursor` | `query search` |
+| `project.get`, `project.dependencies`, `project.context`, `project.report` (optional `section`) | `project_id` | `query project`, `dependencies`, `context`, `report` |
+| `project.related` | `project_id`, optional `relationship_types`, `limit`, `cursor` | none yet |
+| `profile.guide`, `report.template` | none | none yet |
+| `workspace.add`, `workspace.set_name` | `root` (and `name`) | `workspace add`, `workspace set-name` |
+| `project.set_activity` | `project_id`, `activity` | `project set-activity` |
+| `scan.run` | optional `workspace` or `project_id` | `scan` |
+
+Results use the same envelope as the commands. A failure keeps its Vyasa error code as the error `code` (the framework labels it category `internal`; read `code`). `scan.run` returns `{"job_id": ...}` at once; `scan.progress` events follow after each workspace root, and `system.jobs.get` returns the result. `system.cancel` stops the scan after the root in progress, which is kept; roots not reached are not claimed as scanned.

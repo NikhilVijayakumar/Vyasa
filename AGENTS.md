@@ -94,6 +94,7 @@ python3 scripts/verify_knowledge.py      # knowledge bundle only
 python3 scripts/verify_requirements.py   # requirement packages: ownership, Gherkin, grill logs
 python3 -m unittest scripts/test_verify_knowledge.py scripts/test_verify_requirements.py
 python3 scripts/smoke_team_schemas.py    # end-to-end scratch change per schema
+( cd CLI && venv/bin/adhara verify . --baseline adhara-baseline.json --strict )   # backend architecture rules (Windows: venv\Scripts\adhara.exe, set PYTHONIOENCODING=utf-8)
 python3 -m unittest scripts/test_sync_skills.py
 ```
 
