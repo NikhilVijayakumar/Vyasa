@@ -38,7 +38,7 @@ Run with the `grill-me` skill. Answer each question with a recommendation; nothi
 
 **Q2. Where is the report stored for queries?**
 
-- **Recommendation:** The scan stores a bounded copy in the index; the MCP serves it from there.
+- **Recommendation:** The scan stores a bounded copy in the index; the backend serves it from there.
 - **Why:** Owner chose this on 2026-10-28. A project must be answerable from another repository, with no repository access at query time.
 - **Status:** Settled
 - **Feeds:** FR-028
@@ -61,8 +61,8 @@ Run with the `grill-me` skill. Answer each question with a recommendation; nothi
 
 **Q5. Which tools serve it?**
 
-- **Recommendation:** `get_report_template` (no index), `get_project_report(project_id, section?)`, and a report status object in `get_project`. The `get_profile_context` workflow mentions the report.
-- **Why:** The template and the content have different lifecycles; status in `get_project` avoids loading text by default.
+- **Recommendation:** `report.template` (no index), `project.report(project_id, section?)`, and a report status object in `project.get`. The `project.context` workflow mentions the report.
+- **Why:** The template and the content have different lifecycles; status in `project.get` avoids loading text by default.
 - **Status:** Settled
 - **Feeds:** FR-028
 
@@ -70,7 +70,7 @@ Run with the `grill-me` skill. Answer each question with a recommendation; nothi
 
 **Q8. How does the agent learn about the report?**
 
-- **Recommendation:** The `get_profile_context` workflow adds a step naming `get_report_template` and the report path; no other existing tool changes except the status object in `get_project`.
+- **Recommendation:** The `project.context` workflow adds a step naming `report.template` and the report path; no other existing tool changes except the status object in `project.get`.
 - **Why:** The agent already calls the context tool, so the report is discovered where the profile is.
 - **Status:** Settled
 - **Feeds:** FR-028

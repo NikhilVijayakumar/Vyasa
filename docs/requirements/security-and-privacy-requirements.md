@@ -1,7 +1,7 @@
 # Security and Privacy Requirements — Vyasa (व्यास)
 
 **Status:** Draft  
-**Applies to:** Phase 1 — Local MCP; Phase 2 — Google Sheets registry; Phase 3 — Remote repository discovery
+**Applies to:** Phase 1 — Local CLI; Phase 2 — Google Sheets registry; Phase 3 — Remote repository discovery
 
 **Knowledge references**
 - `knowledge/architecture/security-and-privacy.md` — threat model, trust boundaries, data classification, and the rationale behind these requirements
@@ -79,11 +79,11 @@ Normative security and privacy requirements (`SEC-001`–`SEC-052`), their verif
 
 ---
 
-## 7. MCP security
+## 7. Interface security
 
 ### 7.1 Local transport and client trust
 
-**SEC-026.** Do not expose an HTTP listener or remote MCP endpoint by default.
+**SEC-026.** Do not expose an HTTP listener or remote endpoint by default.
 
 **SEC-027.** Document the trusted-client configuration required to launch Vyasa.
 
@@ -93,7 +93,7 @@ Normative security and privacy requirements (`SEC-001`–`SEC-052`), their verif
 
 ### 7.2 Tool permissions
 
-**SEC-030.** Validate every MCP argument against a defined schema and impose length, pagination, and result-size limits.
+**SEC-030.** Validate every action argument against a defined schema and impose length, pagination, and result-size limits.
 
 **SEC-031.** Do not let a tool argument override workspace roots, disable security exclusions, select arbitrary filesystem paths, or choose an unrestricted network destination.
 
@@ -101,7 +101,7 @@ Normative security and privacy requirements (`SEC-001`–`SEC-052`), their verif
 
 **SEC-033.** Keep error responses actionable but do not disclose credentials, absolute paths unnecessarily, internal stack traces, or sensitive provider responses.
 
-**SEC-034.** MCP tools must not implicitly trigger remote discovery, Google Sheets synchronization, or other external side effects during ordinary queries.
+**SEC-034.** actions must not implicitly trigger remote discovery, Google Sheets synchronization, or other external side effects during ordinary queries.
 
 ---
 
@@ -113,7 +113,7 @@ Normative security and privacy requirements (`SEC-001`–`SEC-052`), their verif
 
 **SEC-036.** Never commit tokens, OAuth credentials, refresh tokens, private keys, or service-account secrets to the Vyasa repository or any scanned project.
 
-**SEC-037.** Do not put secrets in Google Sheets, project profiles, scanner configuration committed to Git, MCP arguments, logs, or diagnostic bundles.
+**SEC-037.** Do not put secrets in Google Sheets, project profiles, scanner configuration committed to Git, action arguments, logs, or diagnostic bundles.
 
 **SEC-038.** Environment variables may be used as a controlled deployment mechanism when needed, but must not be treated as secure persistent storage. Do not log their values or include them in diagnostics.
 
@@ -178,7 +178,7 @@ Security requirements must be covered by automated tests where practical, supple
 - Repositories containing secret-like values in documentation or configuration files.
 - Proof that ordinary scans do not modify repository contents.
 
-### 13.2 MCP tests
+### 13.2 Interface tests
 
 - Invalid argument types and oversized requests.
 - Path injection and attempts to override configured roots.
@@ -230,7 +230,7 @@ A release must not be considered security-ready if any of the following remain u
 | SEC-001–010 | Data minimization | Collect and share only approved, necessary metadata |
 | SEC-011–018 | Filesystem | Respect configured boundaries and avoid unsafe traversal |
 | SEC-019–025 | Local storage | Protect the index, credentials, queries, and data integrity |
-| SEC-026–034 | MCP | Limit client exposure, validate requests, and prevent implicit side effects |
+| SEC-026–034 | Interface | Limit client exposure, validate requests, and prevent implicit side effects |
 | SEC-035–039 | Credentials | Store and manage credentials securely |
 | SEC-040–043 | Google Sheets | Restrict access and synchronize safely |
 | SEC-044–047 | Remote repositories | Restrict discovery scope and handle remote evidence honestly |
@@ -252,7 +252,7 @@ These requirements are proposed acceptance criteria. They should be mapped to im
 | SP-006 | Which fields are approved for Sheets export? | Maintain a versioned explicit allowlist |
 | SP-007 | Which Google authentication mechanism is selected? | Choose the least-privilege approach supported by the deployment |
 | SP-008 | Which GitHub and Bitbucket scopes are required? | Read-only and limited to configured repository scopes |
-| SP-009 | Is a future network-based MCP transport required? | No for the initial release |
+| SP-009 | Is a future network-based protocol transport required? | No for the initial release |
 | SP-010 | Is draft profile generation enabled by default? | No; opt-in only |
 | SP-011 | Should likely secret detection be included in Phase 1? | Consider lightweight detection that never persists matched values |
 | SP-012 | How are sensitive internal repository URLs classified? | Local by default; explicit approval for shared export |
@@ -268,7 +268,7 @@ These requirements are proposed acceptance criteria. They should be mapped to im
 - Keep scanning deterministic and read-only.
 - Define metadata and evidence sensitivity rules.
 - Secure the local database, configuration, logs, and backups.
-- Validate MCP schemas and constrain tool capabilities.
+- Validate action schemas and constrain tool capabilities.
 - Add security regression tests.
 - Verify that no external service is contacted during ordinary local queries.
 

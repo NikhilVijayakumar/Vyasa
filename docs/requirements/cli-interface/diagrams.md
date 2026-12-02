@@ -1,4 +1,4 @@
-# Diagrams: MCP Server and Tool Contracts
+# Diagrams: CLI Interface and Action Contracts
 
 C4 vocabulary: `knowledge/architecture/c4-system-views.md`. The question here is where the protocol boundary sits.
 
@@ -6,10 +6,10 @@ C4 vocabulary: `knowledge/architecture/c4-system-views.md`. The question here is
 
 ```mermaid
 C4Container
-  title MCP server boundary
-  System_Ext(agent, "Coding agent", "MCP client over stdio")
+  title backend boundary
+  System_Ext(agent, "Coding agent", "client over stdio")
   System_Boundary(v, "Vyasa process") {
-    Container(adapter, "MCP Adapter", "Python, MCP SDK", "Schemas, validation, size cap, error mapping, snapshot-tested")
+    Container(adapter, "Protocol Adapter", "Python, framework", "Schemas, validation, size cap, error mapping, snapshot-tested")
     Container(query, "Project Query Services", "Python", "Read-only application services")
     ContainerDb(db, "Project index", "SQLite, opened read-only", "Source of every answer")
   }

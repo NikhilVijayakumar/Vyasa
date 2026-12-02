@@ -1,6 +1,6 @@
-# Requirement: MCP Server and Tool Contracts
+# Requirement: CLI Interface and Action Contracts
 
-- **Package:** `docs/requirements/mcp-server/`
+- **Package:** `docs/requirements/cli-interface/`
 - **Status:** Grilled — recommended answers await your confirmation
 - **Roadmap phase:** P1
 - **Owns:** FR-013, NFR-021, NFR-038, NFR-039
@@ -13,13 +13,13 @@
 Checked with the `knowledge-first` skill before writing.
 
 - `knowledge/architecture/cli-interface.md` — tool contracts, response envelope, error codes (§14), limits (§15)
-- `knowledge/architecture/system-architecture.md` — MCP Adapter and entry points
+- `knowledge/architecture/system-architecture.md` — Protocol Adapter and entry points
 - `knowledge/architecture/c4-system-views.md` — container and component views
-- `knowledge/architecture/security-and-privacy.md` — MCP trust boundary and context returned to agents
+- `knowledge/architecture/security-and-privacy.md` — interface trust boundary and context returned to agents
 
 ## Intent
 
-Coding agents reach Vyasa through a documented MCP interface that is read-only, validated, bounded, and stable. The contract, not the implementation, is what clients depend on, so it is versioned and tested as a contract.
+Coding agents reach Vyasa through a documented CLI interface that is read-only, validated, bounded, and stable. The contract, not the implementation, is what clients depend on, so it is versioned and tested as a contract.
 
 ## Scope
 
@@ -34,22 +34,22 @@ Coding agents reach Vyasa through a documented MCP interface that is read-only, 
   - Sync and provider tools.
 - **Deferred:**
   - HTTP transport, which would need authentication and a new threat model.
-  - MCP resources and prompts.
+  - model-protocol resources and prompts.
 
 ## Requirements
 
-### FR-013 — MCP Interface (P1)
+### FR-013 — CLI Interface (P1)
 
-Vyasa MUST expose its supported Phase 1 capabilities through a documented MCP interface.
+Vyasa MUST expose its supported Phase 1 capabilities through a documented CLI interface.
 
 #### Required tools
 
-- `search_projects`
-- `get_project`
-- `get_project_context`
-- `find_related_projects`
-- `get_project_dependencies`
-- `get_index_status`
+- `project.search`
+- `project.get`
+- `project.context`
+- `project.related`
+- `project.dependencies`
+- `index.status`
 
 An optional refresh tool may be provided to update the generated local index.
 

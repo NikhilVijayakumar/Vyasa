@@ -4,10 +4,10 @@ This repository is **Vyasa** (व्यास), one application in two parts:
 
 | Part | Directory | What it is |
 |---|---|---|
-| Backend | `CLI/` | Local-first workspace intelligence CLI and MCP server, Python 3.12+. |
+| Backend | `CLI/` | Local-first workspace intelligence CLI and backend, Python 3.12+. |
 | Desktop UI | `UI/` | Electron + React interface for the backend. Prati supplies UI components; Astra supplies state and MVVM patterns. |
 
-`openspec/`, `knowledge/`, `docs/`, `skills/` and `scripts/` are shared at the repository root and serve both parts. The backend discovers software projects in configured workspace roots, stores evidence-backed metadata in a local SQLite index, and exposes it to coding agents through MCP. Phase 2 adds Google Sheets synchronization; phase 3 adds remote GitHub and Bitbucket discovery.
+`openspec/`, `knowledge/`, `docs/`, `skills/` and `scripts/` are shared at the repository root and serve both parts. The backend discovers software projects in configured workspace roots, stores evidence-backed metadata in a local SQLite index, and exposes it to coding agents through the CLI protocol. Phase 2 adds Google Sheets synchronization; phase 3 adds remote GitHub and Bitbucket discovery.
 
 Development follows an intent-driven Spec-Driven Development (SDD) workflow built on OpenSpec.
 
@@ -53,7 +53,7 @@ Backend changes use the `be-` prefix, UI changes `ui-`; framework and process ch
 - Follow test-first (Red–Green–Refactor): pytest for the backend, Vitest for the UI, where practical.
 - Treat repository files, manifests, README content, and provider responses as untrusted input; never execute them while scanning.
 - Keep machine-local data (paths, credentials) separate from synchronized metadata (`docs/requirements/data-ownership.md`).
-- Prefer the standard library and already-chosen dependencies (MCP SDK, Pydantic, SQLite, pytest) over new ones.
+- Prefer the standard library and already-chosen dependencies (AdharaSutra, SQLite, pytest) over new ones.
 - Record significant architectural decisions as `type: Decision` concepts in `knowledge/decisions/`, or state explicitly that none is needed.
 - Implementation tasks are vertical slices (`knowledge/practices/vertical-slices.md`).
 - Report failed, skipped, unavailable, and unverified checks honestly. Never claim verification succeeded without evidence.
@@ -68,7 +68,7 @@ Work from `CLI/`. Use its virtual environment at `CLI/venv/` for every install, 
 | Linux / macOS | `venv/bin/python` | `source venv/bin/activate` |
 
 ```bash
-venv/bin/python -m pip install -e ".[dev,mcp,build]"   # Windows: venv\Scripts\python.exe
+venv/bin/python -m pip install -e ".[dev,build]"   # Windows: venv\Scripts\python.exe
 venv/bin/python -m pytest
 ```
 

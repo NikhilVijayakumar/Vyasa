@@ -52,7 +52,7 @@ Vyasa MUST report, for each scanned checkout, how many files are code, documenta
 - The scan MUST obtain the counts and the language results from one walk of the checkout, and store them on one observation, so the language counts sum to the code count.
 - `documentation_only` MUST be derived when read, never stored.
 - Project details MUST give `composition` per checkout, never a project total; an observation without counts MUST report `not_counted`, not zeros.
-- `search_projects` MUST accept `documentation_only` (boolean): true matches a project when any active checkout is true, false when any active checkout is false, and a checkout with an unknown indicator matches neither.
+- `project.search` MUST accept `documentation_only` (boolean): true matches a project when any active checkout is true, false when any active checkout is false, and a checkout with an unknown indicator matches neither.
 
 ## Expected Behaviour
 

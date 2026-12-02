@@ -19,7 +19,7 @@ Run with the `grill-me` skill. Each question was answered with a recommendation 
 
 **Q1. Which qualities actually block a release?**
 
-- **Recommendation:** Per the phase gates: determinism, integrity, offline MCP queries, read-only access, recovery, predictable responses, and automated tests of critical requirements. Proposed performance numbers do not block until accepted.
+- **Recommendation:** Per the phase gates: determinism, integrity, offline queries, read-only access, recovery, predictable responses, and automated tests of critical requirements. Proposed performance numbers do not block until accepted.
 - **Why:** A gate everyone can verify beats a wish list.
 - **Status:** Settled
 - **Feeds:** NFR section 15
@@ -54,7 +54,7 @@ Run with the `grill-me` skill. Each question was answered with a recommendation 
 **Q5. What is startup expected to do (NFR-009)?**
 
 - **Recommendation:** Open the existing index without scanning and without touching Google Sheets or a provider. A proposed target is ready within one second for a 500-project index.
-- **Why:** Fast, offline start is what lets an MCP client launch Vyasa freely.
+- **Why:** Fast, offline start is what lets an client launch Vyasa freely.
 - **Status:** Recommended
 - **Feeds:** NFR-009
 
@@ -67,7 +67,7 @@ Run with the `grill-me` skill. Each question was answered with a recommendation 
 
 **Q7. What compatibility promises exist (NFR-028)?**
 
-- **Recommendation:** Semantic versioning for MCP schemas, forward-only index migrations, a `schema_version` in configuration, and one minor version of deprecation warnings before removal.
+- **Recommendation:** Semantic versioning for action schemas, forward-only index migrations, a `schema_version` in configuration, and one minor version of deprecation warnings before removal.
 - **Why:** Clients and users can plan around it.
 - **Status:** Recommended
 - **Feeds:** NFR-028
@@ -84,7 +84,7 @@ Run with the `grill-me` skill. Each question was answered with a recommendation 
 
 **Q9. How is Vyasa installed and configured (NFR-030, NFR-031)?**
 
-- **Recommendation:** `uv tool install` or `pipx`, with entry points `vyasa` (CLI) and `vyasa-mcp` (stdio server). Configuration lookup: `--config`, then `$VYASA_CONFIG`, then the data directory. A `vyasa doctor` command checks the setup and changes nothing.
+- **Recommendation:** `uv tool install` or `pipx`, with the entry point `vyasa` (the CLI and its `serve` protocol mode). Configuration lookup: `--config`, then `$VYASA_CONFIG`, then the data directory. A `vyasa doctor` command checks the setup and changes nothing.
 - **Why:** One obvious path to a working setup, and a command that explains failures.
 - **Status:** Decision needed
 - **Feeds:** NFR-031
@@ -94,7 +94,7 @@ Run with the `grill-me` skill. Each question was answered with a recommendation 
 
 **Q10. How are dependencies controlled (NFR-027)?**
 
-- **Recommendation:** Runtime: `mcp`, `pydantic`, `pyyaml`. Optional extras: `sheets`, `remote`, `keyring`. Lower bounds in `pyproject.toml`, a committed lockfile, `sca-audit` on every change, and a license check.
+- **Recommendation:** Runtime: `nikhi-adhara-sutra`, `pydantic`, `pyyaml`. Optional extras: `sheets`, `remote`, `keyring`. Lower bounds in `pyproject.toml`, a committed lockfile, `sca-audit` on every change, and a license check.
 - **Why:** A short list is easier to audit and keeps phases 2 and 3 out of phase 1 installs.
 - **Status:** Recommended
 - **Feeds:** NFR-027

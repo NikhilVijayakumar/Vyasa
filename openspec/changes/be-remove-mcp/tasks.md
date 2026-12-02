@@ -17,5 +17,5 @@ Depends on `be-adhara-cli-runtime` slices 2.1 to 2.4 being complete and verified
 
 ## Verification and closeout
 
-- [ ] 3.1 Run the `mcp` search from the success criteria; all verifier scripts and pytest green.
+- [ ] 3.1 Run the `mcp` search from the success criteria; all verifier scripts and pytest green. Progress: docs sweep done for `docs/requirements` (package `mcp-server` renamed `cli-interface`, features renamed, `decisions-for-review.md` regenerated, `verify_requirements.py` 0 errors), `docs/usage.md`, `README.md`, `AGENTS.md`, `docs/document.md`. Remaining `mcp` hits, all owned by `be-cli-build-and-install`: `scripts/build_mcp.py`, `VYASA_MCP_OUT`/`E:\MCP` in README, usage.md line 32, `docs/setup.md`, `.env.example`; plus the historic `be-mcp-*` slice names in the cli-interface requirement and `docs/reviews/*` (dated records, left as written).
 - [ ] 3.2 Rename the `mcp-server` capability at archive time; neat-freak closeout.

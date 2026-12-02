@@ -1,4 +1,4 @@
-# Grill Log: MCP Server and Tool Contracts
+# Grill Log: CLI Interface and Action Contracts
 
 Run with the `grill-me` skill. Each question was answered with a recommendation instead of waiting for you; nothing here is approved until you confirm it.
 
@@ -27,9 +27,9 @@ Run with the `grill-me` skill. Each question was answered with a recommendation 
 
 ## Scope
 
-**Q2. Is refresh an MCP tool?**
+**Q2. Is refresh an action?**
 
-- **Recommendation:** No by default. Refresh is a CLI command. An `[mcp] allow_refresh = true` setting registers an optional `refresh_index` tool for people who want it, since it writes generated state and can be expensive.
+- **Recommendation:** No by default. Refresh is the explicit `scan.run` job (and the `scan` command); a query never starts it, since it writes generated state and can be expensive.
 - **Why:** An agent should not start filesystem scans or write state without the user choosing that.
 - **Status:** Decision needed
 - **Feeds:** FR-013 S7
@@ -77,7 +77,7 @@ Run with the `grill-me` skill. Each question was answered with a recommendation 
 
 **Q8. How are contracts versioned?**
 
-- **Recommendation:** Every response has `schema_version`. Fields are added, never changed. A breaking change introduces a new tool name suffix. `get_index_status` also reports server and schema versions.
+- **Recommendation:** Every response has `schema_version`. Fields are added, never changed. A breaking change introduces a new tool name suffix. `index.status` also reports server and schema versions.
 - **Why:** Stable contracts are an explicit principle of the interface.
 - **Status:** Recommended
 - **Feeds:** NFR-038
@@ -97,7 +97,7 @@ Run with the `grill-me` skill. Each question was answered with a recommendation 
 
 **Q10. Which SDK and logging rule?**
 
-- **Recommendation:** The official Python MCP SDK (FastMCP style). Tool functions stay thin. Logging goes to stderr and a log file only, since stdout is the protocol channel.
+- **Recommendation:** The AdharaSutra framework. Action handlers stay thin. Logging goes to stderr and a log file only, since stdout is the protocol channel.
 - **Why:** Stray prints on stdout corrupt the protocol, a common failure.
 - **Status:** Recommended
 - **Feeds:** NFR-038
@@ -138,6 +138,6 @@ Run with the `grill-me` skill. Each question was answered with a recommendation 
 
 ## Decisions for you
 
-- **Q2** — Is refresh an MCP tool?
+- **Q2** — Is refresh an action?
 - **Q4** — How are failures reported?
 - **Q7** — May responses include local filesystem paths?

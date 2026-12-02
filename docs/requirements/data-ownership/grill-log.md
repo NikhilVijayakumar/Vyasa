@@ -77,7 +77,7 @@ Run with the `grill-me` skill. Each question was answered with a recommendation 
 
 **Q8. How is local-data isolation proven (DOR-004)?**
 
-- **Recommendation:** A canary test sets a sentinel in every machine-local field and scans every export, log, and MCP shared payload for it.
+- **Recommendation:** A canary test sets a sentinel in every machine-local field and scans every export, log, and shared payload for it.
 - **Why:** A guarantee about absence is only credible if a test tries to find a leak.
 - **Status:** Recommended
 - **Feeds:** DOR-004

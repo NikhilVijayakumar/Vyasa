@@ -1,10 +1,10 @@
 @SEC @P1 @security-and-privacy
-Feature: MCP boundary
+Feature: interface boundary
   Clients receive only requested, bounded data and cannot widen Vyasa's access.
 
   @SEC-026
   Scenario: No network listener is opened
-    Given Vyasa is started for MCP use
+    Given Vyasa is started for protocol use
     When its open sockets are listed
     Then it listens on no network port
 

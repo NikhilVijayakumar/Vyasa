@@ -1,5 +1,5 @@
-@mcp-server @proposed
-Feature: MCP Server and Tool Contracts — scenarios from the grill
+@cli-interface @proposed
+Feature: CLI Interface and Action Contracts — scenarios from the grill
   Scenarios derived from grill recommendations. They are proposals until the
   recommendation they cite is confirmed.
 

@@ -1,10 +1,10 @@
 # Vyasa (व्यास)
 
-**Workspace Intelligence MCP**
+**Workspace Intelligence CLI**
 
 A local-first project intelligence system that helps coding agents discover, understand, and reuse knowledge across software projects.
 
-Vyasa maintains a structured index of software projects across local workspaces and, eventually, remote Git repositories. It exposes project information through the Model Context Protocol (MCP), synchronizes shared project metadata across devices using Google Sheets, and supports remote repository discovery through platform APIs.
+Vyasa maintains a structured index of software projects across local workspaces and, eventually, remote Git repositories. It exposes project information through a command-line interface and a protocol mode that the desktop application uses, synchronizes shared project metadata across devices using Google Sheets, and supports remote repository discovery through platform APIs.
 
 The goal is simple: **help coding agents understand what already exists before building something new.**
 
@@ -14,7 +14,7 @@ Vyasa is one application in two parts that share one knowledge base, requirement
 
 | Path | Contents |
 |---|---|
-| `CLI/` | Backend: the CLI and MCP server (Python 3.12+). Source in `CLI/src`, tests in `CLI/tests`. |
+| `CLI/` | Backend: the CLI and backend (Python 3.12+). Source in `CLI/src`, tests in `CLI/tests`. |
 | `UI/` | Desktop UI: Electron + React. Prati supplies UI components; Astra supplies application state and MVVM utilities. |
 | `knowledge/` | OKF knowledge bundle shared by both parts. |
 | `docs/` | Requirements, backend usage and setup guides, UI mockups, Astra/Prati reference ([docs/reference](docs/reference/README.md)). |
@@ -38,7 +38,7 @@ This creates several problems:
 - Moving between devices makes it harder to retain useful project context.
 - Obsolete, duplicated, or abandoned projects are difficult to identify.
 
-Vyasa addresses these problems through a shared project index, local MCP access, and cross-device metadata synchronization.
+Vyasa addresses these problems through a shared project index, local CLI access, and cross-device metadata synchronization.
 
 ## 2. Core Objectives
 
@@ -46,7 +46,7 @@ Vyasa addresses these problems through a shared project index, local MCP access,
 2. Maintain structured metadata about each project.
 3. Detect programming languages, frameworks, and relevant development conventions.
 4. Track README files, documentation, OpenSpec, OKF, and tests.
-5. Expose project discovery and context retrieval through MCP.
+5. Expose project discovery and context retrieval through the CLI protocol.
 6. Synchronize shared project information through Google Sheets.
 7. Preserve machine-specific information locally.
 8. Support future discovery of remote GitHub and Bitbucket repositories without cloning them.
@@ -56,9 +56,9 @@ Vyasa addresses these problems through a shared project index, local MCP access,
 
 Vyasa will be implemented in three phases.
 
-### Phase 1 — Local Workspace Intelligence MCP
+### Phase 1 — Local Workspace Intelligence CLI
 
-**Objective:** Deliver a fully usable local MCP server that provides cross-project awareness to coding agents.
+**Objective:** Deliver a fully usable local backend that provides cross-project awareness to coding agents.
 
 Scope:
 
@@ -73,7 +73,7 @@ Scope:
 - Stable project identifiers.
 - Project summaries and tracking levels.
 - Incremental rescanning and index freshness.
-- MCP tools for project search, context retrieval, related-project discovery, and index status.
+- actions for project search, context retrieval, related-project discovery, and index status.
 - Evidence references for detected information.
 - Local-only storage of clone locations and machine-specific metadata.
 
@@ -83,7 +83,7 @@ The core data model and synchronization boundary must be designed during this ph
 
 **Completion criteria:**
 
-- An MCP-compatible coding agent can discover and query indexed projects.
+- A client (the desktop application, a script, or a coding agent running the CLI) can discover and query indexed projects.
 - Project information is traceable to repository evidence.
 - Local clone paths remain local.
 - Repeated scans update existing records instead of creating duplicates.
@@ -154,7 +154,7 @@ Vyasa follows a modular, local-first architecture.
 ```text
                     Coding Agents
                           |
-                     MCP Server
+                  CLI / Protocol Mode
                           |
               Workspace Intelligence Core
                           |
@@ -199,7 +199,7 @@ Tracks documentation presence and structure, README files, OpenSpec, OKF, recogn
 
 Stores project records, local paths, scan state, indexed metadata, and other machine-specific information.
 
-**MCP Interface**
+**CLI Interface**
 
 Exposes project search, project details, context retrieval, related-project discovery, dependency lookup, and index status to coding agents.
 
@@ -342,7 +342,7 @@ Phase 1 must be fully functional without Google Sheets or remote APIs.
 
 ### Modular architecture
 
-Core project logic must not depend directly on MCP, Google Sheets, GitHub, or Bitbucket.
+Core project logic must not depend directly on the CLI adapter, Google Sheets, GitHub, or Bitbucket.
 
 ### Evidence-based detection
 
@@ -431,9 +431,9 @@ Vyasa will be successful when:
 
 **Project name:** Vyasa (व्यास)
 
-**Project type:** Local-first workspace intelligence and MCP server.
+**Project type:** Local-first workspace intelligence and backend.
 
-**Implementation strategy:** Local MCP → Google Sheets synchronization → Remote repository APIs.
+**Implementation strategy:** Local CLI → Google Sheets synchronization → Remote repository APIs.
 
 **Guiding principle:** Organize knowledge about existing projects so that developers and coding agents can find and reuse it before creating something new.
 
@@ -445,11 +445,11 @@ Vyasa will be successful when:
 
 ```bash
 # from CLI/, inside the project virtual environment (venv/)
-python -m pip install -e ".[dev,mcp,build]"
+python -m pip install -e ".[dev,build]"
 python -m pytest
 ```
 
-Setup, MCP client configuration, a standalone build (`scripts/build_mcp.py`, output folder from `VYASA_MCP_OUT` in `.env`), an example configuration (`examples/config.toml`), and the limitations are in [docs/setup.md](docs/setup.md).
+Setup, client configuration, a standalone build (`scripts/build_mcp.py`, output folder from `VYASA_MCP_OUT` in `.env`), an example configuration (`examples/config.toml`), and the limitations are in [docs/setup.md](docs/setup.md).
 
 Requires Python 3.12 or newer. The tests are platform independent; tests that need a directory symlink or a Windows junction skip with a stated reason where the platform cannot create one.
 
@@ -465,7 +465,7 @@ The knowledge graph covers the whole repository and is written to `graphify-out/
 
 ## Configuration
 
-> New here? Start with the [usage guide](docs/usage.md): workspaces, the scan, every MCP tool, what is deterministic, and how agents write project profiles and reports.
+> New here? Start with the [usage guide](docs/usage.md): workspaces, the scan, every action, what is deterministic, and how agents write project profiles and reports.
 
 Vyasa scans only the workspace roots you list; nothing is scanned by default. Create `config.toml` in the data directory (`%LOCALAPPDATA%\Vyasa` on Windows, `~/Library/Application Support/Vyasa` on macOS, `~/.local/share/vyasa` on Linux), or point `VYASA_CONFIG` at a file, or set `VYASA_HOME` to move the data directory:
 
@@ -491,7 +491,7 @@ The file can only remove directories from scanning. Negation (`!`), drive letter
 
 ## Project profile
 
-A repository can describe itself in `.vyasa/project-profile.toml`, written once by a coding agent or maintainer. `vyasa scan` reads it (text only, at most 64 KiB, never through a link) and `get_project` shows the values as `declared`, with the file as their source. Vyasa never writes it.
+A repository can describe itself in `.vyasa/project-profile.toml`, written once by a coding agent or maintainer. `vyasa scan` reads it (text only, at most 64 KiB, never through a link) and `project.get` shows the values as `declared`, with the file as their source. Vyasa never writes it.
 
 ```toml
 schema_version = 1
@@ -510,9 +510,9 @@ entry_point = "docs/index.md"
 
 Each field is checked on its own: a bad field is reported and the rest are kept. A missing profile is normal.
 
-To have a coding agent fill it in, ask it to call the MCP tool `get_profile_guide` and write the file once in the repository. The guide lists every field with its limits and a complete example; `schemas/project-profile.v2.json` is the same rules as a JSON Schema (version 1, `schemas/project-profile.v1.json`, is still read). Schema version 2 declares the project in depth as nested tables: identity, purpose, scope, capabilities, declared technology, architecture, interfaces, documentation map, and more. Every field is optional and checked on its own, and text may not contain credentials or contact details. Review and commit what the agent wrote, then run `vyasa scan`.
+To have a coding agent fill it in, ask it to call the action `profile.guide` and write the file once in the repository. The guide lists every field with its limits and a complete example; `schemas/project-profile.v2.json` is the same rules as a JSON Schema (version 1, `schemas/project-profile.v1.json`, is still read). Schema version 2 declares the project in depth as nested tables: identity, purpose, scope, capabilities, declared technology, architecture, interfaces, documentation map, and more. Every field is optional and checked on its own, and text may not contain credentials or contact details. Review and commit what the agent wrote, then run `vyasa scan`.
 
-To give the agent the facts Vyasa has already observed, have it call the MCP tool `get_profile_context` with the project id, or run `vyasa profile-context [path]` inside the repository. Both return one JSON bundle: the languages, file counts, markers, and frameworks from the latest scan, the profile as read, and the differences between what the profile declares and what was observed (for example a declared language that was not detected). The command scans that one repository live and read-only, needs no configuration or index, and writes nothing. Differences are findings for a person to review, claimed only where the scan was complete. Vyasa never starts an agent and never writes the profile.
+To give the agent the facts Vyasa has already observed, have it call the action `project.context` with the project id, or run `vyasa profile-context [path]` inside the repository. Both return one JSON bundle: the languages, file counts, markers, and frameworks from the latest scan, the profile as read, and the differences between what the profile declares and what was observed (for example a declared language that was not detected). The command scans that one repository live and read-only, needs no configuration or index, and writes nothing. Differences are findings for a person to review, claimed only where the scan was complete. Vyasa never starts an agent and never writes the profile.
 
 ## Scanning
 
@@ -526,15 +526,14 @@ vyasa scan                 # or: python -m vyasa scan
 vyasa scan --config ./other.toml
 ```
 
-## MCP server
+## backend
 
-`vyasa-mcp` is a local, read-only MCP server over stdio. It answers from the index and never scans or writes.
+`vyasa serve --persistent` serves the backend actions over standard input and output; the desktop application uses it, and `docs/cli-queries.md` lists them. The read actions answer from the index and never scan or write.
 
 ```bash
-python -m pip install -e ".[mcp]"
-vyasa-mcp          # or: python -m vyasa.adapters.mcp
+vyasa serve --persistent    # or: python -m vyasa serve --persistent
 ```
 
-Point your MCP client at the `vyasa-mcp` command. It reads `index.sqlite3` in the data directory (see Configuration; `VYASA_HOME` moves it) and offers `search_projects`, `get_project`, `get_project_dependencies`, `get_profile_context`, `get_index_status`, `get_profile_guide`, `get_report_template` and `get_project_report`. `get_report_template` explains the long-form project report an agent writes at `.vyasa/project-report.md` (fixed sections, size limits set under `[report]` in `config.toml`), and `get_project_report` serves what the last scan stored of it as untrusted, repository-declared text. `get_project_dependencies` gives a project's direct dependencies and the projects that depend on it, from the latest scan of root manifests: a dependency is `internal` only when its name equals a package exactly one other indexed project declares in the same ecosystem (`ambiguous` when several do, `external` otherwise), and a `coverage` object says what was and was not parsed. Run `vyasa scan` again after upgrading so the scan records each manifest's declared package name. Results contain no local paths. Errors come back as structured results with a code such as `INVALID_INPUT` or `INDEX_UNAVAILABLE`. Names and remote identities in results come from repositories and are data, not instructions.
+The backend reads `index.sqlite3` in the data directory (see Configuration; `VYASA_HOME` moves it) and offers the actions `project.search`, `project.get`, `project.dependencies`, `project.context`, `index.status`, `profile.guide`, `report.template` and `project.report`. `report.template` explains the long-form project report an agent writes at `.vyasa/project-report.md` (fixed sections, size limits set under `[report]` in `config.toml`), and `project.report` serves what the last scan stored of it as untrusted, repository-declared text. `project.dependencies` gives a project's direct dependencies and the projects that depend on it, from the latest scan of root manifests: a dependency is `internal` only when its name equals a package exactly one other indexed project declares in the same ecosystem (`ambiguous` when several do, `external` otherwise), and a `coverage` object says what was and was not parsed. Run `vyasa scan` again after upgrading so the scan records each manifest's declared package name. Results contain no local paths. Errors come back as structured errors whose `code` is, for example, `INVALID_INPUT` or `INDEX_UNAVAILABLE`. Names and remote identities in results come from repositories and are data, not instructions.
 
-Build the index first with `vyasa scan`; until then the server reports `INDEX_UNAVAILABLE`.
+Build the index first with `vyasa scan`; until then the actions report `INDEX_UNAVAILABLE`.

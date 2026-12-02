@@ -57,7 +57,7 @@ Vyasa MUST read a profile of schema version 2 that declares, in nested tables, t
 
 Vyasa MUST provide a coding agent with the deterministic facts it holds about a project, the profile as read, and the differences between them, in one read-only response.
 
-- The context MUST be available as an MCP tool, from the stored observation, and as a CLI command, from a live read-only scan of one checkout held in a temporary in-memory index.
+- The context MUST be available as an action, from the stored observation, and as a CLI command, from a live read-only scan of one checkout held in a temporary in-memory index.
 - Each context MUST state its source and the time of the observation, MUST include no absolute path, and MUST NOT include file text.
 - The differences list MUST compare the declared profile with the observations only where the observation supports it, and MUST label each entry as a finding for review; it MUST NOT change the profile.
 - Vyasa MUST NOT launch an agent and MUST NOT write the profile.
@@ -86,7 +86,7 @@ Observable behaviour is specified as Gherkin scenarios in `features/`. Scenarios
 
 ## Open Decisions
 
-Q2 was revised by the owner on 2026-10-27: the format is TOML, not YAML, and the profile is filled once by a coding agent in each repository, guided over MCP. The draft command (Q6) is deferred; the other rows remain recommendations.
+Q2 was revised by the owner on 2026-10-27: the format is TOML, not YAML, and the profile is filled once by a coding agent in each repository, guided over the CLI protocol. The draft command (Q6) is deferred; the other rows remain recommendations.
 
 | Decision | Recommended direction | Grill |
 |---|---|---|
@@ -96,7 +96,7 @@ Q2 was revised by the owner on 2026-10-27: the format is TOML, not YAML, and the
 | v1 fields | name, purpose, lifecycle, domain, tags, technologies, related_projects, documentation.entry_point, owners. | Q3 |
 | PP-001 | Profile version 2 is the full template as nested TOML; version 1 keeps working. | Q14, Q15, Q17 |
 | PP-002 | Declared ids are labels only and never drive identity. | Q16 |
-| PP-003 | Context bundle by MCP tool and CLI; CLI uses a live scan in an in-memory index; Vyasa never launches an agent. | Q18, Q19 |
+| PP-003 | Context bundle by action and CLI; CLI uses a live scan in an in-memory index; Vyasa never launches an agent. | Q18, Q19 |
 | PP-004 | Differences list compares only where the observation supports it. | Q20, Q21 |
 
 ## Delivery
@@ -107,4 +107,4 @@ Proposed OpenSpec changes, each a set of vertical slices (`knowledge/practices/v
 - `be-profile-precedence`: declared versus detected values in results.
 - `be-profile-draft`: explicit draft command with exclusion and no overwrite.
 - `be-profile-v2`: schema version 2 validation, normalized fields, guide, and JSON Schema.
-- `be-profile-context`: context bundle, differences, MCP tool, and CLI command.
+- `be-profile-context`: context bundle, differences, action, and CLI command.

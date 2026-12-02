@@ -109,7 +109,7 @@ Run with the `grill-me` skill. Answer each question with a recommendation; nothi
 
 **Q12. How is it proven?**
 
-- **Recommendation:** Golden fixtures per ecosystem, hostile fixtures (oversized, symlinked, binary, non-UTF-8, deeply nested JSON, truncated TOML, very long lists), persistence tests on a real database file, and the MCP snapshot.
+- **Recommendation:** Golden fixtures per ecosystem, hostile fixtures (oversized, symlinked, binary, non-UTF-8, deeply nested JSON, truncated TOML, very long lists), persistence tests on a real database file, and the action contract tests.
 - **Why:** The failure modes are boundaries; this is the first detector that reads untrusted content.
 - **Status:** Recommended
 - **Feeds:** fr-025 scenarios

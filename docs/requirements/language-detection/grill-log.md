@@ -111,7 +111,7 @@ Run with the `grill-me` skill. Answer each question with a recommendation; nothi
 - **Status:** Settled
 - **Feeds:** be-language-query
 
-**Q12. How does `search_projects` filter by language?**
+**Q12. How does `project.search` filter by language?**
 
 - **Recommendation:** `language` is a list (OR, case-insensitive exact label) and `language_status` is `files_detected`, `declared`, or omitted for either. Each result says which status matched. No share threshold. Owner chose this option.
 - **Why:** An agent can ask for real files versus a bare declaration, which is the point of two statuses.

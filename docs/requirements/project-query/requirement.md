@@ -29,7 +29,7 @@ A coding agent working in one repository can ask what else exists across the por
   - Related projects by documented rules.
   - Dependencies and dependents from recognized manifests.
 - **Excluded:**
-  - The MCP transport and tool schemas (mcp-server).
+  - The protocol transport and action schemas (cli-interface).
   - Any scanning or synchronizing triggered by a query.
   - Semantic or LLM-based similarity.
 - **Deferred:**

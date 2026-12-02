@@ -26,10 +26,10 @@ The profile says what a project is in short, bounded fields. A coding agent work
 
 - **Included:**
   - A markdown report at `.vyasa/project-report.md` with fixed section names.
-  - A template served over MCP, with no index needed.
+  - A template served over the CLI protocol, with no index needed.
   - Reading the report during a scan, bounded, section by section, with its source and time.
-  - Serving the stored report over MCP, whole or by section.
-  - Report status in `get_project` (present, sections, sizes), without the text.
+  - Serving the stored report over the CLI protocol, whole or by section.
+  - Report status in `project.get` (present, sections, sizes), without the text.
 - **Excluded:**
   - Vyasa writing the report, or calling any model.
   - Report text used for identity, search ranking, or any decision.
@@ -44,7 +44,7 @@ The profile says what a project is in short, bounded fields. A coding agent work
 
 ### FR-028 — Project Report (P1)
 
-Vyasa MUST provide a report template to coding agents over MCP, MUST read `.vyasa/project-report.md` during a scan, and MUST serve its stored content over MCP.
+Vyasa MUST provide a report template to coding agents over the CLI protocol, MUST read `.vyasa/project-report.md` during a scan, and MUST serve its stored content over the CLI protocol.
 
 - The template MUST list the sections, what each is for, the limits, the file path, and the rules for the writer, including that facts come from the repository and that unknown items are omitted rather than guessed.
 - The template MUST work without an index.
@@ -65,7 +65,7 @@ Observable behaviour is specified as Gherkin scenarios in `features/`. The owner
 
 - The scanner stays read-only (DOR-005, DOR-006).
 - Report text is untrusted repository content (NFR-020).
-- The MCP server stays read-only and opens no network listener.
+- The backend stays read-only and opens no network listener.
 - Report text is machine-local in phase 1 and is not synchronized.
 
 ## Acceptance Expectations
@@ -79,7 +79,7 @@ Observable behaviour is specified as Gherkin scenarios in `features/`. The owner
 | Decision | Recommended direction | Grill |
 |---|---|---|
 | PR-001 | A markdown report beside the profile; the profile stays the structured summary. | Q1 |
-| PR-002 | The scan stores a bounded copy; the MCP serves from the index. | Q2 |
+| PR-002 | The scan stores a bounded copy; the backend serves from the index. | Q2 |
 | PR-003 | Fixed H2 section names; others are dropped and reported. | Q3 |
 | PR-004 | Limits are configurable; defaults 256 KiB file and 16 KiB per section; hard bounds apply. | Q4 |
 | PR-005 | Staleness comparison with the head commit is deferred. | Q6 |
@@ -88,4 +88,4 @@ Observable behaviour is specified as Gherkin scenarios in `features/`. The owner
 
 Proposed OpenSpec change, as vertical slices (`knowledge/practices/vertical-slices.md`):
 
-- `be-project-report`: template and tool, report reading and storage, report tool, status in `get_project`.
+- `be-project-report`: template and tool, report reading and storage, report tool, status in `project.get`.

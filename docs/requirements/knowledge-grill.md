@@ -8,7 +8,7 @@ Status: independent review; recommendations are draft and do not establish that 
 
 **Finding:** No. It presents the same local-first project intelligence to people; the knowledge bundle includes shared vision, roadmap, identity, evidence, ownership and privacy concepts.
 
-**Recommendation:** Use those local concepts for every UI feature. Derive screen behavior from the shared requirements and preserve phase and decision status. CLI and MCP server mechanics belong to the backend, while human interactions need their own frontend scenarios.
+**Recommendation:** Use those local concepts for every UI feature. Derive screen behavior from the shared requirements and preserve phase and decision status. CLI and backend mechanics belong to the backend, while human interactions need their own frontend scenarios.
 
 **Verification:** Trace each frontend scenario to a local product concept and applicable shared requirement. Do not claim that a later-phase capability is currently implemented.
 

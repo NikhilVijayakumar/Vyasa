@@ -1,6 +1,6 @@
 # Using Vyasa
 
-Vyasa indexes the software projects on your machine and lets coding agents ask about them through MCP, from any repository, without opening the project.
+Vyasa indexes the software projects on your machine and lets coding agents ask about them through the CLI protocol, from any repository, without opening the project.
 
 It works in two layers, and keeps them apart:
 
@@ -14,16 +14,16 @@ Setup and build details are in [setup.md](setup.md); this page is the day-to-day
 ## 1. The big picture
 
 ```
- config.toml  ->  vyasa scan  ->  index.sqlite3  ->  vyasa-mcp  ->  coding agent
- (your roots)     (writes)         (one file)         (read-only)     (any repo)
+ config.toml  ->  vyasa scan  ->  index.sqlite3  ->  vyasa query / vyasa serve  ->  desktop UI, scripts, agents
+ (your roots)     (writes)         (one file)          (read-only actions)
                       ^
                       |  reads .vyasa/project-profile.toml and .vyasa/project-report.md
                       |  that agents wrote into each repository
 ```
 
 - `vyasa scan` is the only thing that writes the index. It never writes into a repository.
-- `vyasa-mcp` only reads the index. It never scans, never writes, and never returns local paths.
-- To see new or changed projects, run `vyasa scan` again. The MCP server sees the result on its next call; no restart is needed.
+- `vyasa query ...` and the read actions of `vyasa serve` only read the index. They never scan and never write; the scan runs only as the explicit `scan.run` job or the `scan` command.
+- To see new or changed projects, run `vyasa scan` again. The backend sees the result on its next call; no restart is needed.
 
 ## 2. Where to say which workspaces to scan
 
@@ -51,24 +51,16 @@ max_section_kib = 16    # 1 to 1024, not above max_file_kib
 vyasa scan                      # scan every configured root and update the index
 vyasa scan --config other.toml  # use another config file
 vyasa profile-context [path]    # print what Vyasa observes about one repository (nothing is written)
-vyasa-mcp                       # start the MCP server over stdio
+vyasa serve --persistent        # serve the actions over standard input and output (see docs/cli-queries.md)
 ```
 
 `vyasa scan` exit codes: `0` all roots completed, `1` partial or failed, `2` configuration problem, `3` another scan is running, `4` index problem.
 
 `vyasa scan --project PROJECT_ID --json` refreshes only the indexed checkouts of one project inside the configured roots. The project identifier comes from an indexed project query. Output is one versioned JSON object with the run status and each checkout's outcome (`completed`, or `failed` with a reason such as `MISSING`, `INACCESSIBLE`, `OUTSIDE_CONFIGURED_ROOTS`, `IDENTITY_CONFLICT` or `SCAN_FAILED`). Exit `1` means `partial` or `failed`; read the status instead of inferring it. A project scan never marks other projects missing and never changes index-wide freshness. Probe `vyasa query capabilities` first: support is `{"project_scan": 1}` and any other answer means the command is unsupported. A recorded path that no longer exists is `MISSING`; Vyasa does not search for moved checkouts.
 
-MCP client configuration (the command path is the only setting a built executable needs):
+The actions are described in [cli-queries.md](cli-queries.md); each is also a `vyasa query` command where one exists.
 
-```json
-{
-  "mcpServers": {
-    "vyasa": { "command": "E:\\MCP\\Vyasa MCP\\vyasa-mcp\\vyasa-mcp.exe" }
-  }
-}
-```
-
-Until the first scan, every tool except the two guides answers `INDEX_UNAVAILABLE`.
+Until the first scan, every action except the two guides answers `INDEX_UNAVAILABLE`.
 
 ## 4. What the scan observes (deterministic)
 
@@ -89,41 +81,41 @@ Rules to remember:
 - A project that disappears is marked `missing` or `inaccessible`. It is never deleted from the index.
 - Detection rules live in `src/vyasa/data/` (`markers.json`, `technologies.json`, `file_types.json`).
 
-## 5. The MCP tools
+## 5. The actions
 
-All nine are read-only. Results use one envelope: `schema_version`, `data`, and `meta` (generated time, index version, freshness). Errors come back as `{"error": {"code", "message"}}` with a code such as `INVALID_INPUT`, `PROJECT_NOT_FOUND` or `INDEX_UNAVAILABLE`.
+All of these are read actions; they never scan or write. Results use one envelope: `schema_version`, `data`, and `meta` (generated time, index version, freshness). Errors come back as `{"error": {"code", "message"}}` with a code such as `INVALID_INPUT`, `PROJECT_NOT_FOUND` or `INDEX_UNAVAILABLE`.
 
-| Tool | Input | Returns |
+| Action | Input | Returns |
 |---|---|---|
-| `search_projects` | optional `query`, `state`, `provider`, `identity_status`, `language`, `language_status`, `documentation_only`, `marker`, `marker_state`, `technology`, `limit`, `cursor` | Matching projects (name, state, providers, languages), ordered by name, paged. Filters combine with AND; several values in one filter with OR. |
-| `get_project` | `project_id` | Identity and aliases; per checkout the remote, languages, file composition, markers, frameworks and the report status; the declared profile; open review candidates; timestamps. |
-| `get_project_dependencies` | `project_id` | Direct dependencies, dependents (at most 100, with a total), and a `coverage` object saying how far to trust the answer. |
-| `find_related_projects` | `project_id`, optional `relationship_types`, `limit`, `cursor` | The projects the profile declares as related (`depends_on`, `used_by`, `related_project`), with status, rule, evidence, and read time; declarations that match no project or several are listed unresolved, never guessed. |
-| `get_index_status` | none | Freshness (`current`, `stale`, `partial`, `unknown`), the latest run, project counts by state, open review candidates. |
-| `get_profile_guide` | none | How to write `.vyasa/project-profile.toml`: every field, limits, allowed values, an example. Works without an index. |
-| `get_profile_context` | `project_id` | The observed facts, the profile as read, the differences between them, and a short workflow for the agent. |
-| `get_report_template` | none | How to write `.vyasa/project-report.md`: the sections, the size limits and where they come from, an example, the rules. Works without an index. |
-| `get_project_report` | `project_id`, optional `section` | The stored report per checkout: status, hash, scan time, dropped headings, section text. |
+| `project.search` | optional `query`, `state`, `provider`, `identity_status`, `language`, `language_status`, `documentation_only`, `marker`, `marker_state`, `technology`, `limit`, `cursor` | Matching projects (name, state, providers, languages), ordered by name, paged. Filters combine with AND; several values in one filter with OR. |
+| `project.get` | `project_id` | Identity and aliases; per checkout the remote, languages, file composition, markers, frameworks and the report status; the declared profile; open review candidates; timestamps. |
+| `project.dependencies` | `project_id` | Direct dependencies, dependents (at most 100, with a total), and a `coverage` object saying how far to trust the answer. |
+| `project.related` | `project_id`, optional `relationship_types`, `limit`, `cursor` | The projects the profile declares as related (`depends_on`, `used_by`, `related_project`), with status, rule, evidence, and read time; declarations that match no project or several are listed unresolved, never guessed. |
+| `index.status` | none | Freshness (`current`, `stale`, `partial`, `unknown`), the latest run, project counts by state, open review candidates. |
+| `profile.guide` | none | How to write `.vyasa/project-profile.toml`: every field, limits, allowed values, an example. Works without an index. |
+| `project.context` | `project_id` | The observed facts, the profile as read, the differences between them, and a short workflow for the agent. |
+| `report.template` | none | How to write `.vyasa/project-report.md`: the sections, the size limits and where they come from, an example, the rules. Works without an index. |
+| `project.report` | `project_id`, optional `section` | The stored report per checkout: status, hash, scan time, dropped headings, section text. |
 
 Typical questions:
 
-- "Which of my projects use FastAPI and have no tests?" -> `search_projects` with `technology=fastapi`, `marker=tests`, `marker_state=not_detected`.
-- "What is project X and how is it built?" -> `get_project`, then `get_project_report`.
-- "What does X depend on, and who depends on X?" -> `get_project_dependencies`.
-- "What does X say it is related to?" -> `find_related_projects` (declared relations only; a declaration that does not resolve is reported as unresolved).
-- "Is the index up to date?" -> `get_index_status`.
+- "Which of my projects use FastAPI and have no tests?" -> `project.search` with `technology=fastapi`, `marker=tests`, `marker_state=not_detected`.
+- "What is project X and how is it built?" -> `project.get`, then `project.report`.
+- "What does X depend on, and who depends on X?" -> `project.dependencies`.
+- "What does X say it is related to?" -> `project.related` (declared relations only; a declaration that does not resolve is reported as unresolved).
+- "Is the index up to date?" -> `index.status`.
 
 ## 6. Letting an agent describe a repository
 
 Vyasa never calls a model. A coding agent working inside a repository does the reading, then Vyasa stores what it wrote.
 
 1. Run `vyasa scan` so the repository is indexed.
-2. In that repository, ask the agent to call `get_profile_context` (the facts), `get_profile_guide` (the profile format) and `get_report_template` (the report format), inspect the repository, and write:
+2. In that repository, ask the agent to call `project.context` (the facts), `profile.guide` (the profile format) and `report.template` (the report format), inspect the repository, and write:
    - `.vyasa/project-profile.toml`, a short, structured, validated summary (purpose, lifecycle, declared technology, owners, relations).
    - `.vyasa/project-report.md`, a long-form report in fixed `##` sections: Overview, Purpose and Users, Architecture, Modules, Key Flows, Interfaces, Data and Storage, Build/Run/Test, Dependencies and Integrations, Risks and Limitations, Open Questions.
 3. Review and commit those files.
 4. Run `vyasa scan` again. The profile and the report are now stored.
-5. From any repository, any agent can call `get_project` or `get_project_report` to read them.
+5. From any repository, any agent can call `project.get` or `project.report` to read them.
 
 Safety rules the scan applies to both files: text only, size-capped, never read through a link, never executed. A bad field or section is dropped and reported while the rest are kept. Report sections containing a URL with credentials are dropped, and control characters are removed. If a later scan cannot read the report, the earlier text is still served with `kept_from` saying which scan it came from. A missing file is an ordinary state (`not_present`).
 
@@ -132,7 +124,7 @@ To refresh after the repository changes, have the agent update the files, commit
 ## 7. What is not provided yet
 
 - Google Sheets synchronization and GitHub or Bitbucket discovery (later phases).
-- An MCP refresh tool (refresh is `vyasa scan`).
-- Related-project candidates derived from shared technologies, dependency ownership or duplicate flags: `find_related_projects` reports only relations a profile declares.
+- Refresh from a query: a query never scans; refresh is `vyasa scan` or the `scan.run` job.
+- Related-project candidates derived from shared technologies, dependency ownership or duplicate flags: `project.related` reports only relations a profile declares.
 - A staleness check of the report against the repository head, search over report text, and one report per checkout only.
 - Dependencies are direct and from root manifests only: no transitive dependencies, lockfiles or nested manifests.

@@ -1,10 +1,10 @@
-@FR-013 @P1 @mcp-server
-Feature: MCP Interface
-  Vyasa MUST expose its supported Phase 1 capabilities through a documented MCP interface.
+@FR-013 @P1 @cli-interface
+Feature: CLI Interface
+  Vyasa MUST expose its supported Phase 1 capabilities through a documented CLI interface.
 
   @FR-013-S1
   Scenario: Tool discovery
-    Given an MCP client connects successfully
+    Given an client connects successfully
     When it lists the available tools
     Then it can discover the supported tool names, descriptions, and input schemas
 

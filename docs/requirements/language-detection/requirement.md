@@ -50,7 +50,7 @@ Vyasa MUST report, for each scanned checkout, the languages found, each with a s
 - Each result MUST carry evidence: the table version and the completeness marker.
 - Languages MUST be detected during the scan, per checkout, and stored with the current and previous observation; a query MUST NOT touch the filesystem.
 - A partial rescan MUST become the current observation, flagged partial; a language not found in it MUST NOT be reported as gone.
-- `search_projects` MUST accept `language` (list, OR, case-insensitive exact label) and `language_status` (`files_detected`, `declared`, or either when omitted); an unknown label MUST be rejected with `INVALID_INPUT` listing the allowed labels.
+- `project.search` MUST accept `language` (list, OR, case-insensitive exact label) and `language_status` (`files_detected`, `declared`, or either when omitted); an unknown label MUST be rejected with `INVALID_INPUT` listing the allowed labels.
 - A project MUST match when any present checkout matches; details MUST give languages per checkout and MUST NOT sum them; a never-observed checkout MUST be reported `not_observed`, not as an empty list.
 - Detected languages MUST stay separate from the profile's declared `technologies`; neither overrides the other.
 - A detection failure MUST be isolated to its checkout, which records a `failed` observation while the scan continues.

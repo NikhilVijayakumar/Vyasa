@@ -15,7 +15,7 @@ flowchart TB
   subgraph L["Trusted local zone (current user)"]
     SCAN[Scanner<br/>read-only, bounded, no execution]
     IDX[(Index<br/>0600, no credentials)]
-    MCP[MCP server<br/>stdio, validated, read-only DB]
+    IF[backend<br/>stdio, validated, read-only DB]
     CRED[OS credential store]
     LOG[Logs<br/>redacted]
   end
@@ -30,8 +30,8 @@ flowchart TB
   PROVC -->|size-capped| SCAN
   SHEETC -->|schema-validated| SCAN
   SCAN --> IDX
-  IDX --> MCP
-  MCP -->|typed, sanitized, capped| AG
+  IDX --> IF
+  IF -->|typed, sanitized, capped| AG
   CRED -->|token at call time| SCAN
   SCAN -->|allowlist only| GS
   SCAN -->|read-only requests| API

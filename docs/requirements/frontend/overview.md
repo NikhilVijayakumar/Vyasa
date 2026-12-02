@@ -2,7 +2,7 @@
 
 ## Intent and scope
 
-Provide a desktop interface for the human users of the same Vyasa workspace intelligence product. The shared requirements extend across discovery, configuration, evidence, search, project details and reports, with registry and remote features in their existing later phases. CLI and MCP server behavior remains backend-owned. The first workflow, mockup scope, connection method, and exact operation controls remain open. The existing Electron shell is only a placeholder.
+Provide a desktop interface for the human users of the same Vyasa workspace intelligence product. The shared requirements extend across discovery, configuration, evidence, search, project details and reports, with registry and remote features in their existing later phases. CLI and backend behavior remains backend-owned. The first workflow, mockup scope, connection method, and exact operation controls remain open. The existing Electron shell is only a placeholder.
 
 ## Knowledge and sources
 

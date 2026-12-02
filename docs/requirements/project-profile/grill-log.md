@@ -161,14 +161,14 @@ Run with the `grill-me` skill. Each question was answered with a recommendation 
 
 **Q18. How does the agent get the deterministic facts?**
 
-- **Recommendation:** A read-only MCP tool and a CLI command return the same bundle: the checkout facts Vyasa observed, the profile as read, the differences list, and the writer workflow. Vyasa never launches an agent. Owner chose the tool and the command.
+- **Recommendation:** A read-only action and a CLI command return the same bundle: the checkout facts Vyasa observed, the profile as read, the differences list, and the writer workflow. Vyasa never launches an agent. Owner chose the tool and the command.
 - **Why:** Launching an agent breaks read-only scanning, explicit operations, and no LLM in the pipeline.
 - **Status:** Settled
 - **Feeds:** FR-027
 
 **Q19. Where does the CLI get its facts?**
 
-- **Recommendation:** A live read-only scan of that one checkout, held in a temporary in-memory index that is discarded; it writes nothing to disk and does not touch the real index. The MCP tool serves the stored observation. Each bundle states its source and observed time. Owner chose this option.
+- **Recommendation:** A live read-only scan of that one checkout, held in a temporary in-memory index that is discarded; it writes nothing to disk and does not touch the real index. The action serves the stored observation. Each bundle states its source and observed time. Owner chose this option.
 - **Why:** An agent working in a repository may not have it indexed yet.
 - **Status:** Settled
 - **Feeds:** FR-027

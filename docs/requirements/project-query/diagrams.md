@@ -8,16 +8,16 @@ C4 vocabulary: `knowledge/architecture/c4-system-views.md`.
 sequenceDiagram
   autonumber
   actor Agent as Coding agent
-  participant Mcp as MCP Adapter
+  participant Proto as Protocol Adapter
   participant Qry as Project Query Services
   participant Db as SQLite Persistence Adapter (read-only)
-  Agent->>Mcp: search_projects(filters, limit, cursor)
-  Mcp->>Mcp: validate and bound input
-  Mcp->>Qry: query
+  Agent->>Proto: project.search(filters, limit, cursor)
+  Proto->>Proto: validate and bound input
+  Proto->>Qry: query
   Qry->>Db: read indexed rows
   Db-->>Qry: rows with observations and evidence
-  Qry-->>Mcp: results, match provenance, coverage, freshness
-  Mcp-->>Agent: structured response
+  Qry-->>Proto: results, match provenance, coverage, freshness
+  Proto-->>Agent: structured response
   Note over Qry,Db: No scan, no synchronization, no provider call, no write
 ```
 

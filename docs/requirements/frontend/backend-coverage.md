@@ -9,7 +9,7 @@ Baseline: [Vyasa functional requirement index](../functional-requirements.md). T
 | FR-004–006 | Metadata, standards, evidence and unknowns | Display detected and declared facts, evidence and uncertainty accurately. | Detectors, provenance and observation statuses. |
 | FR-007–008 | Local index and incremental refresh | Show index state and supported refresh actions and outcomes. | Storage, freshness, incremental work and concurrency. |
 | FR-009–012 | Search, details, related projects and dependencies | Search and navigate project context, relationships and supporting evidence. | Query semantics, ranking, pagination and data coverage. |
-| FR-013 | MCP server | Backend-only server and tool contract; frontend transport remains undecided. | MCP server lifecycle and tool contracts. |
+| FR-013 | backend | Backend-only server and tool contract; frontend transport remains undecided. | backend lifecycle and tool contracts. |
 | FR-014, 026 | Project profile lifecycle and profile | Present available profile information, draft versus canonical, and validation results where supported. | Profile format, validation, reading and draft rules. |
 | FR-027 | Agent-oriented project context | Show useful context and findings if supported by the UI workflow. | Agent-facing response and CLI behavior. |
 | FR-016–017 | Shared registry and cross-device visibility, P2 | Future interfaces for synchronization and visibility. | Registry ownership, synchronization and privacy. |

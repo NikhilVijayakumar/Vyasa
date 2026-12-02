@@ -11,7 +11,7 @@ Feature: Operational qualities
   @NFR-009
   Scenario: Startup does not scan
     Given a valid existing index
-    When the MCP server starts
+    When the backend starts
     Then it opens the index without scanning any workspace
     And it does not contact Google Sheets or a provider
 
