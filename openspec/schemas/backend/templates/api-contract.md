@@ -44,7 +44,7 @@ or return, and which data stays machine-local versus synchronized. Record the
 behavior for a request outside the configured workspace roots and for
 missing or invalid credentials.
 
-Consult the `mcp-server-review` skill when access, secrets, local
+Consult the `code-review-security` skill when access, secrets, local
 paths, or synchronized data are affected.
 
 ## 6. Data Model

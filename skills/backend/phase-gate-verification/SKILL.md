@@ -29,7 +29,7 @@ phase 2 §5, phase 3 §6: In Scope, Out of Scope, Deliverables).
    Grep imports and dependency manifests; list any hit.
 5. **Cross-cutting checks.**
    - Security: `code-review-security`, `secrets-scan`, `sca-audit`, and
-     `mcp-server-review` run on the phase's code.
+     `api-contract-testing` run on the phase's code.
    - Migrations: the SQLite schema migrates from the previous release and from
      empty (`database-integration-testing`).
    - Failure behavior: inaccessible roots, malformed manifests, locked

@@ -19,7 +19,7 @@ directory is the skill's home:
 ```
 skills/
 ├── shared/      # lifecycle spine and cross-cutting quality
-└── backend/     # Vyasa boundary skills: scanner, MCP contracts, data ownership, SQLite, phase gates
+└── backend/     # Vyasa boundary skills: scanner, API contracts, data ownership, SQLite, phase gates
 ```
 
 `openspec/config.yaml` may name only skills homed in `skills/shared/`. The
@@ -84,11 +84,9 @@ Named by the `backend` schema.
 
 | Skill | Required when | Responsibility |
 |---|---|---|
-| `api-contract-testing` | An MCP tool, CLI command, sync format, or provider contract changes | Contract checks from approved contracts; flag gaps, invent nothing |
+| `api-contract-testing` | A CLI action or command, sync format, or provider contract changes | Contract checks from approved contracts; flag gaps, invent nothing |
 | `database-integration-testing` | The SQLite index schema, queries, transactions, or migrations change | Constraints, transactions, queries, migrations on a disposable database file |
-| `mcp-server-review` | MCP server, tools, transport, or client config change; untrusted content, credentials, or local paths are affected | OWASP MCP security review: tool permissions, injection, path traversal, data exposure, sandboxing |
 | `deterministic-scanner` | Scanner, detector, or metadata resolution code changes | Vyasa rules: no inference, evidence for every value, observation statuses, read-only bounded scanning |
-| `mcp-contract-review` | An MCP tool, its parameters, models, or responses change | Vyasa rules: read-only tools, bounded validated input, no hidden work, stable error codes |
 | `data-ownership-review` | Metadata fields, index schema, profile resolution, or sync change | Vyasa rules: field owner, precedence, machine-local isolation, conflict surfacing |
 | `phase-gate-verification` | Before declaring a roadmap phase complete | Acceptance matrix from executed checks, later-phase leak check, explicit unverified items |
 
@@ -97,7 +95,7 @@ Named by the `backend` schema.
 - Vendored skills stay unmodified; each carries `UPSTREAM.md` (source,
   commit, license) and its upstream `LICENSE`. OWASP skills are CC-BY-4.0,
   which requires keeping the attribution.
-- Vyasa-specific skills (`deterministic-scanner`, `mcp-contract-review`,
+- Vyasa-specific skills (`deterministic-scanner`,
   `data-ownership-review`, `phase-gate-verification`) are checklists that
   point at `docs/`; the docs stay the source of truth, so update the doc, not
   the skill, when a rule changes.

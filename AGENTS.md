@@ -107,7 +107,7 @@ All skills live **once** in `skills/`, in one category directory that is their h
 | Directory | Contents |
 |---|---|
 | `skills/shared/` | Lifecycle spine and cross-cutting quality skills |
-| `skills/backend/` | Scanner, MCP contract, data-ownership, SQLite, and phase-gate skills |
+| `skills/backend/` | Scanner, API contract, data-ownership, SQLite, and phase-gate skills |
 | `skills/frontend/` | React, TypeScript, design-system, localization, accessibility, and UI test skills |
 | `skills/qa/` | Test-case design, test data, and traceability skills |
 

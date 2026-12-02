@@ -9,7 +9,7 @@ the skill's home folder. Edit a skill once and every agent sees the change.
 Skill homes are grouped by team scope::
 
     skills/shared      lifecycle spine and cross-cutting quality skills
-    skills/backend     scanner, MCP contract, data-ownership, SQLite, phase-gate skills
+    skills/backend     scanner, API contract, data-ownership, SQLite, phase-gate skills
 
 Agent directories stay **flat**: one link per skill name, whatever its
 category. Skill discovery expects ``<skills-dir>/<name>/SKILL.md``, so

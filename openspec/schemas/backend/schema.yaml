@@ -56,10 +56,10 @@ artifacts:
 
       Consult the skills under `skills/backend/` when the change touches
       a boundary: `deterministic-scanner` for scanner or detector work,
-      `mcp-contract-review` for MCP tools, `data-ownership-review` for
-      metadata, index, or sync fields, `database-integration-testing` for
-      the SQLite index, and `mcp-server-review` when repository content,
-      credentials, synchronized data, or local paths are affected.
+      `api-contract-testing` for CLI action contracts, `data-ownership-review`
+      for metadata, index, or sync fields, `database-integration-testing`
+      for the SQLite index, and `code-review-security` when repository
+      content, credentials, synchronized data, or local paths are affected.
 
       Consult the `grill-me` skill when available and applicable to
       challenge assumptions before finalizing the proposal.
@@ -149,11 +149,11 @@ artifacts:
       requirements it satisfies. Record unresolved contract questions
       as explicit open questions.
 
-      Consult `mcp-contract-review` and `api-contract-testing` for
-      MCP tool contracts, `data-ownership-review` for field ownership and
-      precedence, `database-integration-testing` for persistence
-      constraints, and `mcp-server-review` when access, secrets, local
-      paths, or synchronized data are affected.
+      Consult `api-contract-testing` for CLI action contracts,
+      `data-ownership-review` for field ownership and precedence,
+      `database-integration-testing` for persistence constraints, and
+      `code-review-security` when access, secrets, local paths, or
+      synchronized data are affected.
     requires:
       - specs
 
@@ -297,7 +297,7 @@ apply:
       contract, design, ADR decision, and tasks.
     - Inspect the relevant project conventions and skills.
     - Select `deterministic-scanner` for scanner and detector code,
-      `mcp-contract-review` and `api-contract-testing` for MCP tools,
+      `api-contract-testing` for CLI actions,
       `data-ownership-review` for metadata and sync fields, and
       `database-integration-testing` for index schema or migration changes.
     - Confirm the required implementation tasks are actionable.
