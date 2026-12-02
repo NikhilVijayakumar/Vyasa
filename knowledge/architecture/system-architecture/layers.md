@@ -2,7 +2,7 @@
 type: Architecture
 title: "System Architecture: Architectural Layers"
 description: The domain, application, adapter, and entry-point layers and what each may depend on.
-tags: [architecture, components, python, mcp]
+tags: [architecture, components, python]
 status: draft
 generated: { by: claude-code/sonnet-5.5, at: 2026-10-26T12:00:00Z }
 sources:
@@ -32,7 +32,7 @@ Contains the core business concepts and rules:
 - Freshness and observation status.
 - Search criteria and matching rules.
 
-The domain layer must not depend on MCP, SQLite, Google Sheets, GitHub, Bitbucket, or filesystem-specific implementation details.
+The domain layer must not depend on the interface, SQLite, Google Sheets, GitHub, Bitbucket, or filesystem-specific implementation details.
 
 ### 4.2 Application Layer
 
@@ -64,7 +64,7 @@ Examples include:
 - Git metadata adapter.
 - Manifest and configuration detectors.
 - SQLite repository adapter.
-- MCP server adapter.
+- backend adapter.
 - Google Sheets adapter.
 - GitHub adapter.
 - Bitbucket Cloud adapter.
@@ -75,6 +75,6 @@ Each adapter translates external representations into the common domain model.
 
 Entry points expose application capabilities to external callers.
 
-The initial entry point is the MCP server. A command-line interface may be added for installation, configuration, scanning, diagnostics, and administration.
+The initial entry point is the backend. A command-line interface may be added for installation, configuration, scanning, diagnostics, and administration.
 
 Entry points must not bypass application services to manipulate domain state directly.

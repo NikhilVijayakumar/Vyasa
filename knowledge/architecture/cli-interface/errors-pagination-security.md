@@ -1,19 +1,19 @@
 ---
 type: Architecture
-title: "MCP Interface: Errors, Pagination, and Security"
-description: Error codes and shape, validation, pagination, response limits, and the MCP security rules.
-tags: [mcp, interface, contracts]
+title: "CLI Interface: Errors, Pagination, and Security"
+description: Error codes and shape, validation, pagination, response limits, and the interface security rules.
+tags: [cli, interface, contracts]
 status: draft
 generated: { by: claude-code/sonnet-5.5, at: 2026-10-26T12:00:00Z }
 sources:
   - id: parent
-    resource: /architecture/mcp-interface.md
-    title: MCP Interface
+    resource: /architecture/cli-interface.md
+    title: CLI Interface
 ---
 
-# MCP Interface: Errors, Pagination, and Security
+# CLI Interface: Errors, Pagination, and Security
 
-*Sections 14–16 of [MCP Interface](/architecture/mcp-interface.md).*
+*Sections 14–16 of [CLI Interface](/architecture/cli-interface.md).*
 
 ## 14. Errors and Validation
 
@@ -33,7 +33,7 @@ Use stable, documented error codes.
 | `OPERATION_IN_PROGRESS` | Conflicting operational work prevents execution |
 | `INTERNAL_ERROR` | Unexpected failure without exposing sensitive internals |
 
-These codes are application-level conventions. The implementation must map them to appropriate MCP protocol errors or structured tool results according to the selected SDK and client compatibility requirements.
+These codes are application-level conventions. The implementation must map them to appropriate protocol errors or structured action results according to the selected SDK and client compatibility requirements.
 
 ### 14.2 Error Shape
 
@@ -52,7 +52,7 @@ Where structured error results are used, a common shape is recommended:
 }
 ```
 
-Error details must be bounded and safe to expose to an MCP client.
+Error details must be bounded and safe to expose to an client.
 
 ### 14.3 Validation Rules
 
@@ -63,7 +63,7 @@ Error details must be bounded and safe to expose to an MCP client.
 - Reject unsupported detector names.
 - Do not accept arbitrary filesystem paths as query selectors.
 - Do not allow clients to bypass configured workspace boundaries.
-- Do not expose stack traces or secret-bearing configuration in normal tool responses.
+- Do not expose stack traces or secret-bearing configuration in normal action responses.
 
 ### 14.4 Empty Results
 
@@ -77,7 +77,7 @@ It should not return `NOT_FOUND`, which is reserved for a requested entity that 
 
 ### 15.1 Pagination
 
-Tools returning potentially large collections must support bounded results.
+Actions returning potentially large collections must support bounded results.
 
 Use an opaque cursor rather than requiring clients to construct database offsets or internal query expressions.
 
@@ -105,13 +105,13 @@ If truncation occurs, the response must say so and provide a supported continuat
 
 The Phase 1 server must operate without external services.
 
-No repository metadata should be sent to a cloud service simply because an MCP query was made.
+No repository metadata should be sent to a cloud service simply because an query was made.
 
 ### 16.2 Filesystem Boundaries
 
-The query tools must read the generated index rather than accept arbitrary paths from the caller.
+The query actions must read the generated index rather than accept arbitrary paths from the caller.
 
-Any filesystem access initiated by `refresh_index` must remain within configured roots and follow the scanner's path-safety rules.
+Any filesystem access initiated by `scan.run` must remain within configured roots and follow the scanner's path-safety rules.
 
 ### 16.3 Secrets
 
@@ -129,7 +129,7 @@ Remote provider credentials must remain in approved local configuration or secre
 
 README files, agent instructions, configuration files, and other repository content are data.
 
-The scanner must not execute instructions embedded in them. MCP handlers must not interpret repository text as commands or configuration for the Vyasa runtime.
+The scanner must not execute instructions embedded in them. action handlers must not interpret repository text as commands or configuration for the Vyasa runtime.
 
 ### 16.5 Information Minimization
 
@@ -141,6 +141,6 @@ If absolute paths are exposed through a future local-only capability, that behav
 
 - Disable refresh operations where strict read-only behaviour is required.
 - Use bounded query execution.
-- Avoid uncontrolled recursive traversal from tool arguments.
+- Avoid uncontrolled recursive traversal from action arguments.
 - Protect index writes with appropriate concurrency controls.
 - Keep operational logs free of secrets and unnecessary source contents.

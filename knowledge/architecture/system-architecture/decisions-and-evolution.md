@@ -2,7 +2,7 @@
 type: Architecture
 title: "System Architecture: Decisions, Evolution, and Acceptance"
 description: Mandatory constraints, undecided items, how the architecture grows by phase, and its acceptance criteria.
-tags: [architecture, components, python, mcp]
+tags: [architecture, components, python]
 status: draft
 generated: { by: claude-code/sonnet-5.5, at: 2026-10-26T12:00:00Z }
 sources:
@@ -36,7 +36,7 @@ The following constraints are part of the proposed architecture.
 
 - Canonical project profile format and location.
 - Exact package and module layout.
-- Local MCP transport.
+- Local protocol transport.
 - SQLite concurrency and migration approach.
 - Supported detector inventory.
 - Project identity normalization and grouping rules.
@@ -60,7 +60,7 @@ Implement:
 - Identity resolution.
 - SQLite persistence.
 - Application query services.
-- MCP adapter.
+- protocol adapter.
 - Automated tests and local setup documentation.
 
 Do not implement unused Google Sheets or remote provider adapters merely to populate the package structure.
@@ -96,7 +96,7 @@ Reuse existing detectors wherever remote file evidence can be normalized into th
 The architecture is sufficiently defined for Phase 1 implementation when:
 
 1. Core domain concepts and ownership boundaries are documented.
-2. Filesystem discovery, metadata extraction, identity resolution, persistence, and MCP have separate responsibilities.
+2. Filesystem discovery, metadata extraction, identity resolution, persistence, and the interface have separate responsibilities.
 3. Application services depend on defined ports rather than concrete external providers.
 4. Project and repository identity are distinct concepts.
 5. Metadata observations retain provenance and freshness.
@@ -112,7 +112,7 @@ The architecture is sufficiently defined for Phase 1 implementation when:
 
 Vyasa should be built as a **deterministic domain core surrounded by replaceable adapters**.
 
-Local repositories provide evidence. The domain layer establishes meaning and ownership. SQLite maintains the local index. MCP exposes the capabilities to AI agents. Google Sheets provides shared metadata, and remote repository providers extend discovery.
+Local repositories provide evidence. The domain layer establishes meaning and ownership. SQLite maintains the local index. The interface exposes the capabilities to AI agents. Google Sheets provides shared metadata, and remote repository providers extend discovery.
 
 No adapter should become the owner of the entire system's knowledge model.
 
@@ -124,7 +124,7 @@ No adapter should become the owner of the entire system's knowledge model.
 
 The items above that still require approval have draft decision records. See [Decisions](/decisions/) for the full list;
 the ones that address them directly are [Local-First SQLite Index](/decisions/local-first-sqlite-index.md),
-[stdio-Only MCP Transport](/decisions/stdio-only-mcp-transport.md),
+[The Backend Runtime Is an AdharaSutra Application](/decisions/cli-runtime-on-adhara-sutra.md),
 [Stored Identity With Aliases](/decisions/stored-identity-with-aliases.md),
 [Canonical Profile and Draft Handling](/decisions/canonical-profile-and-draft.md), and
 [Ownership-Based Conflict Resolution](/decisions/ownership-based-conflict-resolution.md).

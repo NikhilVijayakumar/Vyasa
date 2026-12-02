@@ -123,7 +123,7 @@ the resolved list by display name. Report unresolved declarations in their own a
 - **Requirement package:** `docs/requirements/functional-requirements.md` (project relationships) and
   `openspec/specs/mcp-server/spec.md`
 - **Knowledge references:** `knowledge/architecture/data-model/relationships-and-runs.md` §11 — relationship
-  entity, types, status, rule, evidence; `knowledge/architecture/mcp-interface/context-and-related.md` §10 — tool
+  entity, types, status, rule, evidence; `knowledge/architecture/cli-interface/context-and-related.md` §10 — tool
   contract and deterministic matching; `knowledge/architecture/data-model/observations-and-evidence.md` —
   `declared` provenance.
 - **Related existing specifications:** `openspec/specs/mcp-server/spec.md`

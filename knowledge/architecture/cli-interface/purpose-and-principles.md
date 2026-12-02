@@ -1,41 +1,41 @@
 ---
 type: Architecture
-title: "MCP Interface: Purpose, Principles, Transport, and Tool Inventory"
-description: Why the interface exists, its design principles, server responsibilities, transport, and the tool list.
-tags: [mcp, interface, contracts]
+title: "CLI Interface: Purpose, Principles, Transport, and Action Inventory"
+description: Why the interface exists, its design principles, server responsibilities, transport, and the action list.
+tags: [cli, interface, contracts]
 status: draft
 generated: { by: claude-code/sonnet-5.5, at: 2026-10-26T12:00:00Z }
 sources:
   - id: parent
-    resource: /architecture/mcp-interface.md
-    title: MCP Interface
+    resource: /architecture/cli-interface.md
+    title: CLI Interface
 ---
 
-# MCP Interface: Purpose, Principles, Transport, and Tool Inventory
+# CLI Interface: Purpose, Principles, Transport, and Action Inventory
 
-*Sections 1–5 of [MCP Interface](/architecture/mcp-interface.md).*
+*Sections 1–5 of [CLI Interface](/architecture/cli-interface.md).*
 
 ## 1. Purpose
 
-This document defines the MCP interface through which OpenCode, Claude Code, and other MCP-compatible agents access Vyasa's workspace intelligence.
+This document defines the CLI interface through which OpenCode, Claude Code, and other client applications access Vyasa's workspace intelligence.
 
 It specifies:
 
-- MCP server responsibilities and transport.
-- Public tool names and input parameters.
+- backend responsibilities and transport.
+- Public action names and input parameters.
 - Response schemas and pagination.
 - Evidence, provenance, freshness, and uncertainty.
 - Error handling and compatibility.
 - Read-only guarantees.
 - Extension rules for Google Sheets and remote repository discovery.
 
-The interface is a contract between Vyasa and its MCP clients. Internal modules, SQLite tables, and scanning implementations may evolve without requiring unnecessary changes to this contract.
+The interface is a contract between Vyasa and its clients. Internal modules, SQLite tables, and scanning implementations may evolve without requiring unnecessary changes to this contract.
 
 ## 2. Design Principles
 
 ### 2.1 Query First
 
-The primary purpose of the MCP interface is to answer questions about projects.
+The primary purpose of the CLI interface is to answer questions about projects.
 
 Agents should be able to:
 
@@ -48,9 +48,9 @@ Agents should be able to:
 
 ### 2.2 Read-Only Project Knowledge
 
-MCP tools must not create, edit, or delete project-owned metadata.
+actions must not create, edit, or delete project-owned metadata.
 
-The interface must not expose tools such as:
+The interface must not expose actions such as:
 
 - `update_project_profile`
 - `edit_project_metadata`
@@ -75,7 +75,7 @@ When evidence is available, the response should identify the source and relevant
 
 ### 2.4 Stable Contracts
 
-Tool names, parameter meanings, status values, and response structures must be documented and versioned.
+Action names, parameter meanings, status values, and response structures must be documented and versioned.
 
 Adding optional response fields should be preferred over changing existing fields incompatibly.
 
@@ -87,14 +87,14 @@ Queries operate on the available index and communicate its freshness.
 
 ---
 
-## 3. MCP Server Responsibilities
+## 3. Backend Responsibilities
 
-The MCP server is an adapter over Vyasa's application services. It is not the scanner, identity resolver, or database itself.
+The backend is an adapter over Vyasa's application services. It is not the scanner, identity resolver, or database itself.
 
 ```mermaid
 flowchart TD
-    A["OpenCode / Claude Code / Other MCP Client"]
-    B["Vyasa MCP Server"]
+    A["Desktop UI / Command Line / Other Client"]
+    B["Vyasa Backend (AdharaSutra application)"]
     C["Input Validation"]
     D["Application Query Services"]
     E["Project and Evidence Model"]
@@ -111,9 +111,9 @@ flowchart TD
 
 The diagram represents logical responsibilities, not a requirement that every adapter be active simultaneously.
 
-The MCP server must:
+The backend must:
 
-1. Register supported tools and their schemas.
+1. Register supported actions and their schemas.
 2. Validate arguments.
 3. Invoke application services.
 4. Return structured, bounded results.
@@ -121,7 +121,7 @@ The MCP server must:
 6. Enforce read-only behaviour at the interface boundary.
 7. Avoid leaking credentials, local secrets, or unintended filesystem details.
 
-Business rules must remain in the application and domain layers rather than being duplicated in MCP handlers.
+Business rules must remain in the application and domain layers rather than being duplicated in action handlers.
 
 ---
 
@@ -129,26 +129,26 @@ Business rules must remain in the application and domain layers rather than bein
 
 ### 4.1 Initial Transport
 
-**Recommendation: MCP over standard input/output (stdio)** for the initial local server.
+**Decision: a newline-delimited JSON protocol over standard input/output**, served by `vyasa serve --persistent`. The command line offers the same operations as commands.
 
 Benefits:
 
-- Works naturally with local coding-agent tools.
+- Works naturally for a desktop application that launches the backend as a child process.
 - Does not require a network listener.
 - Keeps the initial deployment simple.
 - Avoids exposing a local service to the network unnecessarily.
 
-The implementation should use the official Python MCP SDK and a supported FastMCP-based server implementation, subject to compatibility checks during project setup.
+The backend is an AdharaSutra application; see [The Backend Runtime Is an AdharaSutra Application](/decisions/cli-runtime-on-adhara-sutra.md) and [AdharaSutra and its Line Protocol](/technologies/adhara-sutra.md).
 
 ### 4.2 Runtime Behaviour
 
-The server must:
+The backend must:
 
 - Start using validated configuration.
 - Initialize the local index connection safely.
-- Register only tools available in the current deployment.
-- Emit protocol messages through the configured MCP transport.
-- Send operational logs to stderr or an appropriate logging destination, never into the stdio protocol stream.
+- Register only actions available in the current deployment.
+- Emit protocol messages on standard output only.
+- Send operational logs to standard error, never into the protocol stream.
 - Fail clearly if essential configuration or index initialization fails.
 - Close resources cleanly during shutdown.
 
@@ -168,24 +168,24 @@ The server must:
 | Discover remote repositories | No | No | Yes |
 | Inspect remote repository metadata | No | No | Yes |
 
-A tool that is unavailable in the current phase must not return fabricated or empty success results. The capability must either be omitted from registration or report a clearly defined unsupported-capability error.
+A action that is unavailable in the current phase must not return fabricated or empty success results. The capability must either be omitted from registration or report a clearly defined unsupported-capability error.
 
 ---
 
-## 5. Public Tool Inventory
+## 5. Public Action Inventory
 
-The following names form the proposed initial MCP contract.
+The following names form the proposed initial interface contract.
 
-| Tool | Purpose | Reads index | May change Vyasa state |
+| Action | Purpose | Reads index | May change Vyasa state |
 |---|---|---:|---:|
-| `search_projects` | Search and filter indexed projects | Yes | No |
-| `get_project` | Retrieve a project's structured record | Yes | No |
-| `get_project_context` | Retrieve an evidence-backed project briefing | Yes | No |
-| `find_related_projects` | Discover candidate or confirmed relationships | Yes | No |
-| `get_project_dependencies` | Retrieve declared dependencies and known project links | Yes | No |
-| `get_index_status` | Report index freshness, coverage, and scan status | Yes | No |
-| `refresh_index` | Refresh the local generated index | Yes | Yes |
+| `project.search` | Search and filter indexed projects | Yes | No |
+| `project.get` | Retrieve a project's structured record | Yes | No |
+| `project.context` | Retrieve an evidence-backed project briefing | Yes | No |
+| `project.related` | Discover candidate or confirmed relationships | Yes | No |
+| `project.dependencies` | Retrieve declared dependencies and known project links | Yes | No |
+| `index.status` | Report index freshness, coverage, and scan status | Yes | No |
+| `scan.run` | Refresh the local generated index | Yes | Yes |
 
-The first six tools are read-only queries. `refresh_index` is a separate operational capability and may be disabled by configuration.
+The first six actions are read-only queries. `scan.run` is a separate operational capability: an explicit job that a query never starts.
 
-The server must not require the client to use `refresh_index` before every query.
+The server must not require the client to use `scan.run` before every query.

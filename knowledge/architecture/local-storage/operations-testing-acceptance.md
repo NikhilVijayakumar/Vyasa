@@ -19,7 +19,7 @@ sources:
 
 ### 19.1 Readers and Writers
 
-The expected workload consists of frequent reads from MCP queries and occasional index updates.
+The expected workload consists of frequent reads from queries and occasional index updates.
 
 The design should optimize for concurrent reads while maintaining correct writes.
 
@@ -70,7 +70,7 @@ Logs should not contain:
 - Unnecessary absolute paths.
 - Sensitive project metadata unrelated to the diagnostic event.
 
-Logs are not the authoritative source for scan history. The database's structured scan records should provide the machine-readable operational state required by MCP tools.
+Logs are not the authoritative source for scan history. The database's structured scan records should provide the machine-readable operational state required by actions.
 
 ---
 
@@ -138,7 +138,7 @@ The recommended implementation order is:
 6. Add incremental scanning fingerprints and inventory.
 7. Add relationship storage.
 8. Implement transactional project-level updates.
-9. Implement query repositories for the MCP application services.
+9. Implement query repositories for the application services.
 10. Add backup and recovery procedures.
 11. Add concurrency, migration, and privacy tests.
 12. Validate query and scan performance.

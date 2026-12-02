@@ -17,7 +17,7 @@ sources:
 # When to use
 
 Local paths, private repository names, internal URLs, or other non-exportable data appeared in a shared registry, an
-export, a log shared with others, or an MCP response to a client that should not see it.[^sec]
+export, a log shared with others, or an result to a client that should not see it.[^sec]
 
 # Steps
 

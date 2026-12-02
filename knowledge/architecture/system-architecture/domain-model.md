@@ -2,7 +2,7 @@
 type: Architecture
 title: "System Architecture: Core Domain Model"
 description: Logical project, repository, checkout, observation, evidence, and relationship as architectural building blocks.
-tags: [architecture, components, python, mcp]
+tags: [architecture, components, python]
 status: draft
 generated: { by: claude-code/sonnet-5.5, at: 2026-10-26T12:00:00Z }
 sources:

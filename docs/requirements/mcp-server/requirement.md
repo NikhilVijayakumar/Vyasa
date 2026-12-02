@@ -6,13 +6,13 @@
 - **Owns:** FR-013, NFR-021, NFR-038, NFR-039
 - **Grill log:** [grill-log.md](grill-log.md)
 - **Diagrams:** [diagrams.md](diagrams.md)
-- **Features:** [fr-013-mcp-interface.feature](features/fr-013-mcp-interface.feature)
+- **Features:** [fr-013-cli-interface.feature](features/fr-013-cli-interface.feature)
 
 ## Knowledge References
 
 Checked with the `knowledge-first` skill before writing.
 
-- `knowledge/architecture/mcp-interface.md` — tool contracts, response envelope, error codes (§14), limits (§15)
+- `knowledge/architecture/cli-interface.md` — tool contracts, response envelope, error codes (§14), limits (§15)
 - `knowledge/architecture/system-architecture.md` — MCP Adapter and entry points
 - `knowledge/architecture/c4-system-views.md` — container and component views
 - `knowledge/architecture/security-and-privacy.md` — MCP trust boundary and context returned to agents

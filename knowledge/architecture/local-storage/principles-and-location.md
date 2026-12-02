@@ -31,7 +31,7 @@ It specifies:
 - Local-only information and privacy boundaries.
 - Preparation for Google Sheets synchronization and remote repository discovery.
 
-The storage layer must support deterministic scanning and fast MCP queries without making SQLite the authoritative owner of project-maintained information.
+The storage layer must support deterministic scanning and fast queries without making SQLite the authoritative owner of project-maintained information.
 
 ## 2. Storage Principles
 
@@ -97,7 +97,7 @@ The SQLite database is responsible for:
 6. Recording scan runs and per-project outcomes.
 7. Tracking incremental scanning fingerprints and detector versions.
 8. Supporting index status, freshness evaluation, and diagnostics.
-9. Providing consistent query access to the application and MCP layers.
+9. Providing consistent query access to the application and interface layers.
 10. Supporting schema migrations and safe recovery.
 
 SQLite is not responsible for:

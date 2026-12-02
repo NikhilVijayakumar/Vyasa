@@ -1,21 +1,21 @@
 ---
 type: Architecture
-title: "MCP Interface: Search and Project Details Tools"
-description: Contracts for search_projects and get_project.
-tags: [mcp, interface, contracts]
+title: "CLI Interface: Search and Project Details Actions"
+description: Contracts for project.search and project.get.
+tags: [cli, interface, contracts]
 status: draft
 generated: { by: claude-code/sonnet-5.5, at: 2026-10-26T12:00:00Z }
 sources:
   - id: parent
-    resource: /architecture/mcp-interface.md
-    title: MCP Interface
+    resource: /architecture/cli-interface.md
+    title: CLI Interface
 ---
 
-# MCP Interface: Search and Project Details Tools
+# CLI Interface: Search and Project Details Actions
 
-*Sections 7–8 of [MCP Interface](/architecture/mcp-interface.md).*
+*Sections 7–8 of [CLI Interface](/architecture/cli-interface.md).*
 
-## 7. Tool 1 — `search_projects`
+## 7. Action 1 — `project.search`
 
 ### 7.1 Purpose
 
@@ -100,11 +100,11 @@ This example illustrates the logical contract. Empty collections, statuses, and 
 
 Search results are summaries, not complete project records.
 
-The client should call `get_project` for a detailed record or `get_project_context` for an evidence-backed briefing.
+The client should call `project.get` for a detailed record or `project.context` for an evidence-backed briefing.
 
 ---
 
-## 8. Tool 2 — `get_project`
+## 8. Action 2 — `project.get`
 
 ### 8.1 Purpose
 
@@ -147,4 +147,4 @@ Local checkout paths must not be returned by default. If a future local-only opt
 
 An unknown project ID produces a `NOT_FOUND` error.
 
-The tool must not silently return a different project with a similar name.
+The action must not silently return a different project with a similar name.

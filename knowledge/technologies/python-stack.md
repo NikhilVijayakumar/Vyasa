@@ -20,7 +20,7 @@ sources:
 | Concern | Choice |
 |---|---|
 | Language | Python 3.12 or newer |
-| MCP | The official Python SDK |
+| Interface | The official Python SDK |
 | Validation | Pydantic models for inputs, outputs, and configuration |
 | Persistence | SQLite through the standard `sqlite3` module |
 | Tests | pytest |

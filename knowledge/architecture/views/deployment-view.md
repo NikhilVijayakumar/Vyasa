@@ -27,11 +27,11 @@ Where does each part of Vyasa run, and which files and external systems does it 
 C4Deployment
   title Vyasa on a developer machine
   Deployment_Node(machine, "Developer machine", "Linux, macOS, or Windows") {
-    Deployment_Node(clientnode, "MCP client process", "Coding agent or IDE") {
-      Container(client, "MCP client", "Agent", "Launches the server and calls its tools")
+    Deployment_Node(clientnode, "client process", "Coding agent or IDE") {
+      Container(client, "client", "Agent", "Launches the server and calls its tools")
     }
-    Deployment_Node(servernode, "Vyasa MCP server process", "Python, stdio transport") {
-      Container(server, "MCP server", "Python", "Read-only query tools over the index")
+    Deployment_Node(servernode, "Vyasa backend process", "Python, stdio transport") {
+      Container(server, "backend", "Python", "Read-only query tools over the index")
     }
     Deployment_Node(clinode, "Vyasa command-line process", "Python, on demand") {
       Container(cli, "Scanner and operations", "Python", "Scans, and later sync and remote discovery")

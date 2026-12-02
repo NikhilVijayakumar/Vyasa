@@ -17,7 +17,7 @@ sources:
 
 ## 4.1 Objective
 
-Build a deterministic local service that discovers projects across configured workspace roots, extracts supported metadata, indexes the results in SQLite, and exposes them through MCP.
+Build a deterministic local service that discovers projects across configured workspace roots, extracts supported metadata, indexes the results in SQLite, and exposes them through the interface.
 
 The system must operate without Google Sheets, GitHub API access, Bitbucket API access, or an LLM.
 
@@ -72,18 +72,18 @@ OKF means Google Cloud's [Open Knowledge Format](/technologies/okf.md); its dete
 - Handle schema migrations.
 - Recover from interrupted or failed scans without corrupting previously valid records.
 
-### E. MCP interface
+### E. CLI interface
 
-Provide read-oriented MCP tools for:
+Provide read-oriented actions for:
 
-- `search_projects`
-- `get_project`
-- `get_project_context`
-- `find_related_projects`
-- `get_project_dependencies`
-- `get_index_status`
+- `project.search`
+- `project.get`
+- `project.context`
+- `project.related`
+- `project.dependencies`
+- `index.status`
 
-The final tool contracts, parameter schemas, response structures, and error behaviour will be defined in [mcp-interface](/architecture/mcp-interface.md).
+The final tool contracts, parameter schemas, response structures, and error behaviour will be defined in [cli-interface](/architecture/cli-interface.md).
 
 An optional refresh operation may trigger a deterministic rescan and update the generated index. It must not be used to edit maintained project metadata.
 
@@ -105,10 +105,10 @@ If a generated profile draft is implemented, it must follow the agreed git-ignor
 - Unit tests for identity and extraction rules.
 - Fixture-based scanner tests.
 - SQLite persistence and migration tests.
-- MCP contract tests.
+- interface contract tests.
 - Error-handling and exclusion tests.
 - End-to-end tests using temporary workspace directories.
-- Documentation for local setup and MCP client configuration.
+- Documentation for local setup and client configuration.
 
 ## 4.3 Out of Scope
 
@@ -131,7 +131,7 @@ Phase 1 will not include:
 3. Project identity and metadata extraction modules.
 4. Local SQLite schema and migration mechanism.
 5. Deterministic scanner and index-refresh workflow.
-6. MCP server and documented tool contracts.
+6. backend and documented tool contracts.
 7. Automated test suite.
 8. Installation and configuration guide.
 9. Example configuration and representative test fixtures.

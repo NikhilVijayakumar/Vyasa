@@ -1,8 +1,8 @@
 ---
 type: Architecture
 title: "System Architecture: Component Responsibilities"
-description: What each component owns: configuration, discovery, inspection, detectors, identity, normalization, index, persistence, query, MCP, Sheets, providers.
-tags: [architecture, components, python, mcp]
+description: What each component owns: configuration, discovery, inspection, detectors, identity, normalization, index, persistence, query, the interface, Sheets, providers.
+tags: [architecture, components, python]
 status: draft
 generated: { by: claude-code/sonnet-5.5, at: 2026-10-26T12:00:00Z }
 sources:
@@ -169,9 +169,9 @@ Responsibilities:
 
 Query services must operate against indexed data by default rather than rescanning every repository for every request.
 
-### 5.10 MCP Adapter
+### 5.10 Protocol Adapter
 
-**Purpose:** Expose application services through MCP.
+**Purpose:** Expose application services through the interface.
 
 Responsibilities:
 
@@ -182,7 +182,7 @@ Responsibilities:
 - Report errors consistently.
 - Enforce the read-only boundary of query tools.
 
-MCP tools must not implement separate copies of the domain rules.
+actions must not implement separate copies of the domain rules.
 
 ### 5.11 Google Sheets Adapter — Phase 2
 

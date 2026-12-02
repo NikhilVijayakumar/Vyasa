@@ -33,12 +33,12 @@ flowchart TB
   subgraph TZ["Trusted local zone: current user only"]
     SCAN[Scanner<br/>read-only, bounded, nothing executed]
     IDX[(Project index<br/>no credentials)]
-    SRV[MCP server<br/>validated, read-only, stdio]
+    SRV[backend<br/>validated, read-only, stdio]
     CRED[Credential store]
     LOG[Logs<br/>redacted]
   end
   subgraph AG["Agent boundary"]
-    CL[MCP client]
+    CL[client]
   end
   subgraph CLD["Cloud boundary: explicit and configured"]
     GS[Google Sheets]
@@ -76,7 +76,7 @@ flowchart LR
 ```mermaid
 flowchart LR
   T1[Crafted repository: symlinks, paths, hostile text] --> C1[Roots and path checks, no symlink following by default, nothing executed, text returned as inert data]
-  T2[Over-permissioned or compromised MCP client] --> C2[Schema validation, no path arguments, read-only tools, no implicit external effects]
+  T2[Over-permissioned or compromised client] --> C2[Schema validation, no path arguments, read-only tools, no implicit external effects]
   T3[Malicious or unexpected API response] --> C3[Size and time limits, schema validation, treated as data]
   T4[Leaked or over-scoped credentials] --> C4[Least-privilege scopes, credential store, redaction, never in the index or logs]
   T5[Wrong spreadsheet sharing] --> C5[Explicit allowlist, minimal sharing, documented access and revocation]

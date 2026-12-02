@@ -34,7 +34,7 @@ The following decisions must be finalized before the affected implementation beg
 | DM-011 | Portfolio-field ownership and synchronization conflict rules | Phase 2 |
 | DM-012 | Provider-specific identity and remote revision requirements | Phase 3 |
 
-Unresolved decisions must remain explicit. They must not be silently encoded into the database or MCP contract.
+Unresolved decisions must remain explicit. They must not be silently encoded into the database or interface contract.
 
 ---
 

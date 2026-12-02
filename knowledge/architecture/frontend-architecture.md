@@ -23,7 +23,7 @@ The [design system](/concepts/design-system/index.md) describes the visual found
 
 # Trust boundary
 
-The renderer is isolated from Node. Any privileged operation requires a narrow, explicit main-process interface, with validation and error handling. Repository content and backend responses are untrusted data. An Electron IPC channel is distinct from the backend's MCP transport; the choice of backend transport, client, process ownership, and error mapping has not been made.
+The renderer is isolated from Node. Any privileged operation requires a narrow, explicit main-process interface, with validation and error handling. Repository content and backend responses are untrusted data. An Electron IPC channel is distinct from the backend's protocol transport; the choice of backend transport, client, process ownership, and error mapping has not been made.
 
 # Source maintenance
 

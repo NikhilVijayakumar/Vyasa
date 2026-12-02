@@ -12,7 +12,7 @@
 
 Checked with the `knowledge-first` skill before writing.
 
-- `knowledge/architecture/mcp-interface.md` — tool inventory (§7 onward), response conventions (§6), limits (§15.3)
+- `knowledge/architecture/cli-interface.md` — tool inventory (§7 onward), response conventions (§6), limits (§15.3)
 - `knowledge/architecture/data-model.md` — projects, observations, relationships
 - `knowledge/concepts/evidence-and-provenance.md` — evidence and status carried in every result
 - `knowledge/concepts/project-identity.md` — stable identifiers returned to callers
@@ -64,7 +64,7 @@ Observable behaviour is specified as Gherkin scenarios in `features/`. Scenarios
 
 ## Constraints
 
-- Read-only: queries never write or scan (mcp-interface §2.5).
+- Read-only: queries never write or scan (cli-interface §2.5).
 - Bounded: default 20 results, maximum 100, with pagination.
 - Deterministic ordering with a documented tie-break.
 - Proposed p95 latency targets in NFR-006 apply once validated.

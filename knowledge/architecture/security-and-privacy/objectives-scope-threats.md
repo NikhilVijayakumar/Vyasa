@@ -17,7 +17,7 @@ sources:
 
 ## 1. Purpose
 
-This document describes the security and privacy model of Vyasa: a local-first workspace intelligence system that discovers software projects, extracts deterministic metadata, indexes evidence, and exposes project knowledge to coding agents through MCP.
+This document describes the security and privacy model of Vyasa: a local-first workspace intelligence system that discovers software projects, extracts deterministic metadata, indexes evidence, and exposes project knowledge to coding agents through the interface.
 
 Vyasa may inspect repositories containing proprietary source code, internal architecture documents, local filesystem paths, dependency information, Git history metadata, and references to credentials or other sensitive information. Phase 2 introduces a shared Google Sheets registry, while Phase 3 introduces authenticated access to GitHub and Bitbucket Cloud APIs.
 
@@ -30,7 +30,7 @@ Security and privacy are therefore architectural properties from the beginning, 
 3. Prevent credentials, secrets, and sensitive local information from entering shared registries or logs.
 4. Restrict filesystem, network, and provider access to explicitly configured boundaries.
 5. Treat repository content and remote API responses as untrusted data.
-6. Ensure coding agents receive only the information requested and permitted by the MCP interface.
+6. Ensure coding agents receive only the information requested and permitted by the CLI interface.
 7. Preserve integrity during indexing, synchronization, recovery, and partial failure.
 8. Make security-sensitive operations explicit and observable.
 
@@ -49,7 +49,7 @@ Security and privacy are therefore architectural properties from the beginning, 
 - Git metadata and remote URL inspection.
 - Deterministic metadata extraction and evidence storage.
 - Local SQLite storage, logs, temporary files, and backups.
-- MCP server startup, tool execution, input validation, and responses.
+- backend startup, tool execution, input validation, and responses.
 - Optional project-profile draft generation.
 - Google Sheets authentication, export, import, and synchronization.
 - GitHub and Bitbucket Cloud authentication and API access.
@@ -67,8 +67,8 @@ Unless introduced by a separately approved requirement, Vyasa will not:
 - Send repository content to an LLM or other external analysis service.
 - Automatically modify canonical project documentation.
 - Automatically delete, archive, or modify repositories.
-- Act as a general-purpose filesystem MCP server.
-- Provide a remote public-facing MCP endpoint.
+- Act as a general-purpose filesystem backend.
+- Provide a remote public-facing endpoint.
 - Claim regulatory compliance solely because these controls are implemented.
 
 ### 2.3 Default posture
@@ -104,7 +104,7 @@ Vyasa is primarily a local developer tool, but it operates across multiple trust
 | Google credentials | Unauthorized access to the shared registry or other Google resources |
 | GitHub and Bitbucket tokens | Unauthorized repository or account access |
 | Shared registry | Disclosure or corruption of cross-project metadata |
-| MCP responses | Excessive disclosure to a connected coding agent |
+| results | Excessive disclosure to a connected coding agent |
 | Logs and backups | Persistent copies of sensitive information |
 | Project identity and relationships | Incorrectly grouping unrelated repositories or exposing private associations |
 
@@ -114,7 +114,7 @@ The design must consider:
 
 - Accidental misuse by a developer or coding agent.
 - A malicious or compromised repository containing crafted files, symlinks, or misleading metadata.
-- A compromised or over-permissioned MCP client.
+- A compromised or over-permissioned client.
 - A malicious remote repository or unexpected API response.
 - Leaked, expired, or over-scoped provider credentials.
 - Incorrect Google Sheets permissions or accidental sharing.
@@ -127,8 +127,8 @@ The design must consider:
 ```mermaid
 flowchart TD
     User[Developer / Operator]
-    Agent[Coding Agent / MCP Client]
-    MCP[Vyasa MCP Interface]
+    Agent[Coding Agent / Client]
+    IF[Vyasa CLI Interface]
     Core[Deterministic Domain Core]
     FS[Local Filesystem and Git Repositories]
     DB[Local SQLite Index]
@@ -137,9 +137,9 @@ flowchart TD
     GH[GitHub API]
     BB[Bitbucket Cloud API]
 
-    User --> MCP
-    Agent --> MCP
-    MCP --> Core
+    User --> IF
+    Agent --> IF
+    IF --> Core
     Core --> FS
     Core --> DB
     Core --> Secrets

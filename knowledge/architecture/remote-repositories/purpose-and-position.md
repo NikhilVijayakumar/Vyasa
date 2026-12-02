@@ -36,7 +36,7 @@ This document defines:
 - Evidence and revision tracking.
 - Reconciliation with local observations and Google Sheets.
 - Remote-only projects and repositories.
-- MCP integration.
+- interface integration.
 - Security and acceptance criteria.
 
 The design must preserve the existing principle that repository-owned knowledge remains owned by its repository, while Vyasa provides deterministic discovery, indexing, and read-only access.
@@ -94,7 +94,7 @@ flowchart TD
     H --> I["Observations and Evidence"]
     I --> J["Identity and Resolution"]
     J --> K["Local SQLite Index"]
-    K --> L["MCP Query Services"]
+    K --> L["Query Services"]
     M["Google Sheets Registry"] <--> N["Synchronization Service"]
     N <--> K
 ```
@@ -113,7 +113,7 @@ The diagram represents logical responsibilities. Google Sheets synchronization a
 | Evidence service | Record provider, path, revision, and observation time |
 | SQLite storage | Persist local index and remote discovery state |
 | Synchronization service | Publish approved shared summaries to Google Sheets |
-| MCP interface | Expose evidence-backed remote project information |
+| CLI interface | Expose evidence-backed remote project information |
 
 Provider-specific API logic must not leak into the domain model.
 

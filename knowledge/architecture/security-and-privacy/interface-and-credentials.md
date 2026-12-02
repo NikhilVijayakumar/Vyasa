@@ -1,7 +1,7 @@
 ---
 type: Architecture
-title: "Vyasa (व्यास): MCP Security and Credential Management"
-description: What MCP clients may do and receive, and how secrets are stored and rotated.
+title: "Vyasa (व्यास): Interface Security and Credential Management"
+description: What clients may do and receive, and how secrets are stored and rotated.
 tags: [security, privacy, trust-boundary]
 status: draft
 generated: { by: claude-code/sonnet-5.5, at: 2026-10-26T12:00:00Z }
@@ -11,31 +11,31 @@ sources:
     title: Vyasa (व्यास)
 ---
 
-# Vyasa (व्यास): MCP Security and Credential Management
+# Vyasa (व्यास): Interface Security and Credential Management
 
 *Sections 7–8 of [Vyasa (व्यास)](/architecture/security-and-privacy.md).*
 
-## 7. MCP security
+## 7. interface security
 
-MCP connects Vyasa to coding agents that may have broader access to repositories, terminals, and other tools. The MCP boundary must therefore be treated as a security boundary.
+Clients connect to Vyasa; some are coding agents that may have broader access to repositories, terminals, and other tools. The interface boundary must therefore be treated as a security boundary.
 
 ### 7.1 Local transport and client trust
 
-The proposed initial transport is **stdio**, with Vyasa launched as a local child process by the MCP client.
+The proposed initial transport is **stdio**, with Vyasa launched as a local child process by the client.
 
 ### 7.2 Tool permissions
 
-The initial MCP interface is read-oriented:
+The initial CLI interface is read-oriented:
 
-- `search_projects`
-- `get_project`
-- `get_project_context`
-- `find_related_projects`
-- `get_project_dependencies`
-- `get_index_status`
-- `refresh_index`
+- `project.search`
+- `project.get`
+- `project.context`
+- `project.related`
+- `project.dependencies`
+- `index.status`
+- `scan.run`
 
-`refresh_index` is operational rather than a repository-authoring capability. It may update generated index data but must not modify project metadata.
+`scan.run` is operational rather than a repository-authoring capability. It may update generated index data but must not modify project metadata.
 
 Future synchronization and remote discovery tools must be separately enabled and permissioned.
 

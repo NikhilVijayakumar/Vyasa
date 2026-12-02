@@ -1,19 +1,19 @@
 ---
 type: Architecture
-title: "MCP Interface: Later Phases and Client Configuration"
-description: How Sheets and remote operations attach later, and how MCP clients launch the server.
-tags: [mcp, interface, contracts]
+title: "CLI Interface: Later Phases and Client Configuration"
+description: How Sheets and remote operations attach later, and how clients launch the server.
+tags: [cli, interface, contracts]
 status: draft
 generated: { by: claude-code/sonnet-5.5, at: 2026-10-26T12:00:00Z }
 sources:
   - id: parent
-    resource: /architecture/mcp-interface.md
-    title: MCP Interface
+    resource: /architecture/cli-interface.md
+    title: CLI Interface
 ---
 
-# MCP Interface: Later Phases and Client Configuration
+# CLI Interface: Later Phases and Client Configuration
 
-*Sections 17–19 of [MCP Interface](/architecture/mcp-interface.md).*
+*Sections 17–19 of [CLI Interface](/architecture/cli-interface.md).*
 
 ## 17. Phase 2 — Google Sheets Integration
 
@@ -21,7 +21,7 @@ Google Sheets adds a shared registry; it does not replace the local index or bec
 
 ### 17.1 Query Behaviour
 
-The existing tools should continue working against the unified project query model.
+The existing actions should continue working against the unified project query model.
 
 Where a project is known to the shared registry but is not present on the current machine, Vyasa may return shared metadata with explicit provenance.
 
@@ -35,9 +35,9 @@ For example:
 
 Synchronization should be implemented as a separate application capability with explicit scope and error handling.
 
-If a sync MCP tool is later introduced, it should be named explicitly, such as `sync_shared_registry`, and must document its write effects, conflict behaviour, and field ownership rules.
+If a sync action is later introduced, it should be named explicitly, such as `sync_shared_registry`, and must document its write effects, conflict behaviour, and field ownership rules.
 
-It must not be hidden inside `search_projects` or `get_project`.
+It must not be hidden inside `project.search` or `project.get`.
 
 ### 17.3 Source Provenance
 
@@ -49,7 +49,7 @@ The interface must distinguish human-maintained portfolio fields from scanner-ge
 
 A project discovered from Sheets may have no local checkout on the current machine.
 
-The MCP interface must still support querying the shared record without inventing a local path or claiming that local files were inspected.
+The CLI interface must still support querying the shared record without inventing a local path or claiming that local files were inspected.
 
 ---
 
@@ -57,13 +57,13 @@ The MCP interface must still support querying the shared record without inventin
 
 ### 18.1 Remote Discovery
 
-Remote repository discovery should be exposed through a separate capability, for example `discover_remote_repositories`, if an MCP tool is warranted.
+Remote repository discovery should be exposed through a separate capability, for example `discover_remote_repositories`, if an action is warranted.
 
 It must not be an implicit side effect of ordinary queries.
 
 ### 18.2 Remote Inspection
 
-A future tool may expose remote repository metadata or evidence-backed remote context. The final tool name and schema should be defined when Phase 3 requirements are finalized.
+A future action may expose remote repository metadata or evidence-backed remote context. The final action name and schema should be defined when Phase 3 requirements are finalized.
 
 Remote evidence must identify:
 
@@ -76,13 +76,13 @@ Remote evidence must identify:
 
 ### 18.3 No-Clone Behaviour
 
-Remote tools must use provider APIs rather than requiring repository clones.
+Remote actions must use provider APIs rather than requiring repository clones.
 
 A remote API failure must not be presented as proof that a repository or file does not exist.
 
 ### 18.4 Authentication and Access
 
-The MCP client must not receive provider credentials as part of ordinary tool responses.
+The client must not receive provider credentials as part of ordinary action responses.
 
 Access should be determined by the configured provider connection and its permissions.
 
@@ -90,7 +90,7 @@ The implementation must not promise private-repository visibility unless the con
 
 ---
 
-## 19. MCP Client Configuration
+## 19. Client Configuration
 
 Vyasa should provide documented configuration examples for supported clients after testing their current configuration formats.
 
@@ -100,9 +100,9 @@ The examples must specify:
 - Arguments and working directory requirements.
 - Required environment variables, if any.
 - How local configuration and credentials are supplied.
-- How to disable operational tools such as `refresh_index`.
+- How to disable operational actions such as `scan.run`.
 - How to verify that the server is connected.
 
-Client configuration examples must not contain real credentials or assume that all MCP clients use the same configuration syntax.
+Client configuration examples must not contain real credentials or assume that all clients use the same configuration syntax.
 
 The Python package should provide a documented launch entry point so clients do not need to know internal module paths.

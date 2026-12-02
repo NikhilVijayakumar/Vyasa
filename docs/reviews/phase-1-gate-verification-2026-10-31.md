@@ -60,6 +60,6 @@ accepted exception before Phase 2 is declared open.
 
 1. `find_related_projects` is not implemented; related-project data is only partially exposed through profiles.
    Either add it or record an accepted exception for Phase 1.
-2. `knowledge/architecture/mcp-interface/*` still describes `get_project_context` and `find_related_projects` as the
+2. `knowledge/architecture/cli-interface/*` still describes `get_project_context` and `find_related_projects` as the
    tool contracts; reconcile with the shipped names (`get_profile_context`) when that knowledge is reviewed.
 3. Security and MCP reviews above were not independent; an independent review remains advisable before release.

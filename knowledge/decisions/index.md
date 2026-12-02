@@ -3,7 +3,7 @@
 Architecture decision records. All are drafts until reviewed and accepted; each states its alternatives and consequences.
 
 * [Local-First SQLite Index](local-first-sqlite-index.md) - The index is one SQLite file in a per-user directory, written by one writer in per-project transactions and read through read-only connections.
-* [stdio-Only MCP Transport](stdio-only-mcp-transport.md) - The MCP server speaks over standard input and output only and opens no network listener.
+* [stdio-Only MCP Transport](stdio-only-mcp-transport.md) - The backend speaks over standard input and output only and opens no network listener.
 * [Deterministic Extraction Without a Language Model](deterministic-extraction-without-llm.md) - Stored facts are produced only by versioned deterministic detectors over recognized evidence.
 * [Stored Identity With Aliases](stored-identity-with-aliases.md) - A project's identifier is created once from the strongest evidence and stored; later evidence adds aliases that resolve to it.
 * [Remote Identity Normalization](remote-identity-normalization.md) - Remote URLs are reduced to host/organization/repository so equivalent forms compare equal.
@@ -17,7 +17,7 @@ Architecture decision records. All are drafts until reviewed and accepted; each 
 * [Technology Registry as Versioned Data](technology-registry-as-data.md) - A versioned data file maps dependency names to technology keys, display names, and categories.
 * [Observation Freshness Without Query-Time I/O](observation-freshness-without-query-time-io.md) - Queries report observation age and index freshness; they never inspect files or refresh to decide staleness.
 * [Unified Run Status Vocabulary](unified-run-status-vocabulary.md) - Scan, synchronization, and discovery runs share one status set.
-* [MCP Omits Local Paths by Default](mcp-local-paths-omitted-by-default.md) - Tool results contain no absolute local paths unless the user enables them.
+* [Results Omit Local Paths by Default](local-paths-omitted-by-default.md) - Tool results contain no absolute local paths unless the user enables them.
 * [Refresh and Integration Tools Are Disabled by Default](explicit-tools-disabled-by-default.md) - The refresh tool and any later synchronization or discovery tools are not offered to agents unless configured.
 * [Retention Defaults](retention-defaults.md) - Observations keep the current and previous value; run history and logs are bounded by count and age.
 * [Knowledge Profile Enforces Sections and Supersession](knowledge-profile-section-rules.md) - The bundle profile requires named sections per type, bans open questions in stable concepts, and makes a deprecated decision name its replacement.

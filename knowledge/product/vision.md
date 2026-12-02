@@ -50,7 +50,7 @@ Developers and technical leads use Vyasa to:
 
 ### 3.2 AI Coding Agents
 
-AI coding agents such as OpenCode and Claude Code can access Vyasa through the Model Context Protocol (MCP).
+AI coding agents such as OpenCode and Claude Code can access Vyasa through the the CLI protocol.
 
 Agents can use Vyasa to:
 
@@ -153,7 +153,7 @@ It may update its own generated index, scan history, and synchronization state. 
 
 ### 5.6 Modular and Extensible
 
-The system should separate its core project model and domain rules from filesystem scanning, local persistence, MCP access, Google Sheets synchronization, and remote repository providers.
+The system should separate its core project model and domain rules from filesystem scanning, local persistence, command-line access, Google Sheets synchronization, and remote repository providers.
 
 New repository platforms and metadata detectors should be addable without redesigning the entire system.
 
@@ -174,7 +174,7 @@ Build the foundational system with:
 - Deterministic metadata extraction.
 - A local SQLite index.
 - Evidence-backed project search and retrieval.
-- MCP tools for querying project information.
+- actions for querying project information.
 - Index freshness and scan status.
 - Local-only storage for machine-specific information.
 
@@ -203,7 +203,7 @@ The system will support remote enumeration and metadata inspection without cloni
 Vyasa will be considered successful when:
 
 1. Developers can discover and query projects across configured workspaces from a single interface.
-2. Coding agents can retrieve useful project context through MCP.
+2. Coding agents can retrieve useful project context through the interface.
 3. Returned metadata is reproducible and supported by identifiable evidence.
 4. Missing information is represented honestly instead of inferred without evidence.
 5. Refreshing the index does not overwrite project-owned knowledge.

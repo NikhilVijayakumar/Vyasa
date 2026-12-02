@@ -2,12 +2,12 @@
 type: Concept
 title: "Explicit Operations"
 description: Queries only read the index; anything that scans, writes, or contacts another system is a separate operation the user chose.
-tags: [principle, side-effects, queries, mcp]
+tags: [principle, side-effects, queries]
 status: draft
 generated: { by: claude-code/sonnet-5.5, at: 2026-10-26T12:00:00Z }
 sources:
-  - id: mcp
-    resource: /architecture/mcp-interface/purpose-and-principles.md
+  - id: cli
+    resource: /architecture/cli-interface/purpose-and-principles.md
     title: Purpose, Principles, Transport, and Tool Inventory
   - id: sys
     resource: /architecture/system-architecture/context-and-vision.md
@@ -18,7 +18,7 @@ sources:
 
 Vyasa separates **queries** from **operations**. A query reads the local index and reports how fresh it is. An operation
 (a scan, a synchronization, a remote discovery, a profile draft) changes state or contacts another system, and runs only
-when someone starts it.[^mcp]
+when someone starts it.[^cli]
 
 # Rules
 
@@ -36,7 +36,7 @@ user noticing.[^sys]
 # Related
 
 - [Local-First Operation](/concepts/local-first.md)
-- [MCP Views](/architecture/views/mcp-views.md)
+- [CLI Views](/architecture/views/cli-views.md)
 
-[^mcp]: Purpose, Principles, Transport, and Tool Inventory
+[^cli]: Purpose, Principles, Transport, and Tool Inventory
 [^sys]: Context and Vision

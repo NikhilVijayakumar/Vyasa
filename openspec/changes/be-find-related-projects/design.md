@@ -56,7 +56,7 @@ tests do. Then run the full suite and the repository validators, update `docs/us
 
 No new architecture decision: the tool applies the existing relationship entity
 (`knowledge/architecture/data-model/relationships-and-runs.md` §11) and the existing tool contract
-(`knowledge/architecture/mcp-interface/context-and-related.md` §10) to data the index already stores. The deferred
+(`knowledge/architecture/cli-interface/context-and-related.md` §10) to data the index already stores. The deferred
 candidate sources are recorded in the proposal, not decided here.
 
 ## Risks and review

@@ -1,7 +1,7 @@
 ---
 type: Architecture
-title: "Synchronization: Results, MCP Interaction, and Observability"
-description: Run result reporting, how sync relates to MCP, and diagnostics.
+title: "Synchronization: Results, Interface Interaction, and Observability"
+description: Run result reporting, how sync relates to the interface, and diagnostics.
 tags: [sync, google-sheets, phase-2]
 status: draft
 generated: { by: claude-code/sonnet-5.5, at: 2026-10-26T12:00:00Z }
@@ -11,7 +11,7 @@ sources:
     title: Synchronization
 ---
 
-# Synchronization: Results, MCP Interaction, and Observability
+# Synchronization: Results, Interface Interaction, and Observability
 
 *Sections 16–18 of [Synchronization](/architecture/synchronization.md).*
 
@@ -60,17 +60,17 @@ If some required operations remain unresolved or failed, the result must be `par
 
 ---
 
-## 17. Synchronization and MCP Interface
+## 17. Synchronization and CLI Interface
 
 ### 17.1 Query Behaviour
 
-The existing MCP query tools should read from the local index and expose source provenance.
+The existing query tools should read from the local index and expose source provenance.
 
 A shared-only project may be returned even when no local checkout exists.
 
 ### 17.2 Explicit Synchronization
 
-If synchronization is exposed through MCP, the proposed tool is:
+If synchronization is exposed through the interface, the proposed tool is:
 
 `sync_shared_registry`
 
@@ -93,7 +93,7 @@ A read-only deployment must not silently gain write access because credentials h
 
 ### 17.4 Query Consistency
 
-The MCP interface must distinguish:
+The CLI interface must distinguish:
 
 - Last local scan.
 - Last successful pull.

@@ -1,25 +1,25 @@
 ---
 type: Architecture
-title: "MCP Interface: Shared Response Conventions"
+title: "CLI Interface: Shared Response Conventions"
 description: The response envelope, identifiers, missing values, evidence objects, observation status, and freshness.
-tags: [mcp, interface, contracts]
+tags: [cli, interface, contracts]
 status: draft
 generated: { by: claude-code/sonnet-5.5, at: 2026-10-26T12:00:00Z }
 sources:
   - id: parent
-    resource: /architecture/mcp-interface.md
-    title: MCP Interface
+    resource: /architecture/cli-interface.md
+    title: CLI Interface
 ---
 
-# MCP Interface: Shared Response Conventions
+# CLI Interface: Shared Response Conventions
 
-*Sections 6 of [MCP Interface](/architecture/mcp-interface.md).*
+*Sections 6 of [CLI Interface](/architecture/cli-interface.md).*
 
 ## 6. Shared Response Conventions
 
 ### 6.1 General Structure
 
-Each tool returns structured data appropriate to its purpose. A conceptual response envelope is:
+Each action returns structured data appropriate to its purpose. A conceptual response envelope is:
 
 ```json
 {
@@ -33,7 +33,7 @@ Each tool returns structured data appropriate to its purpose. A conceptual respo
 }
 ```
 
-This is a conceptual envelope, not a requirement that every MCP result use an identical wrapper. The final implementation should follow the SDK's supported structured-content mechanism and retain a consistent logical shape.
+This is a conceptual envelope, not a requirement that every result use an identical wrapper. The final implementation should follow the SDK's supported structured-content mechanism and retain a consistent logical shape.
 
 Timestamps use ISO 8601 with an explicit timezone. Examples in this document are illustrative.
 

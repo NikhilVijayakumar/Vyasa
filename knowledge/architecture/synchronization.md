@@ -13,7 +13,7 @@ Related architecture:
 - [system-architecture](/architecture/system-architecture.md)
 - [data-model](/architecture/data-model.md)
 - [scanning-and-evidence](/architecture/scanning-and-evidence.md)
-- [mcp-interface](/architecture/mcp-interface.md)
+- [cli-interface](/architecture/cli-interface.md)
 - [local-storage](/architecture/local-storage.md)
 
 ## Summary
@@ -32,5 +32,5 @@ This concept is split into parts so each can be read on its own. Section numbers
 | [Conflicts, Upserts, and Idempotency](synchronization/conflicts-and-idempotency.md) | §9–10 | Detecting and resolving conflicts, and making repeated runs converge. |
 | [Change Detection and Deletion](synchronization/change-detection-and-deletion.md) | §11–12 | Detecting what changed since the last sync, and why records are retired rather than deleted. |
 | [Authentication, API Limits, and Cross-Device Behaviour](synchronization/auth-limits-and-devices.md) | §13–15 | Google authentication options, quotas and retries, and behaviour across devices. |
-| [Results, MCP Interaction, and Observability](synchronization/results-and-mcp.md) | §16–18 | Run result reporting, how sync relates to MCP, and diagnostics. |
+| [Results, Interface Interaction, and Observability](synchronization/results-and-interface.md) | §16–18 | Run result reporting, how sync relates to the interface, and diagnostics. |
 | [Testing, Sequence, and Acceptance](synchronization/testing-and-acceptance.md) | §19–23 | Test strategy, implementation order, open decisions, and acceptance criteria. |

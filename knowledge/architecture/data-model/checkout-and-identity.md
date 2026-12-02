@@ -103,7 +103,7 @@ The selected strategy must meet these requirements:
 
 - Repeated processing of the same established identity returns the same ID.
 - Local directory renames do not automatically create new logical projects.
-- IDs are safe for storage and use in MCP requests.
+- IDs are safe for storage and use in requests.
 - Collisions are detected and handled.
 - Identity changes are explicit and recoverable.
 

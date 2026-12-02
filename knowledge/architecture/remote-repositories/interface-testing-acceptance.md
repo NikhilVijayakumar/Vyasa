@@ -1,7 +1,7 @@
 ---
 type: Architecture
-title: "Remote Repository Discovery: MCP Interface, Testing, and Acceptance"
-description: Remote operations in MCP, test strategy, implementation sequence, decisions, and acceptance.
+title: "Remote Repository Discovery: CLI Interface, Testing, and Acceptance"
+description: Remote operations in the interface, test strategy, implementation sequence, decisions, and acceptance.
 tags: [github, bitbucket, phase-3]
 status: draft
 generated: { by: claude-code/sonnet-5.5, at: 2026-10-26T12:00:00Z }
@@ -11,30 +11,30 @@ sources:
     title: Remote Repository Discovery
 ---
 
-# Remote Repository Discovery: MCP Interface, Testing, and Acceptance
+# Remote Repository Discovery: CLI Interface, Testing, and Acceptance
 
 *Sections 18–23 of [Remote Repository Discovery](/architecture/remote-repositories.md).*
 
-## 18. MCP Interface
+## 18. CLI Interface
 
-Remote discovery should extend the existing MCP contract without changing the semantics of the core query tools.
+Remote discovery should extend the existing interface contract without changing the semantics of the core query tools.
 
 ### 18.1 Existing Tools
 
 The following tools should be able to return remote-derived information once it is indexed:
 
-- `search_projects`
-- `get_project`
-- `get_project_context`
-- `find_related_projects`
-- `get_project_dependencies`
-- `get_index_status`
+- `project.search`
+- `project.get`
+- `project.context`
+- `project.related`
+- `project.dependencies`
+- `index.status`
 
 They must identify source provenance and freshness where relevant.
 
 ### 18.2 Explicit Remote Operations
 
-The following are proposed operational tools, subject to the final MCP interface decision:
+The following are proposed operational tools, subject to the final CLI interface decision:
 
 - `discover_remote_repositories`
 - `inspect_remote_repository`
@@ -185,7 +185,7 @@ The recommended Phase 3 implementation order is:
 11. Implement incremental discovery and file inspection caches.
 12. Integrate remote-only projects with the local query index.
 13. Extend approved Google Sheets synchronization fields.
-14. Add explicit MCP discovery and inspection operations.
+14. Add explicit discovery and inspection operations.
 15. Validate rate limits, permission boundaries, recovery, and cross-provider identity.
 16. Test with repositories that have no local checkout.
 17. Document setup and supported provider capabilities.
@@ -210,7 +210,7 @@ GitHub and Bitbucket Cloud should share the same domain-level contract, but thei
 | RR-010 | Missing repository policy | Preserve records unless deletion is established reliably |
 | RR-011 | Remote-only project status | Distinguish remote discovery from local checkout |
 | RR-012 | Multiple-repository Sheets representation | Decide whether a `Repositories` tab is required |
-| RR-013 | MCP operational tools | Finalize discovery and inspection schemas |
+| RR-013 | operational actions | Finalize discovery and inspection schemas |
 | RR-014 | Remote request limits | Set and test file, repository, and duration limits |
 | RR-015 | Provider rate limits | Implement provider-specific backoff and error handling |
 | RR-016 | OKF detection | Resolved: Google Cloud OKF; reuse the local detector at a pinned revision (§10.5) |
@@ -235,11 +235,11 @@ Remote repository discovery is ready when:
 10. Remote-only projects can be queried without inventing local paths.
 11. Authentication failures and provider outages do not imply repository deletion.
 12. Incremental discovery avoids unnecessary work while respecting detector and content invalidation.
-13. Credentials remain outside the database's ordinary metadata records, MCP responses, and Google Sheets.
+13. Credentials remain outside the database's ordinary metadata records, results, and Google Sheets.
 14. Repository content is never executed by the scanner.
 15. Remote discovery failures do not break local indexing or querying.
 16. Duplicate candidates and ambiguous project associations are surfaced for review.
-17. The MCP interface exposes remote operations explicitly without making ordinary queries trigger API calls.
+17. The CLI interface exposes remote operations explicitly without making ordinary queries trigger API calls.
 18. Provider-specific integration tests validate authentication, pagination, inspection, and recovery.
 
 ## 23. Governing Principle

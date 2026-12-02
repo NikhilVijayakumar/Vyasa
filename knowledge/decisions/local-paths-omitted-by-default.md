@@ -1,16 +1,16 @@
 ---
 type: Decision
-title: "MCP Omits Local Paths by Default"
+title: "Results Omit Local Paths by Default"
 description: Tool results contain no absolute local paths unless the user enables them.
-tags: [adr, mcp, privacy, paths]
+tags: [adr, cli, privacy, paths]
 status: draft
 generated: { by: claude-code/sonnet-5.5, at: 2026-10-26T12:00:00Z }
 sources:
   - id: sec
-    resource: /architecture/security-and-privacy/mcp-and-credentials.md
-    title: MCP Security and Credential Management
-  - id: mcp
-    resource: /architecture/mcp-interface/errors-pagination-security.md
+    resource: /architecture/security-and-privacy/interface-and-credentials.md
+    title: Interface Security and Credential Management
+  - id: cli
+    resource: /architecture/cli-interface/errors-pagination-security.md
     title: Errors, Pagination, and Security
 ---
 
@@ -37,4 +37,4 @@ Omit absolute paths from tool results by default and say whether a local checkou
 
 # Related
 
-- [MCP Interface](/architecture/mcp-interface.md)
+- [CLI Interface](/architecture/cli-interface.md)

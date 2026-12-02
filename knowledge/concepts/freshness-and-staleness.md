@@ -6,8 +6,8 @@ tags: [freshness, stale, index, status]
 status: draft
 generated: { by: claude-code/sonnet-5.5, at: 2026-10-26T12:00:00Z }
 sources:
-  - id: mcp
-    resource: /architecture/mcp-interface/response-conventions.md
+  - id: cli
+    resource: /architecture/cli-interface/response-conventions.md
     title: Shared Response Conventions
   - id: inc
     resource: /architecture/scanning-and-evidence/incremental-and-partial.md
@@ -23,7 +23,7 @@ sources:
 | Evidence age | One observation | The time it was observed, and the revision when known |
 
 They answer different questions: is this value established, how recently was the index refreshed, and when was this
-particular fact seen.[^mcp]
+particular fact seen.[^cli]
 
 # Index freshness
 
@@ -45,5 +45,5 @@ observation's age and the index freshness instead.[^inc]
 - [Evidence and Provenance](/concepts/evidence-and-provenance.md)
 - [Scan Pipeline Views](/architecture/views/scan-pipeline-views.md)
 
-[^mcp]: Shared Response Conventions
+[^cli]: Shared Response Conventions
 [^inc]: Incremental, Full, and Partial Scans

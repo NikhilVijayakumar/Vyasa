@@ -30,7 +30,7 @@ It establishes:
 - Local and remote evidence distinctions.
 - Testing requirements for deterministic extraction.
 
-This document defines scanner behaviour, not the physical SQLite schema or MCP tool contracts.
+This document defines scanner behaviour, not the physical SQLite schema or action contracts.
 
 ## 2. Core Scanning Principles
 

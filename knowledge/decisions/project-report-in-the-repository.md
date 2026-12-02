@@ -2,7 +2,7 @@
 type: Decision
 title: "A Long-Form Project Report Lives in the Repository, Is Indexed as a Bounded Copy, and Is Written by a Coding Agent"
 description: A markdown report at a fixed path, split into fixed sections, is read by the scan with size limits and served from the index; Vyasa supplies the template and never writes the report or calls a model.
-tags: [adr, report, mcp, agents, profile]
+tags: [adr, report, cli, agents, profile]
 status: stable
 generated: { by: claude-code/sonnet-5.5, at: 2026-10-28T14:00:00Z }
 ---
@@ -17,9 +17,9 @@ The profile is short, structured, and bounded on purpose. A coding agent can und
 
 # Decision
 
-The report is one markdown file at `.vyasa/project-report.md`, beside the profile. Vyasa serves a template over MCP that names the path, the fixed second-level sections, their purpose, the limits, and the rules for the writer. The agent combines the deterministic context Vyasa already provides with its own inspection and writes the file. The scan reads it as text only, never through a link, at most the file limit (default 256 KiB), keeps sections whose headings are in the template up to the section limit (default 16 KiB) each, drops and reports the rest, and stores the sections with the checkout, the content hash, and the scan time. MCP serves the stored copy, marked as declared by the repository and as untrusted text, whole or by section; `get_project` shows only the status and section sizes. A missing report is ordinary, and a failed read never removes other stored data.
+The report is one markdown file at `.vyasa/project-report.md`, beside the profile. Vyasa serves a template through the report-template action that names the path, the fixed second-level sections, their purpose, the limits, and the rules for the writer. The agent combines the deterministic context Vyasa already provides with its own inspection and writes the file. The scan reads it as text only, never through a link, at most the file limit (default 256 KiB), keeps sections whose headings are in the template up to the section limit (default 16 KiB) each, drops and reports the rest, and stores the sections with the checkout, the content hash, and the scan time. MCP serves the stored copy, marked as declared by the repository and as untrusted text, whole or by section; `project.get` shows only the status and section sizes. A missing report is ordinary, and a failed read never removes other stored data.
 
-The two limits are settings in `config.toml` under `report`, validated against fixed bounds (file 16 to 4096 KiB, section 1 to 1024 KiB and not above the file limit). They are per installation; the scan records the limits it applied so the MCP server, which reads no configuration, can show them in the template.
+The two limits are settings in `config.toml` under `report`, validated against fixed bounds (file 16 to 4096 KiB, section 1 to 1024 KiB and not above the file limit). They are per installation; the scan records the limits it applied so the backend, which reads no configuration, can show them in the template.
 
 # Alternatives considered
 

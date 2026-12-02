@@ -135,7 +135,7 @@ If ordinary SQLite queries are insufficient for project search, SQLite FTS may b
 
 Text-search indexes must be rebuildable and must not replace structured metadata filters.
 
-Search behaviour must remain deterministic and consistent with the MCP contract.
+Search behaviour must remain deterministic and consistent with the interface contract.
 
 ### 18.4 Performance Validation
 

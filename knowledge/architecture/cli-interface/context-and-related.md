@@ -1,27 +1,27 @@
 ---
 type: Architecture
-title: "MCP Interface: Project Context and Related Projects Tools"
-description: Contracts for get_project_context and find_related_projects.
-tags: [mcp, interface, contracts]
+title: "CLI Interface: Project Context and Related Projects Actions"
+description: Contracts for project.context and project.related.
+tags: [cli, interface, contracts]
 status: draft
 generated: { by: claude-code/sonnet-5.5, at: 2026-10-26T12:00:00Z }
 sources:
   - id: parent
-    resource: /architecture/mcp-interface.md
-    title: MCP Interface
+    resource: /architecture/cli-interface.md
+    title: CLI Interface
 ---
 
-# MCP Interface: Project Context and Related Projects Tools
+# CLI Interface: Project Context and Related Projects Actions
 
-*Sections 9–10 of [MCP Interface](/architecture/mcp-interface.md).*
+*Sections 9–10 of [CLI Interface](/architecture/cli-interface.md).*
 
-## 9. Tool 3 — `get_project_context`
+## 9. Action 3 — `project.context`
 
 ### 9.1 Purpose
 
 Provide a compact, structured briefing that an agent can use while working in another repository.
 
-This tool is the primary cross-project knowledge interface.
+This action is the primary cross-project knowledge interface.
 
 ### 9.2 Input Schema
 
@@ -56,7 +56,7 @@ Context construction is deterministic.
 
 It assembles supported observations and declarations into a useful structure. It does not use an LLM to invent a narrative or infer undocumented architecture.
 
-For example, if a repository contains a Kotlin Gradle manifest, that evidence may support a Kotlin/build-tool observation. It does not establish the project's architectural pattern unless a supported source explicitly declares that pattern.
+For example, if a repository contains a Kotlin Gradle manifest, that evidence may support a Kotlin/build-action observation. It does not establish the project's architectural pattern unless a supported source explicitly declares that pattern.
 
 ### 9.4 Response
 
@@ -103,12 +103,12 @@ This is illustrative. The real response must use consistent field schemas and av
 - Bound the response size.
 - Do not return credentials or secret values.
 - Do not return entire instruction files by default.
-- Use evidence references so the calling agent can inspect relevant sources through its authorized repository tools.
+- Use evidence references so the calling agent can inspect relevant sources through its authorized repository actions.
 - Mark stale and conflicting information explicitly.
 
 ---
 
-## 10. Tool 4 — `find_related_projects`
+## 10. Action 4 — `project.related`
 
 ### 10.1 Purpose
 
@@ -126,7 +126,7 @@ Discover other projects that may provide reusable code, architecture, tooling, o
 | `cursor` | string | No | Opaque pagination cursor |
 
 `technologies` and `include_candidates` are part of the target contract but are not implemented yet; the shipped v1
-tool returns declared relationships only (see 10.6).
+action returns declared relationships only (see 10.6).
 
 Supported relationship types may include:
 
@@ -141,7 +141,7 @@ These types have different meanings and must not be treated as interchangeable.
 
 ### 10.6 Shipped v1: Declared Relationships Only
 
-The tool as shipped reads the profile the profile view selects for the project (an active checkout first, a
+The action as shipped reads the profile the profile view selects for the project (an active checkout first, a
 readable profile before an unreadable one, then the earliest seen) and returns only the relationships that profile
 declares. It returns no candidate types and derives nothing from technologies, dependencies, or duplicate flags.
 

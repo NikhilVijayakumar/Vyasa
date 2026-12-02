@@ -43,7 +43,7 @@ Do not log:
 ### 11.2 Error handling
 
 - Sanitize exception messages before logging or returning them.
-- Keep detailed local diagnostics separate from MCP responses.
+- Keep detailed local diagnostics separate from results.
 - Avoid leaking SQL statements, authentication details, or stack traces to clients.
 - Use stable error categories so callers can respond without parsing sensitive free-text messages.
 - Ensure failure reporting does not itself trigger a broader scan or additional network request.

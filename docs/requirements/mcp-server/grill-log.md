@@ -90,7 +90,7 @@ Run with the `grill-me` skill. Each question was answered with a recommendation 
 - **Recommendation:** No. Query tools read the index only. Synchronization and remote discovery are separate explicit operations in later phases and are not exposed to agents by default.
 - **Why:** Hidden network work breaks latency, offline use, and the trust model at once.
 - **Status:** Settled
-- **Feeds:** FR-013 S6; mcp-interface §2.5
+- **Feeds:** FR-013 S6; cli-interface §2.5
 
 
 ## Architecture

@@ -32,7 +32,7 @@ It establishes:
 
 The model must support all three delivery phases without making Google Sheets, SQLite, GitHub, or Bitbucket the owner of the core domain model.
 
-This document defines the logical model. The exact SQLite table definitions, indexes, migrations, and serialization formats will be specified in the local storage and MCP interface documents.
+This document defines the logical model. The exact SQLite table definitions, indexes, migrations, and serialization formats will be specified in the local storage and CLI interface documents.
 
 ## 2. Design Principles
 

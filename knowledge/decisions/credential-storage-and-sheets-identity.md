@@ -7,8 +7,8 @@ status: draft
 generated: { by: claude-code/sonnet-5.5, at: 2026-10-26T12:00:00Z }
 sources:
   - id: sec
-    resource: /architecture/security-and-privacy/mcp-and-credentials.md
-    title: MCP Security and Credential Management
+    resource: /architecture/security-and-privacy/interface-and-credentials.md
+    title: Interface Security and Credential Management
   - id: gs
     resource: /technologies/google-sheets-api.md
     title: Google Sheets API for the Registry

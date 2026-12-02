@@ -9,9 +9,9 @@ sources:
   - id: sec
     resource: /architecture/security-and-privacy/objectives-scope-threats.md
     title: Objectives, Scope, and Threat Model
-  - id: mcp
-    resource: /architecture/security-and-privacy/mcp-and-credentials.md
-    title: MCP Security and Credential Management
+  - id: cli
+    resource: /architecture/security-and-privacy/interface-and-credentials.md
+    title: Interface Security and Credential Management
 ---
 
 # Definition
@@ -32,7 +32,7 @@ trust boundary. A repository may be malicious or simply wrong; a provider may re
 # Why
 
 Text that reaches a coding agent can attempt to steer it. Vyasa cannot make text trustworthy, so it keeps it inert,
-labelled as data, and bounded.[^mcp]
+labelled as data, and bounded.[^cli]
 
 # Related
 
@@ -40,4 +40,4 @@ labelled as data, and bounded.[^mcp]
 - [Deterministic Extraction](/concepts/deterministic-extraction.md)
 
 [^sec]: Objectives, Scope, and Threat Model
-[^mcp]: MCP Security and Credential Management
+[^cli]: Interface Security and Credential Management

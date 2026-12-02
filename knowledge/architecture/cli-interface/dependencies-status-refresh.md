@@ -1,21 +1,21 @@
 ---
 type: Architecture
-title: "MCP Interface: Dependencies, Index Status, and Refresh Tools"
-description: Contracts for get_project_dependencies, get_index_status, and the optional refresh_index.
-tags: [mcp, interface, contracts]
+title: "CLI Interface: Dependencies, Index Status, and Refresh Actions"
+description: Contracts for project.dependencies, index.status, and the optional scan.run.
+tags: [cli, interface, contracts]
 status: draft
 generated: { by: claude-code/sonnet-5.5, at: 2026-10-26T12:00:00Z }
 sources:
   - id: parent
-    resource: /architecture/mcp-interface.md
-    title: MCP Interface
+    resource: /architecture/cli-interface.md
+    title: CLI Interface
 ---
 
-# MCP Interface: Dependencies, Index Status, and Refresh Tools
+# CLI Interface: Dependencies, Index Status, and Refresh Actions
 
-*Sections 11–13 of [MCP Interface](/architecture/mcp-interface.md).*
+*Sections 11–13 of [CLI Interface](/architecture/cli-interface.md).*
 
-## 11. Tool 5 — `get_project_dependencies`
+## 11. Action 5 — `project.dependencies`
 
 ### 11.1 Purpose
 
@@ -54,7 +54,7 @@ The interface must not claim to provide a complete transitive dependency graph u
 
 ---
 
-## 12. Tool 6 — `get_index_status`
+## 12. Action 6 — `index.status`
 
 ### 12.1 Purpose
 
@@ -100,17 +100,17 @@ One global timestamp must not imply that every project's metadata is equally fre
 
 ---
 
-## 13. Tool 7 — `refresh_index`
+## 13. Action 7 — `scan.run`
 
 ### 13.1 Purpose
 
 Explicitly request a refresh of Vyasa's local generated index.
 
-This tool is operational rather than a routine query.
+This action is operational rather than a routine query.
 
 ### 13.2 Availability
 
-The tool should be disabled by default for clients that require strict query-only access. It may be enabled through local configuration.
+The action should be disabled by default for clients that require strict query-only access. It may be enabled through local configuration.
 
 The server must make its availability and configured scope clear.
 
@@ -127,7 +127,7 @@ The final schema must reject incompatible combinations, such as `scope: "project
 
 ### 13.4 Behaviour
 
-The tool may:
+The action may:
 
 - Discover eligible repositories within configured roots.
 - Reinspect relevant files.
@@ -136,7 +136,7 @@ The tool may:
 - Record scan history.
 - Report errors and incomplete results.
 
-The tool must not:
+The action must not:
 
 - Edit canonical profiles.
 - Modify project documentation.
@@ -163,6 +163,6 @@ A refresh result should include:
 
 A refresh may take longer than a normal query.
 
-The implementation must determine whether the selected MCP transport and SDK support the required progress or cancellation behaviour. Until long-running operation support is verified, the scanner must use bounded scopes or return a clear operational error rather than pretending the scan completed.
+A refresh runs as a managed job: `scan.run` returns a job identifier at once, progress events follow after each workspace root, the result is read with the job status request, and a cancel request stops the job after the root in progress, which is kept. Roots not reached are never reported as scanned or as absent.
 
 Concurrent refreshes must be controlled according to the indexing and SQLite concurrency design.

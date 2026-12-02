@@ -2,7 +2,7 @@
 type: Architecture
 title: "System Architecture: Error Handling, Testing, and Technology Choices"
 description: Error and observability architecture, the testing architecture, and the technology baseline.
-tags: [architecture, components, python, mcp]
+tags: [architecture, components, python]
 status: draft
 generated: { by: claude-code/sonnet-5.5, at: 2026-10-26T12:00:00Z }
 sources:
@@ -28,7 +28,7 @@ Expected error categories include:
 - Identity conflict.
 - Database failure.
 - Scan interruption.
-- MCP input validation failure.
+- Input validation failure.
 - Google authentication or synchronization failure.
 - Remote provider rate limiting or access failure.
 
@@ -42,7 +42,7 @@ Each operation should produce an outcome containing, as appropriate:
 - Structured error categories.
 - Safe diagnostic details.
 
-Logs must not corrupt stdio-based MCP protocol messages. Diagnostics should use an appropriate logging channel.
+Logs must not corrupt protocol messages on standard output. Diagnostics should use an appropriate logging channel.
 
 ## 17. Testing Architecture
 
@@ -67,13 +67,13 @@ Test:
 - Filesystem discovery against controlled directory fixtures.
 - Detectors against representative files.
 - SQLite persistence and migrations.
-- MCP schemas and responses.
+- Action schemas and results.
 - Google Sheets mappings and synchronization using test doubles.
 - Remote provider pagination and error handling using fixtures or mocks.
 
 ### 17.3 Integration Tests
 
-Test the complete flow from workspace discovery through SQLite persistence to MCP retrieval.
+Test the complete flow from workspace discovery through SQLite persistence to result retrieval.
 
 Later phases should add separate integration suites for Sheets synchronization and remote repository discovery.
 
@@ -101,7 +101,7 @@ The following are proposed baseline technologies, subject to validation during i
 | Concern | Proposed choice | Reason |
 |---|---|---|
 | Language | Python 3.12+ | Suitable for filesystem tooling, metadata processing, and integration adapters |
-| MCP | Official Python MCP SDK / FastMCP approach | Provides the agent-facing protocol integration |
+| Interface | AdharaSutra framework | Provides the line protocol, actions, jobs, and structured errors |
 | Validation | Pydantic | Structured input and output validation |
 | Local persistence | SQLite | Embedded, portable, and local-first |
 | Git inspection | Git CLI or a carefully selected Python library | Repository metadata and remote inspection |

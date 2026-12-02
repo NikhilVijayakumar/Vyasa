@@ -13,7 +13,7 @@ Related architecture:
 - [system-architecture](/architecture/system-architecture.md)
 - [data-model](/architecture/data-model.md)
 - [scanning-and-evidence](/architecture/scanning-and-evidence.md)
-- [mcp-interface](/architecture/mcp-interface.md)
+- [cli-interface](/architecture/cli-interface.md)
 
 ## Summary
 

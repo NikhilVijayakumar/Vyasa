@@ -9,9 +9,9 @@ sources:
   - id: scanning
     resource: /architecture/scanning-and-evidence.md
     title: Scanning and Evidence
-  - id: mcp
-    resource: /architecture/mcp-interface.md
-    title: MCP Interface
+  - id: cli
+    resource: /architecture/cli-interface.md
+    title: CLI Interface
 ---
 
 # Definition
@@ -25,7 +25,7 @@ unsupported claims.
 
 An evidence record identifies, where applicable: the source category, the
 repository, the repository-relative path, the field or key, the revision,
-when it was observed, and the detector id and version.[^mcp] Fields that
+when it was observed, and the detector id and version.[^cli] Fields that
 cannot be established are left empty, never invented.
 
 # Observation status
@@ -50,4 +50,4 @@ inspection; an unreadable one is `inaccessible`.
 - [Data Model](/architecture/data-model.md) — how observations and evidence are stored
 
 [^scanning]: Scanning and Evidence
-[^mcp]: MCP Interface
+[^cli]: CLI Interface

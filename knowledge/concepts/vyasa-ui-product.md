@@ -9,7 +9,7 @@ tags: [product, architecture, electron]
 
 # Purpose
 
-Vyasa UI is intended as a desktop interface for Vyasa, a local-first workspace intelligence MCP server. Its initial shell is a starting point for a future mockup.
+Vyasa UI is intended as a desktop interface for Vyasa, a local-first workspace intelligence backend. Its initial shell is a starting point for a future mockup.
 
 # Boundaries
 

@@ -3,7 +3,7 @@
 All tasks require evidence before completion. Apply test-first development. Use disposable SQLite files and
 temporary workspace roots, never the developer's index. Knowledge references:
 `knowledge/architecture/data-model/relationships-and-runs.md` §11 and
-`knowledge/architecture/mcp-interface/context-and-related.md` §10.
+`knowledge/architecture/cli-interface/context-and-related.md` §10.
 
 ## Prerequisites
 
@@ -45,7 +45,7 @@ temporary workspace roots, never the developer's index. Knowledge references:
       scenario in `specs/mcp-server/spec.md`, and the tool returns no path, scans nothing, and writes nothing. The
       review is the `vyasa-reviewer` pass recorded in the change handoff.
 - [x] 3.3 Update `docs/usage.md` (tool table and §7), reconcile the tool contract in
-      `knowledge/architecture/mcp-interface/context-and-related.md` §10 with the shipped surface, and report
+      `knowledge/architecture/cli-interface/context-and-related.md` §10 with the shipped surface, and report
       outstanding limitations.
       Evidence: `docs/usage.md` §5 now lists nine tools and `find_related_projects`, and §7 records that candidates
       from technologies, dependencies, or duplicate flags are not derived; the knowledge concept gained §10.6 with

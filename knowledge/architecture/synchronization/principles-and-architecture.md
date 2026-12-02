@@ -122,10 +122,10 @@ The Google Sheets adapter handles spreadsheet access. It must not independently 
 | Conflict handler | Record unresolved disagreements |
 | Sync history | Record attempted, completed, and failed synchronization work |
 
-### 3.2 Separation From MCP Queries
+### 3.2 Separation From Queries
 
-Ordinary MCP queries must not implicitly synchronize with Google Sheets.
+Ordinary queries must not implicitly synchronize with Google Sheets.
 
-Synchronization should be an explicit application operation, whether initiated through a CLI, a separately enabled MCP tool, or another approved interface.
+Synchronization should be an explicit application operation, whether initiated through a CLI, a separately enabled action, or another approved interface.
 
-A later MCP tool may be named `sync_shared_registry`. Its inputs, write effects, and capability requirements must be documented before implementation.
+A later action may be named `sync_shared_registry`. Its inputs, write effects, and capability requirements must be documented before implementation.

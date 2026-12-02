@@ -16,7 +16,7 @@ Checked with the `knowledge-first` skill before writing. The storage and state r
 - `knowledge/decisions/project-marker-observations.md` — presence-only markers, three states, capped relative paths
 - `knowledge/decisions/checkout-walk-observation.md` — one walk and one observation per checkout
 - `knowledge/decisions/partial-results-never-imply-absence.md` — a bound means not assessed, never absent
-- `knowledge/decisions/mcp-local-paths-omitted-by-default.md` — no absolute path in tool results
+- `knowledge/decisions/local-paths-omitted-by-default.md` — no absolute path in tool results
 - `knowledge/concepts/evidence-and-provenance.md` — evidence and observation statuses
 
 ## Intent
