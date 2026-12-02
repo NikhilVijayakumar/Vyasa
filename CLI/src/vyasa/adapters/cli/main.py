@@ -15,7 +15,7 @@ from collections.abc import Mapping, Sequence
 from typing import TextIO
 
 from vyasa.adapters.sqlite.database import open_index
-from vyasa.application import profile_context
+from vyasa.application import operations, profile_context
 from vyasa.application import query as queries
 from vyasa.application.configuration.workspace import load_workspace_config, check_roots, data_directory
 from vyasa.application.configuration.workspace_names import read_name, write_name
@@ -150,27 +150,12 @@ def profile_context_command(path: str, out: TextIO, err: TextIO) -> int:
 
 def indexed_query(args: argparse.Namespace, environ: Mapping[str, str], out: TextIO) -> int:
     """Run one fixed indexed query; never create or update the index."""
-    if args.operation == "capabilities":
-        out.write(json.dumps({"schema_version": "1", "data": {"capabilities": {"project_scan": 1, "project_activity": 1, "workspace_add": 1, "inventory_sort": 1}}}) + "\n")
-        return OK
-    if args.operation == "version":
+    if args.operation in ("capabilities", "version", "technologies"):
         try:
-            package_version = version("vyasa")
-        except PackageNotFoundError:
-            out.write(json.dumps({"error": {"code": INTERNAL_ERROR, "message": "Backend version metadata is unavailable."}}) + "\n")
-            return INDEX
-        out.write(json.dumps({"schema_version": "1", "data": {"version": package_version}}) + "\n")
-        return OK
-    if args.operation == "technologies":
-        try:
-            registry = default_registry()
-            entries = [{"key": e.key, "name": e.name, "category": e.category, "ecosystem": e.ecosystem}
-                       for e in sorted(registry.entries, key=lambda e: (e.name.casefold(), e.key))]
-            out.write(json.dumps({"schema_version": "1", "data": {"registry_version": registry.version,
-                                                                      "technologies": entries}}) + "\n")
+            out.write(json.dumps(getattr(operations, "backend_version" if args.operation == "version" else args.operation)()) + "\n")
             return OK
-        except Exception:  # noqa: BLE001 - avoid exposing internal paths
-            out.write(json.dumps({"error": {"code": INTERNAL_ERROR, "message": "The technology catalog is unavailable."}}) + "\n")
+        except IndexStoreError as error:
+            out.write(json.dumps({"error": {"code": error.code, "message": str(error).split(": ", 1)[-1]}}) + "\n")
             return INDEX
     workspace = None
     if args.operation == "workspaces" or (args.operation == "search" and args.workspace is not None):
@@ -179,9 +164,7 @@ def indexed_query(args: argparse.Namespace, environ: Mapping[str, str], out: Tex
             if isinstance(config, NotConfigured):
                 raise IndexStoreError(UNAVAILABLE, config.reason)
             if args.operation == "workspaces":
-                out.write(json.dumps({"schema_version": "1", "data": {"workspaces": [
-                    {"root": str(item.root), "status": item.status, "name": read_name(data_directory(environ), item.root)} for item in check_roots(config)
-                ]}}) + "\n")
+                out.write(json.dumps(operations.workspaces(environ)) + "\n")
                 return OK
             workspace = str(selected_root(config, args.workspace))
         except (IndexStoreError, ConfigError) as error:
@@ -272,6 +255,8 @@ def main(argv: Sequence[str] | None = None, environ: Mapping[str, str] | None = 
     for name in ("project", "dependencies", "context", "report"):
         operation = operations.add_parser(name)
         operation.add_argument("project_id")
+    serve_parser = commands.add_parser("serve", help="serve the backend protocol on standard input and output")
+    serve_parser.add_argument("--persistent", action="store_true", help="keep one session open for many requests (the desktop application)")
     context_parser = commands.add_parser(
         "profile-context", help="print what Vyasa observes about one repository, for a coding agent writing its profile"
     )
@@ -288,6 +273,10 @@ def main(argv: Sequence[str] | None = None, environ: Mapping[str, str] | None = 
         if exit_.code and project_request:
             out.write(json.dumps({"error": {"code": "INVALID_INPUT", "message": "Invalid project scan arguments."}}) + "\n")
         return USAGE if exit_.code else OK
+    if args.command == "serve":
+        from vyasa.adapters.runtime.app import create_app  # the framework loads only when serving
+
+        return create_app(os.environ if environ is None else environ).run(persistent=args.persistent)
     if args.command == "scan" and args.json and args.project is None:
         out.write(json.dumps({"error": {"code": "INVALID_INPUT", "message": "Invalid project scan arguments."}}) + "\n")
         return USAGE

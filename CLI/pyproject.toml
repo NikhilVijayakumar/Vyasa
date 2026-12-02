@@ -7,7 +7,7 @@ name = "vyasa"
 version = "0.1.4"
 description = "Local-first workspace intelligence MCP server."
 requires-python = ">=3.12"
-dependencies = []
+dependencies = ["nikhi-adhara-sutra>=1.0.1"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
