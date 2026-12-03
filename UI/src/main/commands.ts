@@ -34,6 +34,14 @@ const workspaceRoot = (input: unknown): Payload => {
   return typeof root === 'string' && root && root.length <= 500 ? { root } : bad('Invalid workspace request.');
 };
 
+/** What a workspace is for, what to look at and why, and its agents; the backend checks the root and the limits again. */
+const workspaceProfile = (input: unknown): Payload => {
+  const { root, focus, look_for: lookFor, agents } = object(input, 'Invalid workspace profile.');
+  if (typeof root !== 'string' || !root || root.length > 500 || !text(focus, 1000) || !text(lookFor, 2000)
+    || !Array.isArray(agents) || agents.length > 8 || !agents.every((a) => typeof a === 'string' && /^[a-z0-9_-]{1,40}$/.test(a))) return bad('Invalid workspace profile.');
+  return { root, focus, look_for: lookFor, agents };
+};
+
 /** The activity window of one workspace: a whole number of days from 1 to 3650. */
 const activityDays = (input: unknown): Payload => {
   const { root, days } = object(input, 'Invalid activity window request.');
@@ -45,7 +53,8 @@ const activityDays = (input: unknown): Payload => {
 const ruleText = (value: unknown, max: number): value is string => typeof value === 'string' && value.length > 0 && value.length <= max;
 const ruleRequest = (message: string, build: (o: Record<string, unknown>) => Payload | null) => (input: unknown): Payload => {
   const o = object(input, message);
-  return ruleText(o.root, 500) ? (build(o) ?? bad(message)) : bad(message);
+  const built = ruleText(o.root, 500) ? build(o) : null;
+  return built ? { root: o.root, ...built } : bad(message);  // every rule action names its workspace root
 };
 const ruleIds = (value: unknown): value is string[] => Array.isArray(value) && value.length > 0 && value.length <= 50 && value.every((v) => ruleText(v, 64));
 const AGENT_ID = /^[a-z0-9_-]{1,40}$/;
@@ -148,6 +157,7 @@ export const COMMANDS: Record<string, Command> = {
   'vyasa:activity': { action: 'project.set_activity', payload: activity },
   'vyasa:workspace-remove': { action: 'workspace.remove', payload: workspaceRoot },
   'vyasa:workspace-name': { action: 'workspace.set_name', payload: workspaceName },
+  'vyasa:workspace-profile': { action: 'workspace.set_profile', payload: workspaceProfile },
   'vyasa:workspace-activity-days': { action: 'workspace.set_activity_days', payload: activityDays },
   'analysis:repos': { action: 'analysis.repos', payload: analysisRepos },
   'usage:refresh': { action: 'usage.refresh', payload: none },

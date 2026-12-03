@@ -132,3 +132,37 @@ The system SHALL keep rules, approvals, runs and results machine-local, never sy
 
 - **WHEN** `rule.list` or `rule.results` is called
 - **THEN** no run is created and no file is written
+
+### Requirement: Workspace profile
+
+The system SHALL keep per workspace a profile of three human-written parts: a focus (at most 1000 characters), what to look at and why (at most 2000), and the agents the workspace needs (at most 8 names). `workspace.list` SHALL return them, `workspace.set_profile` SHALL change them only for a configured root, and an agent's task for a rule or a rule draft SHALL begin with the focus and the what-and-why when any was written.
+
+#### Scenario: Set and list
+
+- **WHEN** `workspace.set_profile` stores a focus, a what-and-why and two agents
+- **THEN** `workspace.list` returns them for that workspace, with duplicate agents collapsed
+
+#### Scenario: Invalid profile
+
+- **WHEN** a text exceeds its limit, an agent name has spaces, or more than 8 agents are given
+- **THEN** it fails with `INVALID_INPUT` and the stored profile is unchanged
+
+#### Scenario: Context reaches the agent
+
+- **GIVEN** a workspace with a focus and a what-and-why
+- **WHEN** an agent reads the task of an evaluation run or an author run
+- **THEN** the task starts with that focus and that what-and-why
+
+#### Scenario: No profile
+
+- **GIVEN** a workspace with nothing written
+- **THEN** the task has no context block
+
+### Requirement: Rule from standard input
+
+The system SHALL accept `vyasa rule save --file -` with the rule as JSON on standard input, so an agent in a terminal can save a draft without writing a file.
+
+#### Scenario: Save from stdin
+
+- **WHEN** a valid rule is piped to `vyasa rule save --root R --file -`
+- **THEN** it is saved as a draft

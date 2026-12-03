@@ -81,6 +81,7 @@ def create_app(environ: Mapping[str, str] | None = None, name: str = "vyasa") ->
     action("workspace.add", lambda p: operations.workspace_add(env, p["root"]), required=("root",))
     action("workspace.remove", lambda p: operations.workspace_remove(env, p["root"]), required=("root",))
     action("workspace.set_name", lambda p: operations.workspace_set_name(env, p["root"], p["name"]), required=("root", "name"))
+    action("workspace.set_profile", lambda p: operations.workspace_set_profile(env, p["root"], p["focus"], p["look_for"], p["agents"]), required=("root", "focus", "look_for", "agents"))
     action("workspace.set_activity_days", lambda p: operations.workspace_set_activity_days(env, p["root"], p["days"]), required=("root", "days"))
     action("rule.list", lambda p: operations.rule_list(env, p["root"]), required=("root",))
     action("rule.get", lambda p: operations.rule_get(env, p["root"], p["id"]), required=("root", "id"))

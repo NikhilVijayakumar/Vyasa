@@ -47,6 +47,20 @@ export function agentLine(launcher: string, runId: string, kind: 'evaluate' | 'a
   return `Run ${exe} rule task ${runId} to read your task, ${what} as it says, then hand your answer back with ${exe} rule submit ${runId} (JSON on standard input). Write no files in this folder.`;
 }
 
+/** One line (a pasted newline would submit early) that briefs an agent opened at the workspace folder to help define rules. */
+export function briefLine(launcher: string, root: string, profile: { focus: string; look_for: string }): string {
+  const exe = launcher.includes(' ') || /[()&]/.test(launcher) ? `"${launcher}"` : launcher;
+  const one = (text: string): string => text.replace(/\s+/g, ' ').trim();
+  const context = [profile.focus && `Focus of this workspace: ${one(profile.focus)}.`, profile.look_for && `What to look at, and why: ${one(profile.look_for)}.`].filter(Boolean).join(' ');
+  return `Help me define evaluation rules for the workspace at "${root}". ${context} Propose rules and for each an ordered workflow of steps (a task and the skill it follows), and discuss them with me. `
+    + `When I agree to one, save it as a draft by running ${exe} rule save --root "${root}" --file - with the rule as JSON on standard input (id, title, severity action|attention|info, filter, steps [{task, skill}]). `
+    + 'Never approve a rule: I approve in Vyasa. Write no files in this folder.';
+}
+
+/** The agent to preselect: the first installed one the workspace asked for, else the first installed one. */
+export const pickAgent = (agents: { id: string; installed: boolean }[], preferred: string[] = []): string =>
+  preferred.find((id) => agents.some((a) => a.id === id && a.installed)) ?? agents.find((a) => a.installed)?.id ?? '';
+
 const settled = (r: RuleResult | undefined): r is RuleResult => Boolean(r) && !r!.stale && !r!.outdated;
 const FOLLOW_UP = 'Open the Rules tab to read the findings.';
 

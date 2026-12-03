@@ -217,6 +217,11 @@ def main(argv: Sequence[str] | None = None, environ: Mapping[str, str] | None = 
     add_parser.add_argument("--root", required=True)
     remove_parser = workspace_commands.add_parser("remove", help="stop tracking a workspace root (the folder and its data are kept)")
     remove_parser.add_argument("--root", required=True)
+    profile_parser = workspace_commands.add_parser("set-profile", help="set what a workspace is for, what to look at and why, and its agents")
+    profile_parser.add_argument("--root", required=True)
+    profile_parser.add_argument("--focus", default="")
+    profile_parser.add_argument("--look-for", default="", dest="look_for")
+    profile_parser.add_argument("--agent", action="append", default=[])
     days_parser = workspace_commands.add_parser("set-activity-days", help="set the activity window of a workspace, in days")
     days_parser.add_argument("--root", required=True)
     days_parser.add_argument("--days", required=True, type=int)
@@ -331,6 +336,13 @@ def main(argv: Sequence[str] | None = None, environ: Mapping[str, str] | None = 
                 return OK
             except (IndexStoreError, ConfigError) as error:
                 out.write(json.dumps({"error": {"code": INVALID_INPUT, "message": str(error)}}) + "\n")
+                return INDEX
+        if args.workspace_operation == "set-profile":
+            try:
+                out.write(json.dumps(operations.workspace_set_profile(os.environ if environ is None else environ, args.root, args.focus, args.look_for, args.agent)) + chr(10))
+                return OK
+            except (IndexStoreError, ConfigError) as error:
+                out.write(json.dumps({"error": {"code": error.code if isinstance(error, IndexStoreError) else INVALID_INPUT, "message": str(error).split(": ", 1)[-1]}}) + chr(10))
                 return INDEX
         if args.workspace_operation == "set-activity-days":
             try:

@@ -22,7 +22,7 @@ from vyasa.application import rules, usage
 from vyasa.application.configuration.workspace import check_roots, data_directory, load_workspace_config
 from vyasa.application.configuration.workspace_add import add_workspace, remove_workspace
 from vyasa.application.configuration.workspace_names import read_name, write_name
-from vyasa.application.configuration import workspace_settings
+from vyasa.application.configuration import workspace_profile, workspace_settings
 from vyasa.application.indexing.store import index_path
 from vyasa.application.scanning.frameworks import default_registry
 from vyasa.domain.index import INTERNAL_ERROR, INVALID_INPUT, UNAVAILABLE, IndexStoreError
@@ -30,7 +30,7 @@ from vyasa.domain.profile import profile_guide as _profile_guide
 from vyasa.domain.report import report_template as _report_template
 from vyasa.domain.workspace_config import NotConfigured
 
-CAPABILITIES = {"project_scan": 1, "project_activity": 1, "workspace_add": 1, "workspace_remove": 1, "workspace_rules": 1, "inventory_sort": 1, "agent_usage": 1, "repo_analysis": 1, "workspace_settings": 1}
+CAPABILITIES = {"project_scan": 1, "project_activity": 1, "workspace_add": 1, "workspace_remove": 1, "workspace_rules": 1, "workspace_profile": 1, "inventory_sort": 1, "agent_usage": 1, "repo_analysis": 1, "workspace_settings": 1}
 NO_INDEX = "The index is not available. Run a scan first."
 
 
@@ -74,10 +74,43 @@ def workspaces(environ: Mapping[str, str]) -> dict:
     if isinstance(config, NotConfigured):
         raise IndexStoreError(UNAVAILABLE, config.reason)
     days = _activity_days(environ)
+    profiles = _profiles(environ)
     return _envelope({"workspaces": [
         {"root": str(item.root), "status": item.status, "name": read_name(data_directory(environ), item.root),
-         "activity_days": days.get(str(item.root), workspace_settings.DEFAULT_ACTIVITY_DAYS)}
+         "activity_days": days.get(str(item.root), workspace_settings.DEFAULT_ACTIVITY_DAYS),
+         **profiles.get(str(item.root), workspace_profile.EMPTY)}
         for item in check_roots(config)]})
+
+
+def _profiles(environ: Mapping[str, str]) -> dict[str, dict]:
+    """The stored workspace profiles; listing works without an index and never migrates one."""
+    path = index_path(environ)
+    if not path.is_file():
+        return {}
+    try:
+        connection = open_index(path, read_only=True)
+        try:
+            return workspace_profile.read_all(connection)
+        finally:
+            connection.close()
+    except (IndexStoreError, OSError):
+        return {}
+
+
+def workspace_set_profile(environ: Mapping[str, str], root: object, focus: object, look_for: object, agents: object) -> dict:
+    config = load_workspace_config(None, environ)
+    if isinstance(config, NotConfigured):
+        raise IndexStoreError(UNAVAILABLE, config.reason)
+    if not isinstance(root, str) or not root:
+        raise IndexStoreError(INVALID_INPUT, "root must be a configured workspace root")
+    configured = selected_root(config, root)
+    profile = workspace_profile.validate(focus, look_for, agents)
+    connection = open_index(index_path(environ))  # a profile may be written before the first scan
+    try:
+        workspace_profile.write(connection, str(configured), profile)
+    finally:
+        connection.close()
+    return _envelope({"root": str(configured), **profile})
 
 
 def _activity_days(environ: Mapping[str, str]) -> dict[str, int]:

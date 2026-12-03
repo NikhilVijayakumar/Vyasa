@@ -31,6 +31,16 @@ for (const over of [{ stale: true }, { outdated: true }]) {
 }
 const [never] = m.toHealthRules('C:/ws', [rule], [res({ verdict: 'unknown', submitted_at: null })]);
 assert.match(never.why(row(), {}, 'unknown'), /not evaluated/);
+// briefing an agent opened at the workspace: one line, with the context and the save command
+const line = m.briefLine('C:/Program Files/v.exe', 'C:/ws', { focus: 'Internal\ntools', look_for: 'Docs,\nbecause they ship' });
+assert.equal(line.includes('\n'), false, 'one line only: a newline would submit early');
+assert.match(line, /Focus of this workspace: Internal tools\./); assert.match(line, /What to look at, and why: Docs, because they ship\./);
+assert.match(line, /"C:\/Program Files\/v\.exe" rule save --root "C:\/ws" --file -/); assert.match(line, /Never approve/);
+assert.equal(m.briefLine('v', 'C:/ws', { focus: '', look_for: '' }).includes('Focus of this workspace'), false);
+const ags = [{ id: 'claude', installed: false }, { id: 'codex', installed: true }, { id: 'opencode', installed: true }];
+assert.equal(m.pickAgent(ags, ['claude', 'opencode']), 'opencode', 'the first preferred agent that is installed');
+assert.equal(m.pickAgent(ags, ['claude']), 'codex', 'else the first installed');
+assert.equal(m.pickAgent([{ id: 'claude', installed: false }], []), '');
 // the dashboard rolls a workspace rule up like a built-in one, and an unrun repository is unknown, not a pass
 const health = load('src/renderer/analysis/health.ts');
 const base = { project_id: 'p1', display_name: 'one', state: 'active', activity: 'active', activity_mark: null, activity_source: 'evidence', activity_days: 14, last_change_at: null, identity_status: 'ok', has_open_candidates: false, workspace: 'C:/ws', provider: 'github', host: null, organization: 'o', repo_name: 'one', primary_language: 'Python', components: [], checkouts_active: 1,

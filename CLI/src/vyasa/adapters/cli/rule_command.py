@@ -28,7 +28,7 @@ def add_parser(commands) -> None:
 
     make("list", "list the rules of a workspace", "root")
     make("get", "show one rule", "root", "id")
-    make("save", "save a rule from a JSON file (it becomes a draft)", "root", "file")
+    make("save", "save a rule from a JSON file, or from standard input with --file - (it becomes a draft)", "root", "file")
     make("delete", "delete a rule", "root", "id")
     make("approve", "approve the exact version of a rule", "root", "id", "hash")
     make("author", "start an agent run that drafts a rule", "root", "description").add_argument("--agent")
@@ -46,7 +46,7 @@ def add_parser(commands) -> None:
 
 def _json(path: str | None, stdin: TextIO) -> object:
     try:
-        text = open(path, encoding="utf-8").read(MAX_INPUT + 1) if path else stdin.read(MAX_INPUT + 1)
+        text = open(path, encoding="utf-8").read(MAX_INPUT + 1) if path and path != "-" else stdin.read(MAX_INPUT + 1)
     except OSError as error:
         raise IndexStoreError(INVALID_INPUT, "The file could not be read.") from error
     if len(text) > MAX_INPUT:

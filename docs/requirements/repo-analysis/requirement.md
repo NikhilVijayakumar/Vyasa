@@ -93,6 +93,7 @@ The owner wants each workspace to carry **extra rules judged by agents**, set up
 - **Visual review and approval**: the UI draws the workflow as a step graph. The owner edits and then **approves**. Approval is for one exact version: any edit withdraws it. Only approved rules can run.
 - **Evaluation**: once approved, every repository of the workspace (or a chosen subset) is evaluated against the rule by the chosen agent, and the results sit next to the built-in rules in the dashboard.
 - **Consent**: a run is planned first (repositories × rules, the agent, how many would be skipped as fresh) and starts only on confirmation; it runs one repository at a time and can be cancelled. Agent permission prompts stay visible.
+- **Workspace brief** (owner, 2026-12-03): each workspace records what it is focused on, what to look at and why, and the agents it needs; agents read it with every rule task, and the owner can open an agent terminal at the workspace folder to talk rules and workflows through.
 - Delivery: sections 3 and 4 items 3 and 4 are delivered together as `be-workspace-rules` (rule files, approval, plan and runs, `vyasa rule task|submit`, results, staleness), then `ui-workspace-rules`. Moving the built-in facts rules from the UI to the backend is deferred; built-in rules keep running in the dashboard unchanged.
 
 ## 4. Delivery (OpenSpec changes, in order)

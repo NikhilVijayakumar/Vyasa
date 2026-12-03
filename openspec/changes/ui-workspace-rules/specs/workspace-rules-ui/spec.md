@@ -90,3 +90,37 @@ The app SHALL show each workspace-rule result with the labels agent-made, stale 
 
 - **GIVEN** an approved rule not yet run for a repository
 - **THEN** the repository shows unknown for that rule
+
+### Requirement: Workspace brief
+
+The app SHALL show on the workspace page what the workspace is focused on, what to look at and why, and which agents it needs, SHALL save them only on request, and SHALL preselect the first installed needed agent when drafting or running rules.
+
+#### Scenario: Save the brief
+
+- **GIVEN** a workspace page
+- **WHEN** the owner writes a focus and a what-and-why, ticks two agents and saves
+- **THEN** the brief is shown again after a reload
+
+#### Scenario: Agents preselected
+
+- **GIVEN** a workspace that needs `claude` and `codex`, only `codex` installed
+- **THEN** the draft and run dialogs preselect `codex`
+
+### Requirement: Agent terminal in the workspace
+
+The app SHALL open an installed coding agent in the workspace folder, in the Work screen, only for a folder the backend lists as a configured workspace root, and SHALL offer to brief the agent in one line on the workspace's context and on saving rule drafts.
+
+#### Scenario: Open an agent
+
+- **WHEN** the owner chooses an installed agent in the workspace brief
+- **THEN** it opens bare in the workspace folder in the Work screen
+
+#### Scenario: Unknown folder
+
+- **WHEN** a request names a folder that is not a configured root
+- **THEN** no agent starts and the request is refused
+
+#### Scenario: Briefing
+
+- **GIVEN** the briefing option is on
+- **THEN** one line is typed to the agent with the workspace context and the command to save a draft, and it says never to approve

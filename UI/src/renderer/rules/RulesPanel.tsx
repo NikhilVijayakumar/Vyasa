@@ -7,7 +7,7 @@ import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import { IpcService } from '@nikhilvijayakumar/astra';
 import { useLanguage } from '@nikhilvijayakumar/prati';
 import { WorkflowView } from './WorkflowView';
-import { LIMITS, blankRule, ruleProblem, slug, type Plan, type WorkspaceRule } from './model';
+import { LIMITS, blankRule, pickAgent, ruleProblem, slug, type Plan, type WorkspaceRule } from './model';
 
 const ipc = new IpcService();
 type Env<T> = { data: T };
@@ -24,10 +24,10 @@ const AgentSelect = ({ agents, value, onChange, label }: { agents: Agent[]; valu
   <TextField select fullWidth size="small" label={label} value={value} onChange={(e) => onChange(e.target.value)} sx={{ mt: 2 }}>
     {agents.map((a) => <MenuItem key={a.id} value={a.id} disabled={!a.installed}>{a.label}{a.installed ? '' : ' (not found on PATH)'}</MenuItem>)}
   </TextField>;
-const firstInstalled = (agents: Agent[]): string => agents.find((a) => a.installed)?.id ?? '';
+const firstInstalled = (agents: Agent[]): string => pickAgent(agents);
 
 /** The rules of one workspace: list, edit with the workflow view, approve, draft with an agent, run. */
-export function RulesPanel({ root, queue, onChanged }: { root: string; queue: QueueApi; onChanged: () => void }): React.JSX.Element {
+export function RulesPanel({ root, queue, onChanged, preferred }: { root: string; queue: QueueApi; onChanged: () => void; preferred?: string[] }): React.JSX.Element {
   const { literal: t } = useLanguage();
   const agents = useAgents();
   const [repos, setRepos] = useState<RepoRef[]>([]);
@@ -51,7 +51,7 @@ export function RulesPanel({ root, queue, onChanged }: { root: string; queue: Qu
     if (r.isSuccess) { setRules(r.data?.data?.rules ?? []); setError(''); } else setError(r.statusMessage || t['common.error']);
   }, [root]);
   useEffect(() => { void load(); }, [load, queue.busy]);
-  useEffect(() => { if (!agent) setAgent(firstInstalled(agents)); }, [agents, agent]);
+  useEffect(() => { if (!agent || !agents.some((a) => a.id === agent && a.installed)) setAgent(pickAgent(agents, preferred)); }, [agents, agent, (preferred ?? []).join(',')]);
 
   const approved = rules.filter((r) => r.status === 'approved');
   const open = async (id: string): Promise<void> => {

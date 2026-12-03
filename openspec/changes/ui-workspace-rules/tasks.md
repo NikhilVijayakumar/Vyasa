@@ -18,6 +18,8 @@
 - [x] 3.3 Results: runs list and findings; workspace-rule rows in the Health tab with agent-made, stale, outdated and unknown labels.
 - [ ] 3.4 Strings are English (the app has only English). Keyboard and focus checks of the dialogs and workflow cards are still to do in a running app.
 
+- [x] 3.5 Workspace brief (focus, what to look at and why, agents needed) saved through `vyasa:workspace-profile`, agents preselected in the draft and run dialogs; an agent terminal at the workspace folder (`terminal:start-workspace`, folder checked against the backend's roots) with the optional one-line briefing; tests for the payload, `startIn` and the briefing line.
+
 ## 4. Verification and closeout
 
 - [ ] 4.1 UI tests and typecheck pass (done); end-to-end test of draft, approve, plan, confirm, submit and a screenshot of the workflow view are NOT done: the e2e harness needs the rebuilt backend executable, which cannot be built here (AdharaSutra package missing).

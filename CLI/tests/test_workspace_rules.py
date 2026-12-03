@@ -180,3 +180,49 @@ def test_queries_start_nothing_and_the_cli_round_trips(ws, tmp_path):
     assert json.loads(out.getvalue())["error"]["code"] == INVALID_INPUT
     assert operations.rule_run_list(environ, root)["data"]["runs"] == []
     assert operations.capabilities()["data"]["capabilities"]["workspace_rules"] == 1
+
+
+# -- the workspace profile ---------------------------------------------------------------------------------------
+
+def test_profile_is_stored_listed_and_validated(ws):
+    environ, root = ws
+    assert operations.workspaces(environ)["data"]["workspaces"][0]["agents"] == []                      # nothing written yet
+    got = operations.workspace_set_profile(environ, root, "Game engine tools", "Tests and docs, because the tools ship to artists", ["claude", "codex", "claude"])["data"]
+    assert got["agents"] == ["claude", "codex"]                                                         # duplicates collapse
+    listed = operations.workspaces(environ)["data"]["workspaces"][0]
+    assert (listed["focus"], listed["look_for"], listed["agents"]) == ("Game engine tools", "Tests and docs, because the tools ship to artists", ["claude", "codex"])
+    for bad in (("x" * 1001, "", []), ("", "x" * 2001, []), ("", "", ["Bad Agent"]), ("", "", ["a"] * 9), (5, "", []), ("", "", "claude")):
+        assert code_of(lambda bad=bad: operations.workspace_set_profile(environ, root, *bad)) == INVALID_INPUT
+    assert code_of(lambda: operations.workspace_set_profile(environ, root + "-other", "", "", [])) == INVALID_INPUT
+    assert operations.workspaces(environ)["data"]["workspaces"][0]["focus"] == "Game engine tools"       # a bad write changed nothing
+
+
+def test_the_agent_reads_the_workspace_context_in_its_task(ws):
+    environ, root = ws
+    approved(environ, root)
+    operations.workspace_set_profile(environ, root, "Internal tools", "Tests, because releases are manual", [])
+    operations.rule_run_start(environ, operations.rule_run_plan(environ, root, [RULE["id"]], None, "claude")["data"]["plan_id"])
+    run = operations.rule_run_next(environ, root)["data"]["run"]
+    text = operations.rule_task(environ, run["run_id"])
+    assert "Focus of this workspace: Internal tools" in text and "What to look at, and why: Tests, because releases are manual" in text
+    author = operations.rule_author_start(environ, root, "check security", "claude")["data"]["run_id"]
+    assert "Internal tools" in operations.rule_task(environ, author)
+
+
+def test_a_task_without_a_profile_has_no_context_block(ws):
+    environ, root = ws
+    approved(environ, root)
+    operations.rule_run_start(environ, operations.rule_run_plan(environ, root, [RULE["id"]], None, "claude")["data"]["plan_id"])
+    text = operations.rule_task(environ, operations.rule_run_next(environ, root)["data"]["run"]["run_id"])
+    assert "Focus of this workspace" not in text
+
+
+def test_the_cli_sets_the_profile_and_saves_a_rule_from_standard_input(ws, monkeypatch):
+    environ, root = ws
+    out = io.StringIO()
+    assert main(["workspace", "set-profile", "--root", root, "--focus", "Tools", "--look-for", "Docs", "--agent", "claude"], environ, out) == 0
+    assert json.loads(out.getvalue())["data"]["agents"] == ["claude"]
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(RULE)))
+    out = io.StringIO()
+    assert main(["rule", "save", "--root", root, "--file", "-"], environ, out) == 0
+    assert json.loads(out.getvalue())["data"]["status"] == "draft"

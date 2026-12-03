@@ -13,6 +13,8 @@
 - [x] 1.5 Author runs: `rule.author.start`, task text with the rule format, draft saved unapproved, existing id refused; tests.
 - [x] 1.6 Results: `rule.results` (one row per approved rule and repository, `unknown` when never run, `stale`, `outdated`, `source: agent`); capability `workspace_rules`; tests through the operations and the CLI (`tests/test_workspace_rules.py`). The runtime-action wiring in `app.py` is compile-checked only: the AdharaSutra package is not installed in this environment, so no runtime-action contract test could run.
 
+- [x] 1.7 Workspace profile: migration `0020`, `workspace.set_profile` and `vyasa workspace set-profile`, fields on `workspace.list`, capability `workspace_profile`, the context block at the start of rule and author tasks, `rule save --file -`; tests.
+
 ## Verification and closeout
 
 - [ ] 2.1 Backend suite passes (1283 passed; the 4 failures and 4 collection errors all need the missing AdharaSutra package and fail the same way without this change); real-data check on a copy of the live data done (workspace of 11 repositories: 1 rule planned 11 runs, 11 `unknown` result rows); installed CLI NOT yet rebuilt; documented in `docs/cli-queries.md`; knowledge validator clean.

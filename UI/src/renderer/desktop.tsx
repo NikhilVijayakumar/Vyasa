@@ -6,6 +6,7 @@ import { AnalysisShell } from './analysis/AnalysisShell';
 import { ProjectFilterFields } from './analysis/filter-fields';
 import { ActivityWindow } from './analysis/ActivityWindow';
 import { RulesPanel } from './rules/RulesPanel';
+import { WorkspaceBrief } from './rules/WorkspaceBrief';
 import { useRuleQueue } from './rules/queue';
 import { DataTable, ThemeToggle, useLanguage, useTheme } from '@nikhilvijayakumar/prati';
 import {
@@ -23,7 +24,7 @@ interface SearchResult { projects: ProjectSummary[]; page: { next_cursor?: strin
 interface ProjectDetail { project_id: string; display_name: string; state: string; activity?: string; activity_mark?: string | null; checkouts: unknown[]; profile?: unknown; identity?: unknown; review_candidates?: unknown[] }
 interface ScanResult { status: string; output: string; warning: string }
 interface ProjectScanResult { project_id: string; run_id: string; status: 'completed' | 'partial' | 'failed'; checkouts: { checkout_id: number; status: string; reason: string | null }[] }
-interface Workspace { root: string; status: string; name?: string | null; activity_days?: number }
+interface Workspace { root: string; status: string; name?: string | null; activity_days?: number; focus?: string; look_for?: string; agents?: string[] }
 interface Technology { key: string; name: string; category: string; ecosystem: string; stack?: boolean }
 const ipc = new IpcService();
 interface ElectronBridge { electronAPI: { on: (event: string, listener: (data: unknown) => void) => () => void } }
@@ -355,7 +356,9 @@ export function Desktop(): React.JSX.Element {
               </Stack>; })()}
               {capabilities.workspace_settings && <ActivityWindow root={workspace} days={workspaces.find((w) => w.root === workspace)?.activity_days ?? 14} onSaved={() => { loadStatus(); setAnalysisRefresh((n) => n + 1); }} />}
             </Paper>
-            {capabilities.workspace_rules && <RulesPanel root={workspace} queue={{ startQueue: ruleQueue.startQueue, watchAuthor: ruleQueue.watchAuthor, busy: ruleQueue.state !== null }} onChanged={() => setAnalysisRefresh((n) => n + 1)} />}
+            {capabilities.workspace_profile && (() => { const w = workspaces.find((x) => x.root === workspace); return <WorkspaceBrief root={workspace} name={w ? folderLabel(w) : workspace} rulesEnabled={Boolean(capabilities.workspace_rules)}
+              profile={{ focus: w?.focus ?? '', look_for: w?.look_for ?? '', agents: w?.agents ?? [] }} onSaved={loadStatus} />; })()}
+            {capabilities.workspace_rules && <RulesPanel root={workspace} preferred={workspaces.find((x) => x.root === workspace)?.agents} queue={{ startQueue: ruleQueue.startQueue, watchAuthor: ruleQueue.watchAuthor, busy: ruleQueue.state !== null }} onChanged={() => setAnalysisRefresh((n) => n + 1)} />}
             <Paper variant="outlined" sx={{ p: 2 }}>
               <Typography variant="h6">{t['workspace.projects']}</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{t['workspace.projectsHint']}</Typography>
