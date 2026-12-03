@@ -1,10 +1,11 @@
 // The fact rows of analysis.repos and how they are loaded. Facts that are not known are null, never guessed.
-export type Marker = 'readme' | 'docs' | 'agent_instructions' | 'openspec_directory' | 'openspec_config' | 'openspec_specs' | 'openspec_changes' | 'tests' | 'knowledge';
+export type Marker = 'readme' | 'docs' | 'agent_instructions' | 'openspec_directory' | 'openspec_config' | 'openspec_specs' | 'openspec_changes' | 'tests' | 'knowledge' | 'e2e_tests' | 'ui_mockups';
 export interface Counts { code: number | null; documentation: number | null; other: number | null; status: 'complete' | 'partial' | 'failed' | 'unknown' }
 export interface Row {
   project_id: string; display_name: string; state: string; activity: 'active' | 'inactive' | 'unknown'; identity_status: string;
   has_open_candidates: boolean; workspace: string | null; provider: string | null; host: string | null; organization: string | null; repo_name: string | null;
   checkouts_active: number; counts: Counts; languages: string[]; technologies: string[]; markers: Record<Marker, boolean | null>;
+  primary_language: string | null; components: { path: string; ecosystems: string[] }[];
   last_commit_at: string | null; last_activity_at: string | null; git_status: 'observed' | 'none' | 'unavailable' | 'unknown'; has_report: boolean; has_profile: boolean;
 }
 

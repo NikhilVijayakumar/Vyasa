@@ -19,7 +19,7 @@ interface ProjectDetail { project_id: string; display_name: string; state: strin
 interface ScanResult { status: string; output: string; warning: string }
 interface ProjectScanResult { project_id: string; run_id: string; status: 'completed' | 'partial' | 'failed'; checkouts: { checkout_id: number; status: string; reason: string | null }[] }
 interface Workspace { root: string; status: string; name?: string | null }
-interface Technology { key: string; name: string; category: string; ecosystem: string }
+interface Technology { key: string; name: string; category: string; ecosystem: string; stack?: boolean }
 const ipc = new IpcService();
 interface ElectronBridge { electronAPI: { on: (event: string, listener: (data: unknown) => void) => () => void } }
 

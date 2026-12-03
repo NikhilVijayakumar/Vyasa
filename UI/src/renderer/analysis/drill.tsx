@@ -3,16 +3,20 @@ import { Box, Button, Chip, Paper, Stack, Table, TableBody, TableCell, TableHead
 import { BarChart } from '@mui/x-charts/BarChart';
 import { useLanguage } from '@nikhilvijayakumar/prati';
 import { RULES, type Summary } from './health';
+import type { Meta } from './aggregate';
 import type { Row } from './rows';
 
-export interface Ctx { rows: Row[]; byId: Map<string, Row>; summary: Summary; now: Date; open: (title: string, ids: string[]) => void }
-export interface Item { key: string; value: number; ids: string[] }
+export interface Ctx {
+  rows: Row[]; byId: Map<string, Row>; summary: Summary; now: Date; meta: Map<string, Meta>; isUi: (row: Row) => boolean; stackKnown: boolean;
+  open: (title: string, ids: string[], ruleId?: string) => void; reload: () => void;
+}
+export interface Item { key: string; value: number; ids: string[]; rule?: string }
 const short = (s: string): string => (s.length > 22 ? s.slice(0, 21) + '…' : s);
 export const folder = (path: string | null): string => (path ? path.split(/[\\/]/).filter(Boolean).pop() || path : '—');
 export const percent = (v: number | null): string => (v === null ? 'n/a' : v + '%');
 
 /** The repositories behind a number, with the facts that explain why they are counted. */
-export function DrillList({ title, ids, ctx, onClose }: { title: string; ids: string[]; ctx: Ctx; onClose: () => void }): React.JSX.Element {
+export function DrillList({ title, ids, ruleId, ctx, onClose }: { title: string; ids: string[]; ruleId?: string; ctx: Ctx; onClose: () => void }): React.JSX.Element {
   const { literal: t } = useLanguage();
   const rows = ids.map((id) => ctx.byId.get(id)).filter((r): r is Row => Boolean(r)).sort((a, b) => a.display_name.localeCompare(b.display_name));
   const titles = new Map(RULES.map((r) => [r.id, r.title]));
@@ -23,14 +27,14 @@ export function DrillList({ title, ids, ctx, onClose }: { title: string; ids: st
     </Stack>
     <Box sx={{ overflowX: 'auto' }}>
       <Table size="small" aria-label={title}>
-        <TableHead><TableRow><TableCell>{t['dash.repo']}</TableCell><TableCell>{t['dash.workspace']}</TableCell><TableCell>{t['dash.activity']}</TableCell><TableCell align="right">{t['dash.health']}</TableCell><TableCell>{t['dash.issues']}</TableCell></TableRow></TableHead>
+        <TableHead><TableRow><TableCell>{t['dash.repo']}</TableCell><TableCell>{t['dash.workspace']}</TableCell><TableCell>{t['dash.activity']}</TableCell><TableCell align="right">{t['dash.health']}</TableCell><TableCell>{ruleId ? t['dash.why'] : t['dash.issues']}</TableCell></TableRow></TableHead>
         <TableBody>{rows.map((r) => {
           const res = ctx.summary.results.get(r.project_id) || {};
           const failing = RULES.filter((rule) => rule.severity !== 'info' && res[rule.id] === 'fail').map((rule) => titles.get(rule.id));
           return <TableRow key={r.project_id}>
             <TableCell sx={{ overflowWrap: 'anywhere' }}>{r.display_name}</TableCell><TableCell>{folder(r.workspace)}</TableCell><TableCell>{t['activity.' + r.activity]}</TableCell>
             <TableCell align="right">{percent(ctx.summary.scores.get(r.project_id) ?? null)}</TableCell>
-            <TableCell>{failing.length ? failing.join(', ') : '—'}</TableCell>
+            <TableCell>{ruleId ? (ctx.summary.why(r.project_id, ruleId) || '—') : failing.length ? failing.join(', ') : '—'}</TableCell>
           </TableRow>;
         })}</TableBody>
       </Table>

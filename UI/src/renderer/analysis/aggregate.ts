@@ -30,14 +30,19 @@ export function groupBy(rows: Row[], keys: Keys, health: Map<string, number | nu
     .sort((a, b) => b.ids.length - a.ids.length || a.key.localeCompare(b.key));
 }
 
-export const PRACTICES: Marker[] = ['readme', 'docs', 'tests', 'agent_instructions', 'openspec_directory', 'knowledge'];
-export interface Practice { marker: Marker; present: string[]; absent: string[]; unknown: string[] }
+export const PRACTICES: Marker[] = ['readme', 'docs', 'tests', 'e2e_tests', 'agent_instructions', 'openspec_directory', 'knowledge', 'ui_mockups'];
+/** `na` lists the repositories a practice does not apply to (UI mockups for a repository without a UI). */
+export interface Practice { marker: Marker; present: string[]; absent: string[]; unknown: string[]; na: string[] }
 
-/** Present, absent and unknown repositories per practice. A repository without an active checkout is unknown. */
-export function practices(rows: Row[]): Practice[] {
+/** Present, absent, unknown and not applicable repositories per practice. A repository without an active checkout is unknown. */
+export function practices(rows: Row[], isUi: (row: Row) => boolean = () => true): Practice[] {
   return PRACTICES.map((marker) => {
-    const p: Practice = { marker, present: [], absent: [], unknown: [] };
-    for (const r of rows) { const v = r.checkouts_active ? r.markers[marker] : null; (v === true ? p.present : v === false ? p.absent : p.unknown).push(r.project_id); }
+    const p: Practice = { marker, present: [], absent: [], unknown: [], na: [] };
+    for (const r of rows) {
+      if (marker === 'ui_mockups' && r.checkouts_active && !isUi(r)) { p.na.push(r.project_id); continue; }
+      const v = r.checkouts_active ? r.markers[marker] ?? null : null;
+      (v === true ? p.present : v === false ? p.absent : p.unknown).push(r.project_id);
+    }
     return p;
   });
 }
@@ -75,4 +80,42 @@ export function needsRescan(rows: Row[]): { git: number; knowledge: number; any:
     if (g) git++; if (k) knowledge++; if (g || k) any++;
   }
   return { git, knowledge, any };
+}
+
+/** What the catalogue says about a technology key. */
+export interface Meta { key: string; name: string; category?: string; stack?: boolean }
+export type Kind = 'framework' | 'engine' | 'library' | 'language' | 'none';
+export interface View { keys: Keys; kinds: Map<string, Kind> }
+
+const nameOf = (meta: Map<string, Meta>, key: string): string => meta.get(key)?.name ?? key;
+/** True when the backend says which technologies are frameworks or engines. */
+export const stackKnown = (meta: Map<string, Meta>): boolean => [...meta.values()].some((m) => m.stack === true);
+
+/** The stack of a repository: its frameworks and engines, else its main language, else nothing detected. */
+export function stackView(meta: Map<string, Meta>): View {
+  const kinds = new Map<string, Kind>();
+  const keys: Keys = (r) => {
+    const stack = r.technologies.filter((k) => meta.get(k)?.stack === true).map((k) => { const m = meta.get(k)!; kinds.set(m.name, m.category === 'game-engine' ? 'engine' : 'framework'); return m.name; });
+    if (stack.length) return stack;
+    if (r.primary_language) { kinds.set(r.primary_language, 'language'); return [r.primary_language]; }
+    kinds.set(NONE, 'none'); return [NONE];
+  };
+  return { keys, kinds };
+}
+
+/** Libraries and tools: the technologies that are not the stack (validation, testing, bundling, data). */
+export function libraryView(meta: Map<string, Meta>): View {
+  const kinds = new Map<string, Kind>();
+  const keys: Keys = (r) => {
+    const tools = r.technologies.filter((k) => meta.get(k)?.stack !== true).map((k) => { kinds.set(nameOf(meta, k), 'library'); return nameOf(meta, k); });
+    if (tools.length) return tools;
+    kinds.set(NONE, 'none'); return [NONE];
+  };
+  return { keys, kinds };
+}
+
+export function languageView(): View {
+  const kinds = new Map<string, Kind>();
+  const keys: Keys = (r) => byLanguage(r).map((k) => { kinds.set(k, k === NONE ? 'none' : 'language'); return k; });
+  return { keys, kinds };
 }

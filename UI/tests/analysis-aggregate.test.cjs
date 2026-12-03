@@ -5,9 +5,9 @@ const r = load('src/renderer/analysis/rows.ts');
 
 const NOW = new Date('2026-12-10T00:00:00Z');
 const ago = (d) => new Date(NOW.getTime() - d * 86_400_000).toISOString();
-const m = (o = {}) => ({ readme: true, docs: false, agent_instructions: null, openspec_directory: false, openspec_config: false, openspec_specs: false, openspec_changes: false, tests: true, knowledge: null, ...o });
+const m = (o = {}) => ({ readme: true, docs: false, agent_instructions: null, openspec_directory: false, openspec_config: false, openspec_specs: false, openspec_changes: false, tests: true, knowledge: null, e2e_tests: false, ui_mockups: null, ...o });
 const row = (id, o = {}) => ({ project_id: id, display_name: id, state: 'active', activity: 'active', identity_status: 'ok', has_open_candidates: false, workspace: 'W1', provider: 'github', host: 'github.com',
-  organization: 'acme', repo_name: id, checkouts_active: 1, counts: { code: 10, documentation: 1, other: 0, status: 'complete' }, languages: ['Python'], technologies: ['django', 'react'], markers: m(),
+  organization: 'acme', repo_name: id, primary_language: 'Python', components: [], checkouts_active: 1, counts: { code: 10, documentation: 1, other: 0, status: 'complete' }, languages: ['Python'], technologies: ['django', 'react'], markers: m(),
   last_commit_at: ago(5), last_activity_at: ago(5), git_status: 'observed', has_report: false, has_profile: false, ...o });
 const health = new Map([['a', 100], ['b', 50], ['c', null]]);
 
@@ -41,6 +41,30 @@ assert.equal(a.bucketOf(row('x', { last_commit_at: null, last_activity_at: ago(4
 const matrix = a.activityMatrix([at(5, { project_id: 'p1' }), at(200, { project_id: 'p2', activity: 'inactive' }), row('p3', { activity: 'unknown', git_status: 'unknown', last_commit_at: null, last_activity_at: null })], NOW);
 assert.deepEqual(matrix.active['< 30 days'], ['x'].length ? [matrix.active['< 30 days'][0]] : []);
 assert.equal(matrix.inactive['> 180 days'].length, 1); assert.equal(matrix.unknown.unknown.length, 1);
+
+// practices now include e2e tests and UI mockups; mockups are not applicable to a repository without a UI
+assert.deepEqual(a.PRACTICES, ['readme', 'docs', 'tests', 'e2e_tests', 'agent_instructions', 'openspec_directory', 'knowledge', 'ui_mockups']);
+const uiRows = [row('u', { technologies: ['react'], markers: m({ ui_mockups: true }) }), row('v', { technologies: ['react'], markers: m({ ui_mockups: false }) }), row('w', { technologies: ['fastapi'], markers: m({ ui_mockups: false }) }), row('x', { technologies: ['react'], markers: m({ ui_mockups: null }) })];
+const isUi = (r) => r.technologies.includes('react');
+const mock = a.practices(uiRows, isUi).find((x) => x.marker === 'ui_mockups');
+assert.deepEqual([mock.present, mock.absent, mock.unknown, mock.na], [['u'], ['v'], ['x'], ['w']]); assert.equal(a.adoption(mock), 50);
+const e2e = a.practices(uiRows).find((x) => x.marker === 'e2e_tests'); assert.deepEqual([e2e.present.length, e2e.absent.length, e2e.na.length], [0, 4, 0]);
+const legacy = row('l'); delete legacy.markers.e2e_tests; assert.equal(a.practices([legacy]).find((x) => x.marker === 'e2e_tests').unknown.length, 1);   // an older backend: unknown, never absent
+
+// stack: frameworks and engines first, else the main language, else nothing; libraries and tools apart
+const meta = new Map([['react', { key: 'react', name: 'React', category: 'ui-framework', stack: true }], ['electron', { key: 'electron', name: 'Electron', category: 'desktop-framework', stack: true }], ['godot', { key: 'godot', name: 'Godot', category: 'game-engine', stack: true }],
+  ['vite', { key: 'vite', name: 'Vite', category: 'build-tool', stack: false }], ['pydantic', { key: 'pydantic', name: 'Pydantic', category: 'data-validation', stack: false }]]);
+const stackRows = [row('a', { technologies: ['react', 'vite', 'electron'] }), row('b', { technologies: ['pydantic'], primary_language: 'Python' }), row('c', { technologies: ['godot'] }), row('d', { technologies: [], primary_language: null, languages: [] })];
+const sv = a.stackView(meta);
+const stack = a.groupBy(stackRows, sv.keys, health);
+assert.deepEqual(stack.map((g) => [g.key, g.ids]), [['Electron', ['a']], ['Godot', ['c']], ['none detected', ['d']], ['Python', ['b']], ['React', ['a']]]);
+assert.deepEqual([sv.kinds.get('React'), sv.kinds.get('Electron'), sv.kinds.get('Godot'), sv.kinds.get('Python'), sv.kinds.get('none detected')], ['framework', 'framework', 'engine', 'language', 'none']);
+const lv = a.libraryView(meta); const libs = a.groupBy(stackRows, lv.keys, health);
+assert.deepEqual(libs.map((g) => [g.key, g.ids]), [['none detected', ['c', 'd']], ['Pydantic', ['b']], ['Vite', ['a']]]); assert.equal(lv.kinds.get('Vite'), 'library');
+const gv = a.languageView(); assert.deepEqual(a.groupBy(stackRows, gv.keys, health).map((g) => g.key), ['Python', 'none detected']); assert.equal(gv.kinds.get('Python'), 'language');
+assert.equal(a.stackKnown(meta), true); assert.equal(a.stackKnown(new Map([['react', { key: 'react', name: 'React' }]])), false);
+const legacyStack = a.stackView(new Map([['react', { key: 'react', name: 'React' }]]));   // an older backend: no stack flags, so the language is the stack
+assert.deepEqual(a.groupBy([row('z', { technologies: ['react'], primary_language: 'TypeScript' })], legacyStack.keys, health).map((g) => g.key), ['TypeScript']);
 
 // rescan hint counts only repositories with an active checkout
 const hint = a.needsRescan([row('a', { git_status: 'unknown', markers: m({ knowledge: true }) }), row('b'), row('c', { checkouts_active: 0, git_status: 'unknown' }), row('d', { git_status: 'observed', markers: m({ knowledge: false }) })]);
