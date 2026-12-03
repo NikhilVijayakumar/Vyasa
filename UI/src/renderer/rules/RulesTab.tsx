@@ -1,14 +1,16 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Box, Chip, CircularProgress, Collapse, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Alert, Box, Button, Chip, CircularProgress, Collapse, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import { IpcService } from '@nikhilvijayakumar/astra';
 import { useLanguage } from '@nikhilvijayakumar/prati';
 import type { WorkspaceOption } from '../analysis/filter-fields';
-import type { RuleResult, RuleRun, WorkspaceRule } from './model';
+import { WorkflowView } from './WorkflowView';
+import { coverage, type RuleResult, type RuleRun, type WorkspaceRule } from './model';
 
 const ipc = new IpcService();
 type Env<T> = { data: T };
 
-/** Results of a workspace's own rules, and its recent runs. Every result is agent-made: stale, outdated and never-run ones are labelled, never shown as a pass. */
+/** The detail analysis of a workspace's own rules: its brief, each rule with its workflow and how far it has been verified, the results per repository and recent runs.
+ *  Every result is agent-made: stale, outdated and never-run ones are labelled, never shown as a pass. */
 export function RulesTab({ workspaces, names, refreshKey }: { workspaces: WorkspaceOption[]; names: Map<string, string>; refreshKey: number }): React.JSX.Element {
   const { literal: t } = useLanguage();
   const [root, setRoot] = useState(workspaces[0]?.root ?? '');
@@ -18,7 +20,9 @@ export function RulesTab({ workspaces, names, refreshKey }: { workspaces: Worksp
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [openRow, setOpenRow] = useState('');
+  const [openFlow, setOpenFlow] = useState('');
   useEffect(() => { if (!root && workspaces[0]) setRoot(workspaces[0].root); }, [workspaces, root]);
+  const workspace = workspaces.find((w) => w.root === root);
 
   const load = useCallback(async (): Promise<void> => {
     if (!root) return;
@@ -35,6 +39,7 @@ export function RulesTab({ workspaces, names, refreshKey }: { workspaces: Worksp
   }, [root]);
   useEffect(() => { void load(); }, [load, refreshKey]);
 
+  const shown = rules.filter((r) => r.status !== 'invalid');
   const approved = rules.filter((r) => r.status === 'approved');
   const verdictChip = (r: RuleResult): React.JSX.Element => {
     const unknown = !r.submitted_at;
@@ -45,11 +50,6 @@ export function RulesTab({ workspaces, names, refreshKey }: { workspaces: Worksp
       {r.outdated && <Chip size="small" color="warning" variant="outlined" label={t['rules.outdated']} />}
     </Stack>;
   };
-  const counts = useMemo(() => approved.map((rule) => {
-    const mine = results.filter((r) => r.rule_id === rule.id);
-    const settled = mine.filter((r) => r.submitted_at && !r.stale && !r.outdated);
-    return { rule, pass: settled.filter((r) => r.verdict === 'pass').length, fail: settled.filter((r) => r.verdict === 'fail').length, other: mine.length - settled.filter((r) => r.verdict !== 'unknown').length };
-  }), [approved.length, results]);
 
   return <Stack spacing={2}>
     <TextField select size="small" label={t['workspace.select']} value={root} onChange={(e) => setRoot(e.target.value)} sx={{ maxWidth: 420 }}>
@@ -58,13 +58,40 @@ export function RulesTab({ workspaces, names, refreshKey }: { workspaces: Worksp
     <Typography variant="body2" color="text.secondary">{t['rules.tabHint']}</Typography>
     {loading && <CircularProgress size={22} aria-label={t['common.loading']} />}
     {error && <Alert severity="error">{error}</Alert>}
-    {!loading && !error && !approved.length && <Typography color="text.secondary">{t['rules.tabNone']}</Typography>}
-    {counts.length > 0 && <Paper variant="outlined" sx={{ overflowX: 'auto' }}>
-      <Table size="small" aria-label={t['rules.title']}>
-        <TableHead><TableRow><TableCell>{t['dash.rule']}</TableCell><TableCell align="right">{t['dash.pass']}</TableCell><TableCell align="right">{t['dash.fail']}</TableCell><TableCell align="right">{t['rules.unsettled']}</TableCell></TableRow></TableHead>
-        <TableBody>{counts.map((c) => <TableRow key={c.rule.id}><TableCell>{c.rule.title}</TableCell><TableCell align="right">{c.pass}</TableCell><TableCell align="right">{c.fail}</TableCell><TableCell align="right">{c.other}</TableCell></TableRow>)}</TableBody>
-      </Table>
-    </Paper>}
+
+    <Paper variant="outlined" sx={{ p: 2 }}>
+      <Typography variant="subtitle1" fontWeight={600} gutterBottom>{t['brief.title']}</Typography>
+      {!workspace?.focus && !workspace?.look_for && !(workspace?.agents?.length) && <Typography color="text.secondary">{t['rules.briefEmpty']}</Typography>}
+      {workspace?.focus && <Box sx={{ mb: 1 }}><Typography variant="caption" color="text.secondary">{t['brief.focus']}</Typography><Typography sx={{ whiteSpace: 'pre-wrap' }}>{workspace.focus}</Typography></Box>}
+      {workspace?.look_for && <Box sx={{ mb: 1 }}><Typography variant="caption" color="text.secondary">{t['brief.lookFor']}</Typography><Typography sx={{ whiteSpace: 'pre-wrap' }}>{workspace.look_for}</Typography></Box>}
+      {(workspace?.agents?.length ?? 0) > 0 && <Stack direction="row" spacing={0.5} alignItems="center" flexWrap="wrap" useFlexGap><Typography variant="caption" color="text.secondary" sx={{ mr: 1 }}>{t['brief.agents']}</Typography>{workspace!.agents!.map((a) => <Chip key={a} size="small" label={a} />)}</Stack>}
+    </Paper>
+
+    {!loading && !error && !shown.length && <Typography color="text.secondary">{t['rules.tabNone']}</Typography>}
+    {shown.map((rule) => {
+      const c = coverage(rule.id, results);
+      const isApproved = rule.status === 'approved';
+      return <Paper key={rule.id} variant="outlined" sx={{ p: 2 }}>
+        <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+          <Typography variant="subtitle1" fontWeight={600} sx={{ flex: 1, minWidth: 0 }}>{rule.title}</Typography>
+          <Chip size="small" variant="outlined" label={t['dash.sev.' + rule.severity]} />
+          <Chip size="small" color={isApproved ? 'success' : 'warning'} label={t['rules.status.' + rule.status]} />
+          <Button size="small" onClick={() => setOpenFlow(openFlow === rule.id ? '' : rule.id)}>{openFlow === rule.id ? t['rules.hideWorkflow'] : t['rules.showWorkflow']}</Button>
+        </Stack>
+        {rule.filter && <Typography variant="body2" color="text.secondary">{t['rules.fieldFilter']}: {rule.filter}</Typography>}
+        {isApproved ? <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mt: 1 }} aria-label={`${rule.title}: ${t['rules.coverage']}`}>
+          <Chip size="small" color={c.applied === null ? 'default' : c.applied === 100 ? 'success' : 'warning'} label={c.applied === null ? t['rules.notVerified'] : t['rules.applied'].replace('{n}', String(c.applied))} />
+          <Chip size="small" variant="outlined" label={`${t['rules.judged']}: ${c.judged}/${c.repositories}`} />
+          <Chip size="small" variant="outlined" label={`${t['dash.pass']}: ${c.pass}`} />
+          <Chip size="small" variant="outlined" label={`${t['dash.fail']}: ${c.fail}`} />
+          {c.stale > 0 && <Chip size="small" color="warning" variant="outlined" label={`${t['rules.stale']}: ${c.stale}`} />}
+          {c.outdated > 0 && <Chip size="small" color="warning" variant="outlined" label={`${t['rules.outdated']}: ${c.outdated}`} />}
+          {c.notRun > 0 && <Chip size="small" variant="outlined" label={`${t['rules.notRun']}: ${c.notRun}`} />}
+        </Stack> : <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{t['rules.draftNotRun']}</Typography>}
+        <Collapse in={openFlow === rule.id} unmountOnExit><Box sx={{ mt: 2, maxWidth: 560 }}><WorkflowView steps={rule.steps} title={`${t['rules.workflow']}: ${rule.title}`} /></Box></Collapse>
+      </Paper>;
+    })}
+
     {approved.length > 0 && <Paper variant="outlined" sx={{ overflowX: 'auto' }}>
       <Table size="small" aria-label={t['rules.results']}>
         <TableHead><TableRow><TableCell>{t['rules.repository']}</TableCell><TableCell>{t['dash.rule']}</TableCell><TableCell>{t['rules.verdict']}</TableCell><TableCell>{t['rules.agent']}</TableCell></TableRow></TableHead>

@@ -356,9 +356,14 @@ export function Desktop(): React.JSX.Element {
               </Stack>; })()}
               {capabilities.workspace_settings && <ActivityWindow root={workspace} days={workspaces.find((w) => w.root === workspace)?.activity_days ?? 14} onSaved={() => { loadStatus(); setAnalysisRefresh((n) => n + 1); }} />}
             </Paper>
-            {capabilities.workspace_profile && (() => { const w = workspaces.find((x) => x.root === workspace); return <WorkspaceBrief root={workspace} name={w ? folderLabel(w) : workspace} rulesEnabled={Boolean(capabilities.workspace_rules)}
-              profile={{ focus: w?.focus ?? '', look_for: w?.look_for ?? '', agents: w?.agents ?? [] }} onSaved={loadStatus} />; })()}
-            {capabilities.workspace_rules && <RulesPanel root={workspace} preferred={workspaces.find((x) => x.root === workspace)?.agents} queue={{ startQueue: ruleQueue.startQueue, watchAuthor: ruleQueue.watchAuthor, busy: ruleQueue.state !== null }} onChanged={() => setAnalysisRefresh((n) => n + 1)} />}
+            {(capabilities.workspace_profile || capabilities.workspace_rules) && <Paper variant="outlined" sx={{ p: 2 }}>
+              <Typography variant="h6">{t['ws.section']}</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{t['ws.sectionHint']}</Typography>
+              {capabilities.workspace_profile && (() => { const w = workspaces.find((x) => x.root === workspace); return <WorkspaceBrief embedded root={workspace} name={w ? folderLabel(w) : workspace} rulesEnabled={Boolean(capabilities.workspace_rules)}
+                profile={{ focus: w?.focus ?? '', look_for: w?.look_for ?? '', agents: w?.agents ?? [] }} onSaved={loadStatus} />; })()}
+              {capabilities.workspace_profile && capabilities.workspace_rules && <Divider sx={{ my: 3 }} />}
+              {capabilities.workspace_rules && <RulesPanel embedded root={workspace} preferred={workspaces.find((x) => x.root === workspace)?.agents} queue={{ startQueue: ruleQueue.startQueue, watchAuthor: ruleQueue.watchAuthor, busy: ruleQueue.state !== null }} onChanged={() => setAnalysisRefresh((n) => n + 1)} />}
+            </Paper>}
             <Paper variant="outlined" sx={{ p: 2 }}>
               <Typography variant="h6">{t['workspace.projects']}</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{t['workspace.projectsHint']}</Typography>

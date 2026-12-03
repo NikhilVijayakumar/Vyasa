@@ -124,3 +124,37 @@ The app SHALL open an installed coding agent in the workspace folder, in the Wor
 
 - **GIVEN** the briefing option is on
 - **THEN** one line is typed to the agent with the workspace context and the command to save a draft, and it says never to approve
+
+### Requirement: One section for the brief and the rules
+
+The app SHALL show a workspace's brief and its rules with their workflows together in one section of the workspace page, and SHALL offer on each approved rule, and for all of them, an action that has an agent scan the repositories and verify whether the rule is applied.
+
+#### Scenario: One section
+
+- **GIVEN** a backend that reports workspace profiles and workspace rules
+- **THEN** the workspace page shows the brief and the rules inside one section
+
+#### Scenario: Verify one rule
+
+- **GIVEN** an approved rule
+- **WHEN** the owner chooses Scan and verify on that rule
+- **THEN** the run dialog opens with only that rule selected, and nothing starts before confirmation
+
+### Requirement: Detail analysis of workspace rules
+
+The Analysis area SHALL have a detail view per workspace showing its brief, each rule with its status and workflow, how far each approved rule has been verified (repositories judged, passing, failing, stale, outdated, not run, and the share of judged repositories that apply it), the findings per repository, and recent runs.
+
+#### Scenario: Coverage
+
+- **GIVEN** an approved rule judged in 4 of 7 repositories, 2 passing and 1 failing, 1 unknown
+- **THEN** the view shows judged 4 of 7 and applied in 67% of judged repositories
+
+#### Scenario: Not verified
+
+- **GIVEN** an approved rule no agent has judged
+- **THEN** the view says it is not verified and shows no percentage
+
+#### Scenario: Draft rule
+
+- **GIVEN** a draft rule
+- **THEN** the view shows it with its workflow and says approval is needed before an agent scans it

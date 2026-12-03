@@ -9,7 +9,7 @@ type Agent = { id: string; label: string; installed: boolean };
 export interface Profile { focus: string; look_for: string; agents: string[] }
 
 /** What the workspace is for, what to look at and why, and which agents it needs; plus an agent terminal opened at the workspace folder. */
-export function WorkspaceBrief({ root, name, profile, rulesEnabled, onSaved }: { root: string; name: string; profile: Profile; rulesEnabled: boolean; onSaved: () => void }): React.JSX.Element {
+export function WorkspaceBrief({ root, name, profile, rulesEnabled, onSaved, embedded }: { root: string; name: string; profile: Profile; rulesEnabled: boolean; onSaved: () => void; embedded?: boolean }): React.JSX.Element {
   const { literal: t } = useLanguage();
   const [agents, setAgents] = useState<Agent[]>([]);
   const [focus, setFocus] = useState(profile.focus);
@@ -40,8 +40,8 @@ export function WorkspaceBrief({ root, name, profile, rulesEnabled, onSaved }: {
   };
   const toggle = (id: string, on: boolean): void => setChosen((c) => (on ? [...c, id] : c.filter((x) => x !== id)));
 
-  return <Paper variant="outlined" sx={{ p: 2 }}>
-    <Typography variant="h6">{t['brief.title']}</Typography>
+  const body = <>
+    <Typography variant={embedded ? 'subtitle1' : 'h6'} fontWeight={600}>{t['brief.title']}</Typography>
     <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{t['brief.hint']}</Typography>
     <Stack spacing={2}>
       <TextField multiline minRows={2} label={t['brief.focus']} value={focus} inputProps={{ maxLength: 1000 }} onChange={(e) => { setFocus(e.target.value); setSaved(false); }} helperText={t['brief.focusHint']} />
@@ -69,5 +69,6 @@ export function WorkspaceBrief({ root, name, profile, rulesEnabled, onSaved }: {
       </Box>
       {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}
     </Stack>
-  </Paper>;
+  </>;
+  return embedded ? <Box>{body}</Box> : <Paper variant="outlined" sx={{ p: 2 }}>{body}</Paper>;
 }

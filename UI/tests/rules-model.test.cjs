@@ -31,6 +31,12 @@ for (const over of [{ stale: true }, { outdated: true }]) {
 }
 const [never] = m.toHealthRules('C:/ws', [rule], [res({ verdict: 'unknown', submitted_at: null })]);
 assert.match(never.why(row(), {}, 'unknown'), /not evaluated/);
+// how far a rule is verified: stale, outdated and never-run results are not judged
+const rr = (project, over) => ({ rule_id: 'r', project_id: project, verdict: 'pass', score: null, findings: [], source: 'agent', rule_hash: 'h', submitted_at: '2026-12-01T00:00:00Z', agent: 'claude', stale: false, outdated: false, ...over });
+const cov = m.coverage('r', [rr('a'), rr('b'), rr('c', { verdict: 'fail' }), rr('d', { stale: true }), rr('e', { outdated: true }), rr('f', { submitted_at: null, verdict: 'unknown' }), rr('g', { verdict: 'unknown' }), rr('x', { rule_id: 'other' })]);
+assert.deepEqual(cov, { repositories: 7, judged: 4, pass: 2, fail: 1, unknown: 1, stale: 1, outdated: 1, notRun: 1, applied: 67 });
+assert.equal(m.coverage('r', [rr('a', { verdict: 'unknown' })]).applied, null, 'nothing decided: no percentage');
+assert.equal(m.coverage('none', []).repositories, 0);
 // briefing an agent opened at the workspace: one line, with the context and the save command
 const line = m.briefLine('C:/Program Files/v.exe', 'C:/ws', { focus: 'Internal\ntools', look_for: 'Docs,\nbecause they ship' });
 assert.equal(line.includes('\n'), false, 'one line only: a newline would submit early');

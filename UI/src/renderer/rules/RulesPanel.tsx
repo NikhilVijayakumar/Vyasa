@@ -27,7 +27,7 @@ const AgentSelect = ({ agents, value, onChange, label }: { agents: Agent[]; valu
 const firstInstalled = (agents: Agent[]): string => pickAgent(agents);
 
 /** The rules of one workspace: list, edit with the workflow view, approve, draft with an agent, run. */
-export function RulesPanel({ root, queue, onChanged, preferred }: { root: string; queue: QueueApi; onChanged: () => void; preferred?: string[] }): React.JSX.Element {
+export function RulesPanel({ root, queue, onChanged, preferred, embedded }: { root: string; queue: QueueApi; onChanged: () => void; preferred?: string[]; embedded?: boolean }): React.JSX.Element {
   const { literal: t } = useLanguage();
   const agents = useAgents();
   const [repos, setRepos] = useState<RepoRef[]>([]);
@@ -104,10 +104,12 @@ export function RulesPanel({ root, queue, onChanged, preferred }: { root: string
     queue.startQueue(root, `${plan.rules} rule(s)`, plan.agent);
   };
 
+  const noRepos = repos.length === 0;
+  const openRun = (ids: string[]): void => { setChosen(ids); setPlan(null); setRunError(''); setRunOpen(true); };
+  const canRun = !noRepos && Boolean(firstInstalled(agents)) && !queue.busy;
   const problem = edit ? ruleProblem(edit.rule) : '';
   const status = edit?.loaded?.status;
   const canApprove = Boolean(edit && !edit.isNew && !dirty && status === 'draft' && !problem && edit.loaded?.hash);
-  const noRepos = repos.length === 0;
   const setRule = (patch: Partial<WorkspaceRule>): void => setEdit((e) => (e ? { ...e, rule: { ...e.rule, ...patch } } : e));
   const setStep = (i: number, patch: Partial<WorkspaceRule['steps'][number]>): void => setEdit((e) => (e ? { ...e, rule: { ...e.rule, steps: e.rule.steps.map((s, j) => (j === i ? { ...s, ...patch } : s)) } } : e));
   const moveStep = (i: number, by: number): void => setEdit((e) => {
@@ -118,10 +120,10 @@ export function RulesPanel({ root, queue, onChanged, preferred }: { root: string
     return { ...e, rule: { ...e.rule, steps } };
   });
 
-  return <Paper variant="outlined" sx={{ p: 2 }}>
+  const body = <>
     <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={2} flexWrap="wrap" useFlexGap>
       <Box sx={{ minWidth: 0 }}>
-        <Typography variant="h6">{t['rules.title']}</Typography>
+        <Typography variant={embedded ? 'subtitle1' : 'h6'} fontWeight={600}>{t['rules.title']}</Typography>
         <Typography variant="body2" color="text.secondary">{t['rules.hint']}</Typography>
       </Box>
       <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
@@ -129,7 +131,7 @@ export function RulesPanel({ root, queue, onChanged, preferred }: { root: string
         <Tooltip title={noRepos ? t['rules.needRepos'] : !firstInstalled(agents) ? t['rules.needAgent'] : ''}><span>
           <Button disabled={noRepos || !firstInstalled(agents) || queue.busy} onClick={() => { setError(''); setDraftOpen(true); }}>{t['rules.draft']}</Button></span></Tooltip>
         <Tooltip title={!approved.length ? t['rules.needApproved'] : ''}><span>
-          <Button variant="contained" disabled={!approved.length || noRepos || !firstInstalled(agents) || queue.busy} onClick={() => { setChosen(approved.map((r) => r.id)); setPlan(null); setRunError(''); setRunOpen(true); }}>{t['rules.run']}</Button></span></Tooltip>
+          <Button variant="contained" disabled={!approved.length || !canRun} onClick={() => openRun(approved.map((r) => r.id))}>{t['rules.run']}</Button></span></Tooltip>
       </Stack>
     </Stack>
     {error && <Alert severity="error" sx={{ mt: 2 }} onClose={() => setError('')}>{error}</Alert>}
@@ -143,6 +145,7 @@ export function RulesPanel({ root, queue, onChanged, preferred }: { root: string
           </Box>
           {r.severity && <Chip size="small" variant="outlined" label={t['dash.sev.' + r.severity]} />}
           <Chip size="small" color={r.status === 'approved' ? 'success' : r.status === 'invalid' ? 'error' : 'warning'} label={t['rules.status.' + r.status]} />
+          {r.status === 'approved' && <Tooltip title={t['rules.verifyHint']}><span><Button size="small" disabled={!canRun} onClick={() => openRun([r.id])}>{t['rules.verify']}</Button></span></Tooltip>}
           {r.status !== 'invalid' && <Button size="small" onClick={() => { void open(r.id); }}>{t['rules.open']}</Button>}
           <Tooltip title={t['rules.delete']}><IconButton size="small" color="error" aria-label={`${t['rules.delete']}: ${r.title || r.id}`} onClick={() => setRemoveId(r.id)}><DeleteOutlineIcon fontSize="small" /></IconButton></Tooltip>
         </Stack>
@@ -230,5 +233,6 @@ export function RulesPanel({ root, queue, onChanged, preferred }: { root: string
         {plan && <Button variant="contained" disabled={busy || plan.runs === 0} onClick={() => { void confirmRun(); }}>{t['rules.confirm']}</Button>}
       </DialogActions>
     </Dialog>
-  </Paper>;
+  </>;
+  return embedded ? <Box>{body}</Box> : <Paper variant="outlined" sx={{ p: 2 }}>{body}</Paper>;
 }

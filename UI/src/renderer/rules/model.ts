@@ -47,6 +47,18 @@ export function agentLine(launcher: string, runId: string, kind: 'evaluate' | 'a
   return `Run ${exe} rule task ${runId} to read your task, ${what} as it says, then hand your answer back with ${exe} rule submit ${runId} (JSON on standard input). Write no files in this folder.`;
 }
 
+export interface Coverage { repositories: number; judged: number; pass: number; fail: number; unknown: number; stale: number; outdated: number; notRun: number; applied: number | null }
+/** How far a rule has been verified: judged = submitted, not stale and not outdated; `applied` is the share of judged repositories that pass, or null when none is judged. */
+export function coverage(ruleId: string, results: RuleResult[]): Coverage {
+  const mine = results.filter((r) => r.rule_id === ruleId);
+  const judged = mine.filter((r) => r.submitted_at && !r.stale && !r.outdated);
+  const count = (v: RuleResult['verdict']): number => judged.filter((r) => r.verdict === v).length;
+  const decided = count('pass') + count('fail');
+  return { repositories: mine.length, judged: judged.length, pass: count('pass'), fail: count('fail'), unknown: count('unknown'),
+    stale: mine.filter((r) => r.submitted_at && r.stale).length, outdated: mine.filter((r) => r.submitted_at && r.outdated).length,
+    notRun: mine.filter((r) => !r.submitted_at).length, applied: decided ? Math.round((count('pass') / decided) * 100) : null };
+}
+
 /** One line (a pasted newline would submit early) that briefs an agent opened at the workspace folder to help define rules. */
 export function briefLine(launcher: string, root: string, profile: { focus: string; look_for: string }): string {
   const exe = launcher.includes(' ') || /[()&]/.test(launcher) ? `"${launcher}"` : launcher;
