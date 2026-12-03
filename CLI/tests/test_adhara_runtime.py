@@ -362,3 +362,11 @@ def test_project_checkouts_leaves_the_index_unchanged(indexed):
     before = (home / "index.sqlite3").read_bytes()
     call("project.checkouts", home, {"project_id": project_id})
     assert (home / "index.sqlite3").read_bytes() == before
+
+
+def test_search_accepts_the_code_and_documentation_filters(indexed):
+    home, _ = indexed
+    for field in ("has_code", "has_documentation"):
+        assert call("project.search", home, {field: True})["success"]
+        assert call("project.search", home, {field: False})["success"]
+        assert call("project.search", home, {field: "yes"})["error"]["code"] == "INVALID_INPUT"

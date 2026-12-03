@@ -32,11 +32,12 @@ const workspaceName = (input: unknown): Payload => {
 const ORIGINS = ['github', 'gitlab', 'bitbucket', 'other', 'local'];
 
 const search = (input: unknown): Payload => {
-  const { query, technology, cursor, workspace, activity: state, sort, marker, provider } = object(input, 'Invalid search request.');
+  const { query, technology, cursor, workspace, activity: state, sort, marker, provider, has_code: hasCode, has_documentation: hasDocs } = object(input, 'Invalid search request.');
   const invalid = [query, technology, workspace].some((v) => v !== undefined && !text(v, 500))
     || (cursor !== undefined && !text(cursor, 4000))
     || (marker !== undefined && marker !== 'openspec_directory')
     || (provider !== undefined && !ORIGINS.includes(provider as string))
+    || [hasCode, hasDocs].some((v) => v !== undefined && typeof v !== 'boolean')
     || (state !== undefined && !['active', 'inactive', 'unknown'].includes(state as string))
     || (sort !== undefined && !['workspace', 'technology', 'workspace-technology'].includes(sort as string));
   if (invalid) return bad('Invalid search request.');
@@ -47,6 +48,8 @@ const search = (input: unknown): Payload => {
   if (typeof state === 'string') payload.activity = state;
   if (typeof sort === 'string') payload.sort = sort;
   if (marker === 'openspec_directory') payload.marker = marker;
+  if (typeof hasCode === 'boolean') payload.has_code = hasCode;
+  if (typeof hasDocs === 'boolean') payload.has_documentation = hasDocs;
   if (typeof provider === 'string') payload.provider = provider === 'local' ? ['local', 'none'] : provider; // local: a local remote or none at all
   if (typeof cursor === 'string' && cursor) payload.cursor = cursor;
   return payload;

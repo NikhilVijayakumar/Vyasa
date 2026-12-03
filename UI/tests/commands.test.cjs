@@ -33,6 +33,8 @@ refused(() => COMMANDS['vyasa:search'].payload({ marker: 'readme' }));
 assert.deepEqual(COMMANDS['vyasa:search'].payload({ provider: 'github' }), { limit: 50, provider: 'github' });
 assert.deepEqual(COMMANDS['vyasa:search'].payload({ provider: 'local' }), { limit: 50, provider: ['local', 'none'] });
 refused(() => COMMANDS['vyasa:search'].payload({ provider: 'svn' }));
+assert.deepEqual(COMMANDS['vyasa:search'].payload({ has_code: false, has_documentation: true }), { limit: 50, has_code: false, has_documentation: true });
+for (const bad of ['yes', 1, null]) { refused(() => COMMANDS['vyasa:search'].payload({ has_code: bad })); refused(() => COMMANDS['vyasa:search'].payload({ has_documentation: bad })); }
 
 // activity and workspace name
 assert.deepEqual(COMMANDS['vyasa:activity'].payload({ id: 'p', activity: 'inactive' }), { project_id: 'p', activity: 'inactive' });
