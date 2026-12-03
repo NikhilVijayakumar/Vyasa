@@ -68,6 +68,17 @@ Owner's decisions (2026-12-03): analysis is driven by **rules chosen per workspa
 - **Results contract** (submitted by the agent, stored by Vyasa): verdict (`pass`, `fail`, `unknown`), score, and findings `{id, severity, title, location, evidence, recommendation}`. Submissions are untrusted data: bounded, validated, tied to one run id.
 - A result is **stale** when the repository saw Git activity after the run.
 
+## 3a. Refinements after first use (2026-12-03)
+
+Owner feedback on the first dashboard, against the real index (64 repositories, none marked active or inactive, 36 with a detected technology, 58 with a language):
+
+1. **"Activity not marked" is noise and unexplained.** It fails for every repository because the owner has never set the Active / Inactive mark and Vyasa does not guess. It is a decision to make, not a health problem: it leaves the health score, says what it is, and offers a suggestion from git activity (active when committed in the last 30 days, inactive after 180) with one-click marking.
+2. **Health is hard to follow and track.** The whole row must open the repositories (not only the number), and each repository in the list must say *why* it is listed ("no commit for 214 days", "no tests folder or test files found").
+3. **Technology should be the stack.** Show the framework or engine (Electron, FastAPI, React, Godot, Unreal) and fall back to the main language (Python, TypeScript, Rust); libraries and tools (pydantic, pytest, vite) are a separate view. Detection today reads only the dependencies of manifests (`pyproject.toml`, `package.json`, `Cargo.toml`, `go.mod`) against a catalogue of 44 technologies in four ecosystems; languages come from file extensions. There is no Electron, desktop, mobile or game engine entry. Engines are recognised by their project files (`project.godot`, `*.uproject`, Unity `ProjectSettings/ProjectVersion.txt`) from file names only, plus dependencies where they exist (`bevy`, `pygame`).
+4. **More practices:** end-to-end tests (as well as unit tests), and for repositories with a UI, whether UI mockups exist.
+
+Delivery: `be-stack-and-practice-detection` (catalogue, project files, GDScript, `e2e_tests` and `ui_mockups` markers, primary language in the facts) then `ui-dashboard-refinements`. They come before workspace rules, whose rules would otherwise judge on thin facts.
+
 ## 4. Delivery (OpenSpec changes, in order)
 
 0. Done: removed the duplicate "Token usage" nav item (`e4f341c`).
