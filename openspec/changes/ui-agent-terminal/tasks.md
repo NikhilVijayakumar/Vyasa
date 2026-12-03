@@ -1,11 +1,11 @@
 ## 1. Prerequisites
 
-- [ ] 1.1 Implement `be-project-checkouts-action` (the folder of a project's checkouts) and confirm the open questions in the proposal with the owner (resume flags, quit behavior, settings location).
+- [ ] 1.1 Implement `be-project-checkouts-action` (the folder of a project's checkouts) and confirm the open questions in the proposal with the owner (agent program names, quit behavior, settings location, plain shell tab).
 - [ ] 1.2 Add `node-pty` and the xterm packages; rebuild `node-pty` for the pinned Electron; confirm it loads in the built app and in `npm run pack`.
 
 ## 2. Terminal service
 
-- [ ] 2.1 `terminal/pty.ts` and `terminal/agents.ts`: the fixed agent table with mode arguments, `findProgram`, `cleanEnv`, bounded input and size, tabs, tree kill; unit tests with an injected spawn function (unknown agent or mode, not installed, `.cmd` through ComSpec, bounded input, exit reporting, same request shows the same tab).
+- [ ] 2.1 `terminal/pty.ts` and `terminal/agents.ts`: the fixed agent table (no arguments), `findProgram`, `cleanEnv`, bounded input and size, tabs, tree kill; unit tests with an injected spawn function (unknown agent, not installed, no arguments passed, `.cmd` through ComSpec, bounded input, exit reporting, a second start opens a second tab).
 - [ ] 2.2 `terminal/folder.ts`: resolve a checkout folder through the backend and refuse a missing folder; tests with a stub backend.
 - [ ] 2.3 IPC channels and preload allowlist for the terminal; the renderer cannot send a program, argument or folder.
 
@@ -16,7 +16,7 @@
 
 ## 4. Interface
 
-- [ ] 4.1 `TerminalDock` and `TermView`: tabs, start bar for the selected project (agent, mode, checkout when several), exit code, close, remembered height.
+- [ ] 4.1 `TerminalDock` and `TermView`: tabs, start bar for the selected project (agent, and checkout when several), exit code, close, remembered height.
 - [ ] 4.2 `Processes` screen and the Settings entries to add, edit and remove programs; status chips; Start, Stop, Restart.
 - [ ] 4.3 Register the owner's four programs by hand through the screen and start each once (ComfyUI launcher, audio.cpp server, the two run-ui.cmd launchers); record what happened.
 
