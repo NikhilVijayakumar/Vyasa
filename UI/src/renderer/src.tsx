@@ -6,7 +6,17 @@ import { Desktop } from './desktop';
 
 const translations = { en: {
   'app.title': 'Vyasa', 'app.tagline': 'Workspace intelligence',
-  'nav.workspaces': 'Workspaces', 'nav.work': 'Work', 'nav.apps': 'Apps', 'nav.analysis': 'Analysis', 'nav.technologies': 'Technologies', 'nav.spec': 'Spec-driven', 'nav.tokens': 'Token usage', 'nav.settings': 'Settings',
+  'nav.workspaces': 'Workspaces', 'nav.work': 'Work', 'nav.apps': 'Apps', 'nav.analysis': 'Analysis', 'nav.usage': 'Usage analysis', 'nav.technologies': 'Technologies', 'nav.spec': 'Spec-driven', 'nav.tokens': 'Token usage', 'nav.settings': 'Settings',
+  'analysis.usageTitle': 'Usage analysis', 'analysis.refresh': 'Refresh usage', 'analysis.refreshing': 'Reading agent logs…', 'analysis.refreshed': 'Last refreshed', 'analysis.neverRefreshed': 'Usage has not been read yet.',
+  'analysis.neverRefreshedHelp': 'Usage has not been read yet. Refresh reads the local logs of Claude Code, Codex and OpenCode.', 'analysis.costNote': 'Cost is an estimate, not billing.',
+  'analysis.unsupported': 'This backend does not provide usage analysis. Update the Vyasa backend.', 'analysis.noMatch': 'No usage matches these filters.', 'analysis.first200': 'Showing the first 200 rows.',
+  'analysis.filters': 'Filters', 'analysis.apply': 'Apply', 'analysis.save': 'Save', 'analysis.clear': 'Clear', 'analysis.saved': 'Saved on this machine', 'analysis.saveFailed': 'Could not save the filters on this machine.', 'analysis.back': 'Back',
+  'analysis.range': 'Date range', 'analysis.range.7': '7 days', 'analysis.range.30': '30 days', 'analysis.range.90': '90 days', 'analysis.range.all': 'All time', 'analysis.from': 'From', 'analysis.to': 'To',
+  'analysis.tab.overview': 'Overview', 'analysis.tab.repo': 'By repo', 'analysis.tab.agent': 'By agent', 'analysis.tab.model': 'By model', 'analysis.tab.time': 'By time', 'analysis.tab.workspace': 'By workspace',
+  'analysis.status.no_data': 'no data', 'analysis.status.unavailable': 'not available', 'analysis.repos': 'Repositories', 'analysis.dailyTokens': 'Tokens per day', 'analysis.topRepos': 'Tokens by repository',
+  'analysis.agentShare': 'Tokens by agent', 'analysis.byModel': 'Tokens by model', 'analysis.byWorkspace': 'Tokens by workspace',
+  'usage.total': 'Total tokens', 'usage.input': 'Input', 'usage.output': 'Output', 'usage.cacheRead': 'Cache read', 'usage.cacheWrite': 'Cache write', 'usage.sessions': 'Sessions', 'usage.cost': 'Est. cost', 'usage.lastUsed': 'Last used',
+  'usage.unpriced': 'unpriced', 'usage.agent': 'Agent', 'usage.model': 'Model', 'usage.repo': 'Repository', 'usage.day': 'Day', 'usage.workspace': 'Workspace',
   'analysis.title': 'Repository analysis', 'analysis.caption': 'Explore repository activity across workspaces and technologies.',
   'analysis.sort': 'Sort by', 'analysis.sortName': 'Project name', 'analysis.sortWorkspace': 'Workspace', 'analysis.sortTechnology': 'Technology', 'analysis.sortBoth': 'Workspace, then technology',
   'projects.title': 'Explore projects', 'projects.caption': 'Find projects and understand the evidence behind them.',

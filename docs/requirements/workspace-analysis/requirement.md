@@ -1,7 +1,7 @@
 # Requirement: Workspace Analysis and Token Usage
 
 - **Package:** `docs/requirements/workspace-analysis/`
-- **Status:** Draft — owner answered the four planning questions on 2026-12-03; FR ids not yet assigned
+- **Status:** Draft — owner answered the four planning questions on 2026-12-03; implemented by `be-agent-usage-index` and `ui-workspace-analysis`; FR ids not yet assigned (grill pending). Technology perspective deferred (backend cannot group usage by technology).
 - **Roadmap phase:** P1
 - **Owns:** (to assign in the grill: usage index, usage queries, analysis views)
 

@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { IpcService, useDataState, StateType } from '@nikhilvijayakumar/astra';
 import { Apps } from './apps';
 import { AgentBar, TerminalPanel, on, type Checkout } from './terminal';
+import { AnalysisPage } from './analysis/AnalysisPage';
+import { ProjectFilterFields } from './analysis/filter-fields';
 import { DataTable, ThemeToggle, useLanguage, useTheme } from '@nikhilvijayakumar/prati';
 import {
   Alert, AppBar, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent,
@@ -19,8 +21,6 @@ interface ProjectScanResult { project_id: string; run_id: string; status: 'compl
 interface Workspace { root: string; status: string; name?: string | null }
 interface Technology { key: string; name: string; category: string; ecosystem: string }
 const ipc = new IpcService();
-/** Where a project came from. The backend cannot tell GitHub Enterprise from another self-hosted server: both are 'other'. */
-const ORIGINS: [string, string][] = [['github', 'GitHub'], ['gitlab', 'GitLab'], ['bitbucket', 'Bitbucket'], ['other', 'Other (GitHub Enterprise, self-hosted)'], ['local', 'Local (no hosted remote)']];
 interface ElectronBridge { electronAPI: { on: (event: string, listener: (data: unknown) => void) => () => void } }
 
 // A response for a previous selection must never overwrite the current project's state.
@@ -63,7 +63,7 @@ function DataBlock({ title, data }: { title: string; data: unknown }): React.JSX
 export function Desktop(): React.JSX.Element {
   const { literal: t } = useLanguage();
   const themeContext = useTheme();
-  const [page, setPage] = useState<'workspaces' | 'work' | 'apps' | 'technologies' | 'spec' | 'tokens' | 'settings'>('workspaces');
+  const [page, setPage] = useState<'workspaces' | 'work' | 'apps' | 'usage' | 'technologies' | 'spec' | 'tokens' | 'settings'>('workspaces');
   const [query, setQuery] = useState('');
   const [technology, setTechnology] = useState('');
   const [workspace, setWorkspace] = useState('');
@@ -198,17 +198,13 @@ export function Desktop(): React.JSX.Element {
 
   const noIndex = (message?: string): boolean => /not available|run a scan|no configuration file/i.test(message || '');
   const workspaces = workspaceState.data?.data?.workspaces || [];
-  const pageTitle: Record<string, string> = { workspaces: 'nav.workspaces', work: 'nav.work', apps: 'nav.apps', technologies: 'nav.technologies', spec: 'nav.spec', tokens: 'nav.tokens', settings: 'nav.settings' };
+  const pageTitle: Record<string, string> = { workspaces: 'nav.workspaces', work: 'nav.work', apps: 'nav.apps', usage: 'nav.usage', technologies: 'nav.technologies', spec: 'nav.spec', tokens: 'nav.tokens', settings: 'nav.settings' };
   // Any new terminal session (an agent from a project, or an app from Apps) moves the window to Work, where it runs.
   useEffect(() => on('terminal:opened', () => setPage('work')), []);
   const agentScope = selected && detail ? { projectId: selected, label: detail.display_name, checkouts: checkoutsState.data?.data?.checkouts || [] } : null;
   const NavItem = ({ id, indent }: { id: typeof page; indent?: boolean }): React.JSX.Element =>
     <ListItemButton selected={page === id} onClick={() => setPage(id)} sx={{ borderRadius: 1, pl: indent ? 4 : 2 }}><ListItemText primary={t['nav.' + id]} /></ListItemButton>;
 
-  const workspaceSelect = <TextField select size="small" label={t['workspace.select']} value={workspace} onChange={(e) => setWorkspace(e.target.value)} fullWidth>
-    <MenuItem value="">{t['workspace.all']}</MenuItem>
-    {workspaces.map((item) => <MenuItem key={item.root} value={item.root}>{workspaceLabel(item)}</MenuItem>)}
-  </TextField>;
   const projectItems = <>
     {searchState.state === StateType.LOADING && <CircularProgress size={22} sx={{ mt: 2 }} aria-label={t['common.loading']} />}
     {searchState.isError && !noIndex(searchState.statusMessage) && <Alert severity="error" sx={{ mt: 2 }}>{searchState.statusMessage}</Alert>}
@@ -220,30 +216,9 @@ export function Desktop(): React.JSX.Element {
     {nextCursor && <Button onClick={() => search(nextCursor)}>{t['projects.more']}</Button>}
   </>;
   const filtersFor = (withWorkspace: boolean): React.JSX.Element => <Stack component="form" spacing={1.5} onSubmit={(e: React.FormEvent) => { e.preventDefault(); submitSearch(); }}>
-    {withWorkspace && workspaceSelect}
-    <TextField size="small" label={t['projects.search']} value={query} onChange={(e) => setQuery(e.target.value)} fullWidth />
-    <TextField select size="small" label={t['projects.technology']} value={technology} onChange={(e) => setTechnology(e.target.value)} fullWidth disabled={technologyState.isError || technologyState.state === StateType.LOADING}>
-      <MenuItem value="">{t['projects.allTechnologies']}</MenuItem>
-      {(technologyState.data?.data.technologies || []).map((item) => <MenuItem key={item.key} value={item.key}>{item.name} ({item.ecosystem})</MenuItem>)}
-    </TextField>
-    <TextField select size="small" label={t['activity.label']} value={activity} onChange={(e) => setActivity(e.target.value)} fullWidth disabled={!capabilities.project_activity}>
-      <MenuItem value="">{t['activity.all']}</MenuItem>
-      {['active', 'inactive', 'unknown'].map((value) => <MenuItem key={value} value={value}>{t['activity.' + value]}</MenuItem>)}
-    </TextField>
-    <TextField select size="small" label={t['origin.label']} value={origin} onChange={(e) => setOrigin(e.target.value)} fullWidth>
-      <MenuItem value="">{t['origin.all']}</MenuItem>
-      {ORIGINS.map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
-    </TextField>
-    <TextField select size="small" label={t['code.label']} value={code} onChange={(e) => setCode(e.target.value)} fullWidth>
-      <MenuItem value="">{t['code.all']}</MenuItem>
-      <MenuItem value="yes">{t['code.yes']}</MenuItem>
-      <MenuItem value="no">{t['code.no']}</MenuItem>
-    </TextField>
-    <TextField select size="small" label={t['docs.label']} value={docs} onChange={(e) => setDocs(e.target.value)} fullWidth>
-      <MenuItem value="">{t['docs.all']}</MenuItem>
-      <MenuItem value="yes">{t['docs.yes']}</MenuItem>
-      <MenuItem value="no">{t['docs.no']}</MenuItem>
-    </TextField>
+    <ProjectFilterFields withWorkspace={withWorkspace} values={{ workspace, query, technology, activity, origin, code, docs }} workspaces={workspaces} technologies={technologyState.data?.data.technologies || []}
+      technologiesDisabled={technologyState.isError || technologyState.state === StateType.LOADING} activityEnabled={Boolean(capabilities.project_activity)}
+      onChange={(p) => { if (p.workspace !== undefined) setWorkspace(p.workspace); if (p.query !== undefined) setQuery(p.query); if (p.technology !== undefined) setTechnology(p.technology); if (p.activity !== undefined) setActivity(p.activity); if (p.origin !== undefined) setOrigin(p.origin); if (p.code !== undefined) setCode(p.code); if (p.docs !== undefined) setDocs(p.docs); }} />
     <Button type="submit" variant="outlined">{t['projects.apply']}</Button>
   </Stack>;
   const filters = filtersFor(true);
@@ -301,6 +276,7 @@ export function Desktop(): React.JSX.Element {
         <NavItem id="workspaces" />
         <NavItem id="work" />
         <ListSubheader disableSticky sx={{ bgcolor: 'transparent', lineHeight: 2.2, mt: 1 }}>{t['nav.analysis']}</ListSubheader>
+        <NavItem id="usage" indent />
         <NavItem id="technologies" indent />
         <NavItem id="spec" indent />
         <NavItem id="tokens" indent />
@@ -374,7 +350,7 @@ export function Desktop(): React.JSX.Element {
           {page === 'apps' && <Apps />}
           {page === 'technologies' && browser}
           {page === 'spec' && browser}
-          {page === 'tokens' && <Alert severity="info">{t['tokens.none']}</Alert>}
+          {(page === 'usage' || page === 'tokens') && <AnalysisPage capabilities={capabilities} workspaces={workspaces} technologies={technologyState.data?.data.technologies || []} technologiesDisabled={technologyState.isError || technologyState.state === StateType.LOADING} />}
           {page === 'settings' && <Paper variant="outlined" sx={{ p: 3 }}>
             <Typography variant="h5" gutterBottom>{t['settings.title']}</Typography>
             <Typography color="text.secondary">{t['settings.description']}</Typography>

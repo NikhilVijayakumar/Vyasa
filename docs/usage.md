@@ -121,6 +121,10 @@ Safety rules the scan applies to both files: text only, size-capped, never read 
 
 To refresh after the repository changes, have the agent update the files, commit, and run `vyasa scan` again.
 
+## 6a. Token usage of your coding agents
+
+In the desktop application, **Analysis → Usage analysis** (also **Token usage**) shows how many tokens Claude Code, Codex and OpenCode used, per repository, agent, model, day and workspace, with an estimated cost. Choose **Refresh usage** to read the agents' local logs (only files that changed are re-read). Use the **Filters** button to narrow to the repositories you care about (the same filters as the Workspaces page); **Save** keeps them on this machine, **Clear** removes them. Usage in a folder that is not an indexed repository is listed as *unmapped*. Antigravity is not read yet. Cost is an estimate from approximate prices; nothing leaves your machine. The backend side is in `docs/cli-queries.md` (Agent token usage).
+
 ## 7. What is not provided yet
 
 - Google Sheets synchronization and GitHub or Bitbucket discovery (later phases).

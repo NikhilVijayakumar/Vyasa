@@ -7,7 +7,8 @@ assert.deepEqual(Object.fromEntries(Object.entries(COMMANDS).map(([c, v]) => [c,
   'vyasa:version': 'backend.version', 'vyasa:capabilities': 'backend.capabilities', 'vyasa:status': 'index.status',
   'vyasa:workspaces': 'workspace.list', 'vyasa:technologies': 'technology.list', 'vyasa:search': 'project.search',
   'vyasa:project': 'project.get', 'vyasa:context': 'project.context', 'vyasa:report': 'project.report',
-  'vyasa:checkouts': 'project.checkouts', 'vyasa:dependencies': 'project.dependencies', 'vyasa:activity': 'project.set_activity', 'vyasa:workspace-name': 'workspace.set_name'
+  'vyasa:checkouts': 'project.checkouts', 'vyasa:dependencies': 'project.dependencies', 'vyasa:activity': 'project.set_activity', 'vyasa:workspace-name': 'workspace.set_name',
+  'usage:refresh': 'usage.refresh', 'usage:summary': 'usage.summary', 'usage:query': 'usage.query'
 });
 const refused = (fn) => assert.throws(fn, BadRequest);
 
@@ -35,6 +36,16 @@ assert.deepEqual(COMMANDS['vyasa:search'].payload({ provider: 'local' }), { limi
 refused(() => COMMANDS['vyasa:search'].payload({ provider: 'svn' }));
 assert.deepEqual(COMMANDS['vyasa:search'].payload({ has_code: false, has_documentation: true }), { limit: 50, has_code: false, has_documentation: true });
 for (const bad of ['yes', 1, null]) { refused(() => COMMANDS['vyasa:search'].payload({ has_code: bad })); refused(() => COMMANDS['vyasa:search'].payload({ has_documentation: bad })); }
+
+// usage
+for (const c of ['usage:refresh', 'usage:summary']) assert.deepEqual(COMMANDS[c].payload('ignored'), {});
+const usage = (i) => COMMANDS['usage:query'].payload(i);
+assert.deepEqual(usage({ group_by: 'day' }), { group_by: 'day', limit: 200 });
+assert.deepEqual(usage({ group_by: 'project', from: '2026-12-01', to: '2026-12-31', agent: 'claude', technology: 'react', provider: 'local', has_code: true, activity: 'active', query: ' x ', workspace: 'W' }),
+  { group_by: 'project', limit: 200, from: '2026-12-01', to: '2026-12-31', agent: 'claude', technology: 'react', provider: ['local', 'none'], has_code: true, activity: 'active', query: 'x', workspace: 'W' });
+for (const bad of [null, {}, { group_by: 'technology' }, { group_by: 'day', from: '2026-13-45' }, { group_by: 'day', to: 5 }, { group_by: 'day', agent: 'agy' }, { group_by: 'day', has_code: 'yes' }, { group_by: 'day', provider: 'svn' }, { group_by: 'day', activity: 'maybe' }]) refused(() => usage(bad));
+// nothing else reaches the backend
+assert.deepEqual(usage({ group_by: 'day', limit: 9999, action: 'scan.run', cursor: 'c' }), { group_by: 'day', limit: 200 });
 
 // activity and workspace name
 assert.deepEqual(COMMANDS['vyasa:activity'].payload({ id: 'p', activity: 'inactive' }), { project_id: 'p', activity: 'inactive' });
