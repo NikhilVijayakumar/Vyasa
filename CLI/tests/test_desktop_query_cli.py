@@ -4,7 +4,7 @@ import json
 from test_local_index import make_run, repo, store
 from vyasa.adapters.cli.main import main
 from vyasa.adapters.sqlite.database import open_index
-from importlib.metadata import version
+from vyasa import __version__
 
 
 def run(args, home):
@@ -34,7 +34,7 @@ def test_missing_index_returns_error_without_creating_it(tmp_path):
 
 def test_version_does_not_require_or_create_an_index(tmp_path):
     code, result, _ = run(["query", "version"], tmp_path)
-    assert code == 0 and result["data"]["version"] == version("vyasa")
+    assert code == 0 and result["data"]["version"] == __version__
     assert not (tmp_path / "index.sqlite3").exists()
 
 
@@ -61,3 +61,9 @@ def test_project_queries_share_the_indexed_identity_and_do_not_write(tmp_path):
         assert result["schema_version"] == "1"
         assert "data" in result and "meta" in result
     assert path.read_bytes() == before
+
+
+def test_version_command_prints_the_version(tmp_path):
+    out = io.StringIO()
+    assert main(["version"], {"VYASA_HOME": str(tmp_path)}, out, io.StringIO()) == 0
+    assert out.getvalue().strip() == __version__

@@ -4,17 +4,19 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vyasa"
-version = "0.1.4"
+dynamic = ["version"]
 description = "Local-first workspace intelligence CLI."
 requires-python = ">=3.12"
 dependencies = ["nikhi-adhara-sutra>=1.0.1"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
-build = ["pyinstaller>=6"]
 
 [project.scripts]
 vyasa = "vyasa.adapters.cli.main:run"
+
+[tool.setuptools.dynamic]
+version = { attr = "vyasa.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["src"]

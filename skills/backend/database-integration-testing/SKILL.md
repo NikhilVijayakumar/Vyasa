@@ -43,12 +43,12 @@ locking, WAL, or reopening the database.
 
 ## Boundaries
 
-- MCP tool and integration contract shapes → `api-contract-testing`.
+- Action and integration contract shapes → `api-contract-testing`.
 - The application-layer rules around a query → unit tests; here only when the
   rule *is* the SQL/constraint.
 - Strategy → `test-strategy`; failure diagnosis (constraint violation
   messages, stuck transactions are prime evidence) → `test-debugging`.
-- Do not test through a running MCP client; protocol round-trips belong to contract tests.
+- Do not test through a running protocol client; protocol round-trips belong to contract tests.
 
 ## Rules
 

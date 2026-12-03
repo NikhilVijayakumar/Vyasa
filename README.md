@@ -445,11 +445,11 @@ Vyasa will be successful when:
 
 ```bash
 # from CLI/, inside the project virtual environment (venv/)
-python -m pip install -e ".[dev,build]"
+python -m pip install -e ".[dev]"
 python -m pytest
 ```
 
-Setup, client configuration, a standalone build (`scripts/build_mcp.py`, output folder from `VYASA_MCP_OUT` in `.env`), an example configuration (`examples/config.toml`), and the limitations are in [docs/setup.md](docs/setup.md).
+Setup, client configuration, the CLI build (`scripts/build.py`, output folders from `VYASA_BUILD_PATH` and `VYASA_DEV_PATH` in `CLI/.env`), an example configuration (`examples/config.toml`), and the limitations are in [docs/setup.md](docs/setup.md).
 
 Requires Python 3.12 or newer. The tests are platform independent; tests that need a directory symlink or a Windows junction skip with a stated reason where the platform cannot create one.
 

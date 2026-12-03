@@ -281,7 +281,7 @@ def test_environment_variables_in_paths_are_not_expanded(tmp_path):
 
 
 def test_frozen_executable_uses_the_data_folder_beside_its_folder(tmp_path):
-    exe = tmp_path / "root" / "vyasa-mcp" / "vyasa-mcp.exe"
+    exe = tmp_path / "root" / "bundle" / "tool.exe"
     assert data_directory({}, tmp_path, "win32", frozen_executable=exe) == tmp_path / "root" / "data"
 
 

@@ -8,10 +8,10 @@ from __future__ import annotations
 
 import os
 from collections.abc import Callable, Mapping
-from importlib.metadata import PackageNotFoundError, version
 
 from nikhi.adhara_sutra import Application, ProtocolError
 
+from vyasa import __version__
 from vyasa.adapters.runtime import scan_job
 from vyasa.application import operations
 from vyasa.domain.index import INVALID_INPUT, IndexStoreError
@@ -45,11 +45,7 @@ def _failure(error: Exception) -> ProtocolError:
 
 def create_app(environ: Mapping[str, str] | None = None, name: str = "vyasa") -> Application:
     env = os.environ if environ is None else environ
-    try:
-        backend = version("vyasa")
-    except PackageNotFoundError:
-        backend = "0+unknown"
-    app = Application(name, backend)  # names are unique among live objects; tests pass their own
+    app = Application(name, __version__)  # names are unique among live objects; tests pass their own
 
     def action(name: str, run: Callable[[dict], dict], allowed: tuple[str, ...] = (), required: tuple[str, ...] = ()) -> None:
         @app.action(name, validate=_fields(allowed, required))

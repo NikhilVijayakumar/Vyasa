@@ -8,10 +8,10 @@ from __future__ import annotations
 import os
 from collections.abc import Callable, Mapping
 from datetime import datetime, timezone
-from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import Any
 
+from vyasa import __version__
 from vyasa.adapters.sqlite import reports
 from vyasa.adapters.sqlite.database import open_index
 from vyasa.application import profile_context
@@ -47,10 +47,7 @@ def selected_root(config, requested: str) -> Path:
 
 
 def backend_version() -> dict:
-    try:
-        return _envelope({"version": version("vyasa")})
-    except PackageNotFoundError:
-        raise IndexStoreError(INTERNAL_ERROR, "Backend version metadata is unavailable.") from None
+    return _envelope({"version": __version__})
 
 
 def capabilities() -> dict:

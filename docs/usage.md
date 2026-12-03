@@ -29,7 +29,7 @@ Setup and build details are in [setup.md](setup.md); this page is the day-to-day
 
 Vyasa scans **only** the roots you list. Nothing is scanned by default.
 
-Put a `config.toml` in the data directory. With the standalone build that is the `data\` folder of the install (for example `E:\MCP\Vyasa MCP\data\config.toml`). Otherwise it is `%LOCALAPPDATA%\Vyasa` (Windows), `~/Library/Application Support/Vyasa` (macOS) or `~/.local/share/vyasa` (Linux). Two environment variables override this: `VYASA_HOME` moves the data directory and `VYASA_CONFIG` names a config file.
+Put a `config.toml` in the data directory. With the CLI build (`scripts/build.py`) that is the `data\` folder of the install (for example `E:\Vyasa\build\Vyasa\Vyasa-CLI\data\config.toml`), because the launcher sets `VYASA_HOME` to it. Otherwise it is `%LOCALAPPDATA%\Vyasa` (Windows), `~/Library/Application Support/Vyasa` (macOS) or `~/.local/share/vyasa` (Linux). Two environment variables override this: `VYASA_HOME` moves the data directory and `VYASA_CONFIG` names a config file.
 
 ```toml
 [workspace]

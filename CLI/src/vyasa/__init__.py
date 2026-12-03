@@ -1,4 +1,4 @@
 """Vyasa: local-first workspace intelligence."""
 
-# ponytail: keep in step with pyproject.toml until the version is derived from one place.
-__version__ = "0.1.0"
+# The one place the version lives: pyproject.toml reads it, and so do the backend and the build.
+__version__ = "0.1.4"

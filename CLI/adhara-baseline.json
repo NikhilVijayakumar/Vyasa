@@ -16,7 +16,7 @@
     {
       "rule": "ARCH-FW-001",
       "path": "src/vyasa/adapters/runtime/app.py",
-      "snippet": "app = Application(name, backend)  # names are unique among live objects; tests pass their own",
+      "snippet": "app = Application(name, __version__)  # names are unique among live objects; tests pass their own",
       "reason": "The Application is built inside create_app() so each test and each session gets a fresh instance (names are unique among live objects); the static analyzer only follows module-level bindings."
     },
     {
@@ -24,6 +24,12 @@
       "path": "pyproject.toml",
       "snippet": "[project.scripts] vyasa",
       "reason": "The vyasa console script runs the human CLI; its `serve` command lazily calls create_app().run(). The analyzer does not follow the lazy import."
+    },
+    {
+      "rule": "ARCH-ENTRY-001",
+      "path": "src/vyasa/__main__.py",
+      "snippet": "if __name__ == \"__main__\":",
+      "reason": "python -m vyasa runs the human CLI; its `serve` command lazily calls create_app().run(). The analyzer does not follow the lazy import."
     }
   ]
 }

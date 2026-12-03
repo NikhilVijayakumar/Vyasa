@@ -68,11 +68,11 @@ Work from `CLI/`. Use its virtual environment at `CLI/venv/` for every install, 
 | Linux / macOS | `venv/bin/python` | `source venv/bin/activate` |
 
 ```bash
-venv/bin/python -m pip install -e ".[dev,build]"   # Windows: venv\Scripts\python.exe
+venv/bin/python -m pip install -e ".[dev]"   # Windows: venv\Scripts\python.exe
 venv/bin/python -m pytest
 ```
 
-Run `scripts/build_mcp.py` with that interpreter. Machine-local settings (for example `VYASA_MCP_OUT`) live in the git-ignored `CLI/.env`; `CLI/.env.example` is the template.
+Build with `python scripts/build.py --only cli` (see `docs/setup.md`). Machine-local settings (for example `VYASA_BUILD_PATH`) live in the git-ignored `CLI/.env`; `CLI/.env.example` is the template.
 
 ## UI environment (`UI/`)
 

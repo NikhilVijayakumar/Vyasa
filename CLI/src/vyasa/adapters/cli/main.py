@@ -14,6 +14,7 @@ import sys
 from collections.abc import Mapping, Sequence
 from typing import TextIO
 
+from vyasa import __version__
 from vyasa.adapters.sqlite.database import open_index
 from vyasa.application import operations, profile_context
 from vyasa.application.operations import selected_root
@@ -237,6 +238,7 @@ def main(argv: Sequence[str] | None = None, environ: Mapping[str, str] | None = 
     for name in ("project", "dependencies", "context", "report"):
         operation = query_operations.add_parser(name)
         operation.add_argument("project_id")
+    commands.add_parser("version", help="print the backend version")
     serve_parser = commands.add_parser("serve", help="serve the backend protocol on standard input and output")
     serve_parser.add_argument("--persistent", action="store_true", help="keep one session open for many requests (the desktop application)")
     context_parser = commands.add_parser(
@@ -255,6 +257,9 @@ def main(argv: Sequence[str] | None = None, environ: Mapping[str, str] | None = 
         if exit_.code and project_request:
             out.write(json.dumps({"error": {"code": "INVALID_INPUT", "message": "Invalid project scan arguments."}}) + "\n")
         return USAGE if exit_.code else OK
+    if args.command == "version":
+        out.write(__version__ + chr(10))
+        return OK
     if args.command == "serve":
         from vyasa.adapters.runtime.app import create_app  # the framework loads only when serving
 

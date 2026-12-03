@@ -28,7 +28,7 @@ checklist; the document wins on any conflict.
    never overwrites them from scans.
 4. **Machine-local stays local.** Clone paths, workspace roots, local
    configuration, and credentials are never written to Sheets, logs shared
-   with others, MCP output for remote callers, or exported files.
+   with others, protocol output for remote callers, or exported files.
 5. **Conflicts surfaced.** When two sources disagree, record a `conflicting`
    status with both evidences. Never resolve a conflict by silently choosing
    the last writer.
