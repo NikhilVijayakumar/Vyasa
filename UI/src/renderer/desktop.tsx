@@ -4,6 +4,7 @@ import { Apps } from './apps';
 import { AgentBar, TerminalPanel, on, type Checkout } from './terminal';
 import { AnalysisShell } from './analysis/AnalysisShell';
 import { ProjectFilterFields } from './analysis/filter-fields';
+import { ActivityWindow } from './analysis/ActivityWindow';
 import { DataTable, ThemeToggle, useLanguage, useTheme } from '@nikhilvijayakumar/prati';
 import {
   Alert, AppBar, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent,
@@ -15,10 +16,10 @@ declare const __APP_VERSION__: string;
 interface Envelope<T> { schema_version: string; data: T; meta?: { freshness?: string } }
 interface ProjectSummary { project_id: string; display_name: string; state: string; activity?: string; languages: string[] }
 interface SearchResult { projects: ProjectSummary[]; page: { next_cursor?: string | null; has_more?: boolean } }
-interface ProjectDetail { project_id: string; display_name: string; state: string; activity?: string; checkouts: unknown[]; profile?: unknown; identity?: unknown; review_candidates?: unknown[] }
+interface ProjectDetail { project_id: string; display_name: string; state: string; activity?: string; activity_mark?: string | null; checkouts: unknown[]; profile?: unknown; identity?: unknown; review_candidates?: unknown[] }
 interface ScanResult { status: string; output: string; warning: string }
 interface ProjectScanResult { project_id: string; run_id: string; status: 'completed' | 'partial' | 'failed'; checkouts: { checkout_id: number; status: string; reason: string | null }[] }
-interface Workspace { root: string; status: string; name?: string | null }
+interface Workspace { root: string; status: string; name?: string | null; activity_days?: number }
 interface Technology { key: string; name: string; category: string; ecosystem: string; stack?: boolean }
 const ipc = new IpcService();
 interface ElectronBridge { electronAPI: { on: (event: string, listener: (data: unknown) => void) => () => void } }
@@ -231,6 +232,7 @@ export function Desktop(): React.JSX.Element {
           <Typography variant="h5">{detail.display_name}</Typography>
           {agentScope && <AgentBar scope={agentScope} />}
           {capabilities.project_activity && <Button onClick={() => { void markActivity(detail.activity === 'active' ? 'inactive' : 'active'); }}>{detail.activity === 'active' ? t['activity.markInactive'] : t['activity.markActive']}</Button>}
+          {capabilities.project_activity && detail.activity_mark && <Button onClick={() => { void markActivity('auto'); }}>{t['dash.clearOverride']}</Button>}
           <Button variant="outlined" disabled={!projectScanSupported} onClick={() => setProjectScanOpen(true)}>{t['project.scan']}</Button>
           {!projectScanSupported && <Typography variant="body2" color="text.secondary">{t['scan.unsupported']}</Typography>}
           {projectScanResult?.project_id === selected && <Alert severity={projectScanResult.status === 'completed' ? 'success' : projectScanResult.status === 'partial' ? 'warning' : 'error'}>
@@ -328,6 +330,7 @@ export function Desktop(): React.JSX.Element {
                   <Button variant="contained" onClick={() => { setScanWorkspace(workspace); setScanOpen(true); }}>{t['workspace.scanThis']}</Button>
                 </Stack>
               </Stack>; })()}
+              {capabilities.workspace_settings && <ActivityWindow root={workspace} days={workspaces.find((w) => w.root === workspace)?.activity_days ?? 14} onSaved={() => { loadStatus(); setAnalysisRefresh((n) => n + 1); }} />}
             </Paper>
             <Paper variant="outlined" sx={{ p: 2 }}>
               <Typography variant="h6">{t['workspace.projects']}</Typography>

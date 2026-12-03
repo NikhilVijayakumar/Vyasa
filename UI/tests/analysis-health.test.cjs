@@ -3,11 +3,11 @@ const load = require('./bundle.cjs');
 const h = load('src/renderer/analysis/health.ts');
 
 const NOW = new Date('2026-12-10T00:00:00Z');
-const ctx = { now: NOW, ...h.DEFAULTS, ui: new Set(['electron', 'react']) };
+const ctx = { now: NOW, ui: new Set(['electron', 'react']) };
 const ago = (days) => new Date(NOW.getTime() - days * 86_400_000).toISOString();
 const markers = (over = {}) => ({ readme: true, docs: true, agent_instructions: true, openspec_directory: true, openspec_config: true, openspec_specs: true, openspec_changes: true, tests: true, knowledge: true, e2e_tests: true, ui_mockups: true, ...over });
 const row = (over = {}) => ({
-  project_id: 'p', display_name: 'p', state: 'active', activity: 'active', identity_status: 'ok', has_open_candidates: false, workspace: 'W', provider: 'github', host: 'github.com',
+  project_id: 'p', display_name: 'p', state: 'active', activity: 'active', activity_mark: null, activity_source: 'evidence', activity_days: 14, last_change_at: null, identity_status: 'ok', has_open_candidates: false, workspace: 'W', provider: 'github', host: 'github.com',
   organization: 'acme', repo_name: 'p', primary_language: 'Python', components: [], checkouts_active: 1, counts: { code: 10, documentation: 5, other: 1, status: 'complete' }, languages: ['Python'], technologies: ['django'],
   markers: markers(), last_commit_at: ago(2), last_activity_at: ago(1), git_status: 'observed', has_report: false, has_profile: false, ...over,
 });
@@ -43,16 +43,25 @@ for (const [id, marker] of [['no-readme', 'readme'], ['no-agent-instructions', '
 }
 // origin, mark
 assert.equal(verdict('local-only', { provider: 'none' }), 'fail'); assert.equal(verdict('local-only', { checkouts_active: 0, provider: null }), 'na');
-assert.equal(verdict('unmarked', { activity: 'unknown' }), 'fail'); assert.equal(verdict('unmarked', {}), 'pass');
-// idle and recent, at their boundaries
-assert.equal(verdict('active-idle', { last_commit_at: ago(90) }), 'pass'); assert.equal(verdict('active-idle', { last_commit_at: ago(91) }), 'fail');
-assert.equal(verdict('active-idle', { last_commit_at: null, last_activity_at: ago(120) }), 'fail');   // falls back to activity
-assert.equal(verdict('active-idle', { git_status: 'unknown', last_commit_at: null, last_activity_at: null }), 'unknown');
-assert.equal(verdict('active-idle', { git_status: 'none', last_commit_at: null, last_activity_at: null }), 'unknown');
-assert.equal(verdict('active-idle', { activity: 'inactive' }), 'na');
-assert.equal(verdict('inactive-recent', { activity: 'inactive', last_commit_at: ago(30) }), 'fail'); assert.equal(verdict('inactive-recent', { activity: 'inactive', last_commit_at: ago(31) }), 'pass');
-assert.equal(verdict('inactive-recent', { activity: 'inactive', git_status: 'unknown', last_commit_at: null, last_activity_at: null }), 'unknown');
-assert.equal(verdict('inactive-recent', { activity: 'active' }), 'na');
+// idle and recent compare the owner's mark with the evidence, using the window of the repository's workspace
+const marked = (mark, over = {}) => ({ activity: mark, activity_mark: mark, activity_source: 'mark', ...over });
+assert.equal(verdict('active-idle', marked('active', { last_commit_at: ago(14), last_change_at: null })), 'pass'); assert.equal(verdict('active-idle', marked('active', { last_commit_at: ago(15) })), 'fail');
+assert.equal(verdict('active-idle', marked('active', { last_commit_at: ago(40), last_change_at: ago(2) })), 'pass');          // a recent file change counts as activity
+assert.equal(verdict('active-idle', marked('active', { last_commit_at: null, last_activity_at: ago(120) })), 'fail');          // the reflog is the last resort
+assert.equal(verdict('active-idle', marked('active', { last_commit_at: null, last_change_at: null, last_activity_at: null })), 'unknown');
+assert.equal(verdict('active-idle', marked('active', { last_commit_at: ago(40), activity_days: 60 })), 'pass');                // a longer window
+assert.equal(verdict('active-idle', marked('active', { last_commit_at: ago(20), activity_days: 7 })), 'fail');                 // a shorter one
+assert.equal(verdict('active-idle', { activity_mark: null, activity: 'inactive', last_commit_at: ago(90) }), 'na');             // not marked: nothing to compare
+assert.equal(verdict('active-idle', marked('inactive')), 'na');
+assert.equal(verdict('inactive-recent', marked('inactive', { last_commit_at: ago(14) })), 'fail'); assert.equal(verdict('inactive-recent', marked('inactive', { last_commit_at: ago(15) })), 'pass');
+assert.equal(verdict('inactive-recent', marked('inactive', { last_commit_at: null, last_change_at: ago(3) })), 'fail');
+assert.equal(verdict('inactive-recent', marked('inactive', { last_commit_at: null, last_change_at: null, last_activity_at: null })), 'unknown');
+assert.equal(verdict('inactive-recent', marked('active')), 'na');
+// an older backend: `activity` is the mark and there is no window or change time
+const legacy = row({ activity: 'active', last_commit_at: ago(40) }); delete legacy.activity_mark; delete legacy.activity_days; delete legacy.last_change_at;
+assert.equal(h.evaluate(legacy, ctx)['active-idle'], 'fail'); assert.equal(h.markOf(legacy), 'active'); assert.equal(h.windowOf(legacy), 14);
+const legacyUnmarked = row({ activity: 'unknown' }); delete legacyUnmarked.activity_mark; assert.equal(h.markOf(legacyUnmarked), null);
+
 // documentation only
 assert.equal(verdict('docs-only', { counts: { code: 0, documentation: 4, other: 0, status: 'complete' } }), 'fail');
 assert.equal(verdict('docs-only', { counts: { code: 0, documentation: 4, other: 0, status: 'partial' } }), 'unknown');
@@ -84,34 +93,35 @@ assert.equal(verdict('ui-no-mockups', { technologies: [], markers: markers({ ui_
 // facts from an older backend lack the new markers: unknown, never absent
 const old = row({ technologies: ['react'] }); delete old.markers.e2e_tests; delete old.markers.ui_mockups;
 assert.equal(h.evaluate(old, ctx)['no-e2e'], 'unknown'); assert.equal(h.evaluate(old, ctx)['ui-no-mockups'], 'unknown');
-// activity not decided is an info rule: it never lowers health
-assert.equal(h.RULES.find((r) => r.id === 'unmarked').severity, 'info');
-assert.equal(h.score(h.evaluate(row({ activity: 'unknown' }), ctx)).percent, 100);
+// activity is decided by evidence now: there is no rule about it being undecided, and an unknown activity never lowers health
+assert.equal(h.RULES.find((r) => r.id === 'unmarked'), undefined);
+assert.equal(h.score(h.evaluate(row({ activity: 'unknown', last_commit_at: null, last_change_at: null, last_activity_at: null }), ctx)).percent, 100);
 assert.equal(h.makeContext(NOW, [{ key: 'electron', category: 'desktop-framework' }, { key: 'react', category: 'ui-framework' }, { key: 'expo', category: 'mobile-framework' }, { key: 'fastapi', category: 'web-framework' }, { key: 'x' }]).ui.size, 3);
 
 // why: a sentence for failures and unknowns, nothing otherwise
 const why = (id, over, v) => h.RULES.find((r) => r.id === id).why(row(over), ctx, v);
-assert.equal(why('active-idle', { last_commit_at: ago(214) }, 'fail'), 'last commit 214 days ago');
-assert.equal(why('active-idle', { last_commit_at: null, last_activity_at: ago(120) }, 'fail'), 'last git activity 120 days ago');
-assert.match(why('active-idle', { git_status: 'unknown' }, 'unknown'), /not read yet/);
+assert.equal(why('active-idle', marked('active', { last_commit_at: ago(214) }), 'fail'), 'no commit or file change for 214 days (window 14)');
+assert.equal(why('active-idle', marked('active', { last_commit_at: ago(214), activity_days: 30 }), 'fail'), 'no commit or file change for 214 days (window 30)');
+assert.match(why('active-idle', marked('active', { last_commit_at: null, last_change_at: null, last_activity_at: null }), 'unknown'), /scan to read it/);
+assert.equal(why('inactive-recent', marked('inactive', { last_commit_at: ago(3) }), 'fail'), 'last commit 3 days ago (window 14)');
+assert.equal(why('inactive-recent', marked('inactive', { last_commit_at: ago(40), last_change_at: ago(2) }), 'fail'), 'last file change 2 days ago (window 14)');
 assert.equal(why('empty-repo', {}, 'fail'), 'no code and no documentation files');
 assert.equal(why('code-no-docs', { counts: { code: 7, documentation: 0, other: 0, status: 'complete' } }, 'fail'), '7 code files and no documentation files');
 assert.equal(why('code-no-tests', {}, 'fail'), 'no tests folder or test files found');
 assert.match(why('no-readme', {}, 'unknown'), /not read yet/);
 assert.equal(why('checkout-unavailable', { state: 'missing' }, 'fail'), 'the checkout is missing');
 assert.equal(why('local-only', {}, 'fail'), 'no git remote is configured');
-assert.match(why('unmarked', { activity: 'unknown', last_commit_at: ago(3) }, 'fail'), /suggested active: last commit 3 days ago/);
-assert.match(why('unmarked', { activity: 'unknown', git_status: 'unknown', last_commit_at: null, last_activity_at: null }, 'fail'), /no suggestion/);
-const sum2 = h.summarize([row({ project_id: 'x', activity: 'active', last_commit_at: ago(214) }), row({ project_id: 'y' })], ctx);
-assert.equal(sum2.why('x', 'active-idle'), 'last commit 214 days ago'); assert.equal(sum2.why('y', 'active-idle'), ''); assert.equal(sum2.why('nobody', 'active-idle'), '');
+const sum2 = h.summarize([row({ project_id: 'x', ...marked('active'), last_commit_at: ago(214) }), row({ project_id: 'y' })], ctx);
+assert.equal(sum2.why('x', 'active-idle'), 'no commit or file change for 214 days (window 14)'); assert.equal(sum2.why('y', 'active-idle'), ''); assert.equal(sum2.why('nobody', 'active-idle'), '');
 
-// suggestions: active under 30 days, inactive over 180, nothing in between, never when marked or unread
-const sg = (over) => h.suggest(row({ activity: 'unknown', ...over }), NOW);
-assert.deepEqual(sg({ last_commit_at: ago(3) }), { mark: 'active', reason: 'last commit 3 days ago' });
-assert.equal(sg({ last_commit_at: ago(29) }).mark, 'active'); assert.equal(sg({ last_commit_at: ago(30) }), null);
-assert.equal(sg({ last_commit_at: ago(180) }), null); assert.equal(sg({ last_commit_at: ago(181) }).mark, 'inactive');
-assert.deepEqual(sg({ last_commit_at: null, last_activity_at: ago(400) }), { mark: 'inactive', reason: 'last git activity 400 days ago' });
-assert.equal(sg({ git_status: 'unknown', last_commit_at: null, last_activity_at: null }), null);
-assert.equal(sg({ git_status: 'none', last_commit_at: null, last_activity_at: null }), null);
-assert.equal(sg({ activity: 'active', last_commit_at: ago(3) }), null); assert.equal(sg({ checkouts_active: 0, last_commit_at: ago(3) }), null);
+// evidence: the newest of commit and file change, the reflog last, nothing otherwise
+const ev = (over) => h.evidenceOf(row(over));
+assert.equal(ev({ last_commit_at: ago(10), last_change_at: ago(2) }).kind, 'file change'); assert.equal(ev({ last_commit_at: ago(2), last_change_at: ago(10) }).kind, 'commit');
+assert.equal(ev({ last_commit_at: null, last_change_at: ago(5) }).kind, 'file change'); assert.equal(ev({ last_commit_at: ago(5), last_change_at: null }).kind, 'commit');
+assert.equal(ev({ last_commit_at: null, last_change_at: null, last_activity_at: ago(5) }).kind, 'git activity');
+assert.equal(ev({ last_commit_at: null, last_change_at: null, last_activity_at: null }), null);
+assert.equal(h.ageDays(row({ last_commit_at: ago(3) }), ctx), 3); assert.equal(h.ageDays(row({ last_commit_at: null, last_change_at: null, last_activity_at: null }), ctx), null);
+assert.equal(h.activityText(row({ last_commit_at: ago(3) }), ctx), 'active: last commit 3 days ago (window 14)');
+assert.equal(h.activityText(row({ ...marked('inactive'), last_commit_at: ago(3) }), ctx), 'inactive (your mark); last commit 3 days ago');
+assert.equal(h.activityText(row({ activity: 'unknown', last_commit_at: null, last_change_at: null, last_activity_at: null }), ctx), 'unknown: no commit or file change recorded');
 console.log('analysis health checks passed');

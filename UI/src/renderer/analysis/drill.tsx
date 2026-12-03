@@ -2,7 +2,7 @@ import React from 'react';
 import { Box, Button, Chip, Paper, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
 import { BarChart } from '@mui/x-charts/BarChart';
 import { useLanguage } from '@nikhilvijayakumar/prati';
-import { RULES, type Summary } from './health';
+import { RULES, activityText, type Summary } from './health';
 import type { Meta } from './aggregate';
 import type { Row } from './rows';
 
@@ -32,7 +32,7 @@ export function DrillList({ title, ids, ruleId, ctx, onClose }: { title: string;
           const res = ctx.summary.results.get(r.project_id) || {};
           const failing = RULES.filter((rule) => rule.severity !== 'info' && res[rule.id] === 'fail').map((rule) => titles.get(rule.id));
           return <TableRow key={r.project_id}>
-            <TableCell sx={{ overflowWrap: 'anywhere' }}>{r.display_name}</TableCell><TableCell>{folder(r.workspace)}</TableCell><TableCell>{t['activity.' + r.activity]}</TableCell>
+            <TableCell sx={{ overflowWrap: 'anywhere' }}>{r.display_name}</TableCell><TableCell>{folder(r.workspace)}</TableCell><TableCell>{activityText(r, ctx)}</TableCell>
             <TableCell align="right">{percent(ctx.summary.scores.get(r.project_id) ?? null)}</TableCell>
             <TableCell>{ruleId ? (ctx.summary.why(r.project_id, ruleId) || '—') : failing.length ? failing.join(', ') : '—'}</TableCell>
           </TableRow>;

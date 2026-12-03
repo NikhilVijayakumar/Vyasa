@@ -19,13 +19,21 @@ export const projectId = (input: unknown): Payload => (validProjectId(input) ? {
 
 const activity = (input: unknown): Payload => {
   const { id, activity: value } = object(input, 'Invalid activity request.');
-  return validProjectId(id) && (value === 'active' || value === 'inactive') ? { project_id: id, activity: value } : bad('Invalid activity request.');
+  // 'auto' clears the mark, so the activity is derived from the evidence again
+  return validProjectId(id) && (value === 'active' || value === 'inactive' || value === 'auto') ? { project_id: id, activity: value } : bad('Invalid activity request.');
 };
 
 const workspaceName = (input: unknown): Payload => {
   const { root, name } = object(input, 'Invalid workspace name request.');
   if (typeof root !== 'string' || !root || root.length > 500 || typeof name !== 'string' || !name.trim() || name.trim().length > 100) return bad('Invalid workspace name request.');
   return { root, name };
+};
+
+/** The activity window of one workspace: a whole number of days from 1 to 3650. */
+const activityDays = (input: unknown): Payload => {
+  const { root, days } = object(input, 'Invalid activity window request.');
+  if (typeof root !== 'string' || !root || root.length > 500 || typeof days !== 'number' || !Number.isInteger(days) || days < 1 || days > 3650) return bad('Invalid activity window request.');
+  return { root, days };
 };
 
 /** Where a project came from. The backend cannot tell GitHub Enterprise from another self-hosted server: both are 'other'. */
@@ -109,6 +117,7 @@ export const COMMANDS: Record<string, Command> = {
   'vyasa:dependencies': { action: 'project.dependencies', payload: projectId },
   'vyasa:activity': { action: 'project.set_activity', payload: activity },
   'vyasa:workspace-name': { action: 'workspace.set_name', payload: workspaceName },
+  'vyasa:workspace-activity-days': { action: 'workspace.set_activity_days', payload: activityDays },
   'analysis:repos': { action: 'analysis.repos', payload: analysisRepos },
   'usage:refresh': { action: 'usage.refresh', payload: none },
   'usage:summary': { action: 'usage.summary', payload: none },

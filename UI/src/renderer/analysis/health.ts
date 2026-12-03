@@ -3,29 +3,43 @@ import type { Row } from './rows';
 
 export type Verdict = 'pass' | 'fail' | 'unknown' | 'na';
 export type Severity = 'action' | 'attention' | 'info';
-export interface Context { now: Date; idleDays: number; recentDays: number; ui: ReadonlySet<string> }
+export interface Context { now: Date; ui: ReadonlySet<string> }
 export interface Rule {
   id: string; title: string; severity: Severity; action: string;
   evaluate: (row: Row, ctx: Context) => Verdict;
   /** A short sentence for a repository that fails the rule or is unknown to it. */
   why: (row: Row, ctx: Context, verdict: Verdict) => string;
 }
-export const DEFAULTS = { idleDays: 90, recentDays: 30 };
-export const SUGGEST_ACTIVE_DAYS = 30;
-export const SUGGEST_INACTIVE_DAYS = 180;
+export const DEFAULT_ACTIVITY_DAYS = 14;
 export const UI_CATEGORIES = ['ui-framework', 'desktop-framework', 'mobile-framework'];
 
 export const makeContext = (now: Date, technologies: { key: string; category?: string }[] = []): Context =>
-  ({ now, ...DEFAULTS, ui: new Set(technologies.filter((t) => t.category && UI_CATEGORIES.includes(t.category)).map((t) => t.key)) });
+  ({ now, ui: new Set(technologies.filter((t) => t.category && UI_CATEGORIES.includes(t.category)).map((t) => t.key)) });
 export const isUi = (row: Row, ctx: Context): boolean => row.technologies.some((k) => ctx.ui.has(k));
 
 const hasCheckout = (r: Row): boolean => r.checkouts_active > 0;
 const known = (counts: Row['counts']): boolean => counts.status === 'complete' && counts.code !== null && counts.documentation !== null;
-/** The last commit when there is one, else the last git activity. */
-const lastTime = (r: Row): number | null => { const t = r.last_commit_at ?? r.last_activity_at; return t ? Date.parse(t) : null; };
-const ageDays = (r: Row, ctx: Context): number | null => { const t = lastTime(r); return t === null ? null : Math.floor((ctx.now.getTime() - t) / 86_400_000); };
-const gitAge = (r: Row, ctx: Context): number | null => (r.git_status === 'observed' ? ageDays(r, ctx) : null);
-const what = (r: Row): string => (r.last_commit_at ? 'commit' : 'git activity');
+export type EvidenceKind = 'commit' | 'file change' | 'git activity';
+/** The newest of the last commit and the last file change, else the last git activity; null when nothing is known. */
+export function evidenceOf(r: Row): { at: number; kind: EvidenceKind } | null {
+  const commit = r.last_commit_at ? Date.parse(r.last_commit_at) : NaN;
+  const change = r.last_change_at ? Date.parse(r.last_change_at) : NaN;
+  if (!Number.isNaN(commit) || !Number.isNaN(change)) return !Number.isNaN(commit) && (Number.isNaN(change) || commit >= change) ? { at: commit, kind: 'commit' } : { at: change, kind: 'file change' };
+  const last = r.last_activity_at ? Date.parse(r.last_activity_at) : NaN;
+  return Number.isNaN(last) ? null : { at: last, kind: 'git activity' };
+}
+export const ageDays = (r: Row, ctx: { now: Date }): number | null => { const e = evidenceOf(r); return e ? Math.max(0, Math.floor((ctx.now.getTime() - e.at) / 86_400_000)) : null; };
+/** The window of the repository's workspace, in days. */
+export const windowOf = (r: Row): number => r.activity_days ?? DEFAULT_ACTIVITY_DAYS;
+/** The owner's mark. From an older backend `activity` is the mark itself. */
+export const markOf = (r: Row): 'active' | 'inactive' | null => (r.activity_mark !== undefined ? r.activity_mark : r.activity === 'unknown' ? null : r.activity);
+/** One sentence on what decided the activity of a repository, for lists. */
+export function activityText(r: Row, ctx: { now: Date }): string {
+  const e = evidenceOf(r); const age = ageDays(r, ctx);
+  if (markOf(r)) return `${r.activity} (your mark)${e ? `; last ${e.kind} ${age} days ago` : ''}`;
+  return e ? `${r.activity}: last ${e.kind} ${age} days ago (window ${windowOf(r)})` : 'unknown: no commit or file change recorded';
+}
+const NO_EVIDENCE = 'no commit or file change time yet: scan to read it';
 const NOT_READ = 'not read yet: scan to read it';
 const NOT_COUNTED = 'files not fully counted yet: rescan';
 
@@ -38,15 +52,6 @@ const withCode = (r: Row, inner: () => Verdict): Verdict => {
   return inner();
 };
 const markerWhy = (fail: string) => (_r: Row, _c: Context, v: Verdict): string => (v === 'unknown' ? NOT_READ : fail);
-
-/** What Vyasa would suggest for a repository whose activity is not marked, and why. Never applied silently. */
-export function suggest(row: Row, now: Date): { mark: 'active' | 'inactive'; reason: string } | null {
-  if (row.activity !== 'unknown' || !hasCheckout(row) || row.git_status !== 'observed') return null;
-  const days = ageDays(row, { now, ...DEFAULTS, ui: new Set() });
-  if (days === null) return null;
-  const reason = `last ${what(row)} ${days} days ago`;
-  return days < SUGGEST_ACTIVE_DAYS ? { mark: 'active', reason } : days > SUGGEST_INACTIVE_DAYS ? { mark: 'inactive', reason } : null;
-}
 
 export const RULES: Rule[] = [
   { id: 'empty-repo', title: 'Empty repository', severity: 'action', action: 'Add code or documentation, or remove the folder.',
@@ -69,15 +74,12 @@ export const RULES: Rule[] = [
     why: markerWhy('no AGENTS.md, CLAUDE.md or GEMINI.md found') },
   { id: 'local-only', title: 'Local only (no remote)', severity: 'attention', action: 'Publish the repository or accept that it is local.',
     evaluate: (r) => (!hasCheckout(r) ? 'na' : r.provider === 'none' ? 'fail' : 'pass'), why: () => 'no git remote is configured' },
-  { id: 'active-idle', title: 'Marked active but idle', severity: 'attention', action: 'Mark it inactive, or resume work.',
-    evaluate: (r, c) => { if (r.activity !== 'active') return 'na'; const a = gitAge(r, c); return a === null ? 'unknown' : a > c.idleDays ? 'fail' : 'pass'; },
-    why: (r, c, v) => (v === 'unknown' ? `git activity ${NOT_READ}` : `last ${what(r)} ${gitAge(r, c)} days ago`) },
-  { id: 'inactive-recent', title: 'Marked inactive but recently active', severity: 'attention', action: 'Mark it active.',
-    evaluate: (r, c) => { if (r.activity !== 'inactive') return 'na'; const a = gitAge(r, c); return a === null ? 'unknown' : a <= c.recentDays ? 'fail' : 'pass'; },
-    why: (r, c, v) => (v === 'unknown' ? `git activity ${NOT_READ}` : `last ${what(r)} ${gitAge(r, c)} days ago`) },
-  { id: 'unmarked', title: 'Active or inactive not decided', severity: 'info', action: 'Mark it active or inactive (a suggestion is shown on the Activity tab).',
-    evaluate: (r) => (!hasCheckout(r) ? 'na' : r.activity === 'unknown' ? 'fail' : 'pass'),
-    why: (r, c) => { const s = suggest(r, c.now); return s ? `not marked; suggested ${s.mark}: ${s.reason}` : 'not marked; no suggestion (git activity is unknown or in between)'; } },
+  { id: 'active-idle', title: 'Marked active but idle', severity: 'attention', action: 'Clear the mark so Vyasa decides from the evidence, or resume work.',
+    evaluate: (r, c) => { if (markOf(r) !== 'active') return 'na'; const a = ageDays(r, c); return a === null ? 'unknown' : a > windowOf(r) ? 'fail' : 'pass'; },
+    why: (r, c, v) => (v === 'unknown' ? NO_EVIDENCE : `no commit or file change for ${ageDays(r, c)} days (window ${windowOf(r)})`) },
+  { id: 'inactive-recent', title: 'Marked inactive but recently active', severity: 'attention', action: 'Clear the mark so Vyasa decides from the evidence.',
+    evaluate: (r, c) => { if (markOf(r) !== 'inactive') return 'na'; const a = ageDays(r, c); return a === null ? 'unknown' : a <= windowOf(r) ? 'fail' : 'pass'; },
+    why: (r, c, v) => (v === 'unknown' ? NO_EVIDENCE : `last ${evidenceOf(r)?.kind} ${ageDays(r, c)} days ago (window ${windowOf(r)})`) },
   { id: 'docs-only', title: 'Documentation only (no code)', severity: 'info', action: 'Nothing to do if this is intended.',
     evaluate: (r) => (!hasCheckout(r) ? 'na' : !known(r.counts) ? 'unknown' : r.counts.code === 0 && (r.counts.documentation ?? 0) > 0 ? 'fail' : 'pass'),
     why: (_r, _c, v) => (v === 'unknown' ? NOT_COUNTED : 'documentation files only, no code') },

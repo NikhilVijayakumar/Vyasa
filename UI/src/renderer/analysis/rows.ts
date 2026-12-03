@@ -2,7 +2,12 @@
 export type Marker = 'readme' | 'docs' | 'agent_instructions' | 'openspec_directory' | 'openspec_config' | 'openspec_specs' | 'openspec_changes' | 'tests' | 'knowledge' | 'e2e_tests' | 'ui_mockups';
 export interface Counts { code: number | null; documentation: number | null; other: number | null; status: 'complete' | 'partial' | 'failed' | 'unknown' }
 export interface Row {
-  project_id: string; display_name: string; state: string; activity: 'active' | 'inactive' | 'unknown'; identity_status: string;
+  project_id: string; display_name: string; state: string; identity_status: string;
+  /** The effective activity: the owner's mark, else derived from the newest commit or file change against the workspace window. */
+  activity: 'active' | 'inactive' | 'unknown';
+  /** The owner's mark, and where the effective answer came from. Absent from an older backend, where `activity` is the mark. */
+  activity_mark?: 'active' | 'inactive' | null; activity_source?: 'mark' | 'evidence' | 'none'; activity_days?: number; last_change_at?: string | null;
+
   has_open_candidates: boolean; workspace: string | null; provider: string | null; host: string | null; organization: string | null; repo_name: string | null;
   checkouts_active: number; counts: Counts; languages: string[]; technologies: string[]; markers: Record<Marker, boolean | null>;
   primary_language: string | null; components: { path: string; ecosystems: string[] }[];

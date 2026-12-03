@@ -5,7 +5,7 @@ import { useLanguage } from '@nikhilvijayakumar/prati';
 import {
   BUCKETS, MARKS, PRACTICES, activityMatrix, adoption, byHost, byOrganization, byProvider, byWorkspace, groupBy, languageView, libraryView, practices, stackView, type Keys, type Kind
 } from './aggregate';
-import { RULES, suggest } from './health';
+import { RULES, activityText, evidenceOf, markOf, windowOf } from './health';
 import { formatCost, formatTokens } from './model';
 import { Bars, Stacked, Tile, folder, percent, type Ctx } from './drill';
 
@@ -39,9 +39,9 @@ export function OverviewTab({ ctx, usageEnabled, openUsage }: { ctx: Ctx; usageE
   return <Stack spacing={3}>
     <Stack direction="row" spacing={2} useFlexGap flexWrap="wrap">
       <Tile label={t['dash.repos']} value={String(rows.length)} hint={t['dash.hint.repos']} onClick={() => ctx.open(t['dash.repos'], ids)} />
-      <Tile label={t['activity.active']} value={String(of('active').length)} hint={t['dash.hint.marks']} onClick={() => ctx.open(t['activity.active'], of('active'))} />
+      <Tile label={t['activity.active']} value={String(of('active').length)} hint={t['dash.hint.activity']} onClick={() => ctx.open(t['activity.active'], of('active'))} />
       <Tile label={t['activity.inactive']} value={String(of('inactive').length)} onClick={() => ctx.open(t['activity.inactive'], of('inactive'))} />
-      <Tile label={t['dash.unmarked']} value={String(of('unknown').length)} hint={t['dash.hint.unmarked']} onClick={() => ctx.open(t['dash.unmarked'], of('unknown'), 'unmarked')} />
+      <Tile label={t['dash.unknownActivity']} value={String(of('unknown').length)} hint={t['dash.hint.unknownActivity']} onClick={() => ctx.open(t['dash.unknownActivity'], of('unknown'))} />
       <Tile label={t['dash.needsAction']} value={String(summary.needsAction.length)} hint={t['dash.hint.action']} onClick={() => ctx.open(t['dash.needsAction'], summary.needsAction)} />
       <Tile label={t['dash.avgHealth']} value={percent(summary.averageHealth)} hint={t['dash.healthHint']} />
       {usage && <Tile label={t['dash.tokens30']} value={`${formatTokens(usage.total)} · ${formatCost(usage.cost)}`} onClick={openUsage} hint={t['dash.openUsage']} />}
@@ -165,46 +165,45 @@ export function PracticesTab({ ctx }: { ctx: Ctx }): React.JSX.Element {
   </Stack>;
 }
 
-/** The owner's decision: which repositories are active. A suggestion comes from git activity and is never applied without a click. */
-function Decide({ ctx }: { ctx: Ctx }): React.JSX.Element | null {
+/** Marks the owner set by hand: an override of what the evidence says. Clearing one returns the repository to the automatic answer. */
+function Overrides({ ctx }: { ctx: Ctx }): React.JSX.Element | null {
   const { literal: t } = useLanguage();
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState('');
-  const undecided = ctx.rows.filter((r) => r.checkouts_active > 0 && r.activity === 'unknown').sort((a, b) => a.display_name.localeCompare(b.display_name));
-  if (!undecided.length) return null;
-  const suggestions = undecided.map((r) => ({ r, s: suggest(r, ctx.now) })).filter((x): x is { r: typeof undecided[number]; s: NonNullable<ReturnType<typeof suggest>> } => x.s !== null);
-  const mark = async (items: { id: string; activity: 'active' | 'inactive' }[]): Promise<void> => {
+  const marked = ctx.rows.filter((r) => markOf(r) !== null).sort((a, b) => a.display_name.localeCompare(b.display_name));
+  if (!marked.length) return null;
+  const clear = async (ids: string[]): Promise<void> => {
     setBusy(true); setError(''); setConfirm(false);
     let failed = 0;
-    for (const item of items) { const r = await ipc.invoke('vyasa:activity', item); if (!r.isSuccess) failed++; }
+    for (const id of ids) { const r = await ipc.invoke('vyasa:activity', { id, activity: 'auto' }); if (!r.isSuccess) failed++; }
     setBusy(false);
     if (failed) setError(t['dash.markError'].replace('{n}', String(failed)));
     ctx.reload();
   };
-  return <Stack spacing={1} role="region" aria-label={t['dash.decide']}>
-    <Typography variant="h6">{t['dash.decide']} <Chip size="small" label={undecided.length} /></Typography>
-    <Typography variant="body2" color="text.secondary">{t['dash.decideHelp']}</Typography>
+  const automatic = (r: typeof marked[number]): string => {
+    const e = evidenceOf(r); if (!e) return t['dash.noEvidence'];
+    const age = Math.floor((ctx.now.getTime() - e.at) / 86_400_000);
+    return `${age <= windowOf(r) ? t['activity.active'] : t['activity.inactive']}: last ${e.kind} ${age} days ago`;
+  };
+  return <Stack spacing={1} role="region" aria-label={t['dash.overrides']}>
+    <Typography variant="h6">{t['dash.overrides']} <Chip size="small" label={marked.length} /></Typography>
+    <Typography variant="body2" color="text.secondary">{t['dash.overridesHelp']}</Typography>
     <Stack direction="row" spacing={1} alignItems="center" useFlexGap flexWrap="wrap">
-      {!confirm && <Button variant="outlined" disabled={busy || !suggestions.length} onClick={() => setConfirm(true)}>{t['dash.applySuggestions'].replace('{n}', String(suggestions.length))}</Button>}
-      {confirm && <><Typography variant="body2">{t['dash.confirmApply'].replace('{n}', String(suggestions.length))}</Typography>
-        <Button variant="contained" disabled={busy} onClick={() => { void mark(suggestions.map(({ r, s }) => ({ id: r.project_id, activity: s.mark }))); }}>{t['dash.confirm']}</Button>
+      {!confirm && <Button variant="outlined" disabled={busy} onClick={() => setConfirm(true)}>{t['dash.clearAll'].replace('{n}', String(marked.length))}</Button>}
+      {confirm && <><Typography variant="body2">{t['dash.confirmClear'].replace('{n}', String(marked.length))}</Typography>
+        <Button variant="contained" disabled={busy} onClick={() => { void clear(marked.map((r) => r.project_id)); }}>{t['dash.confirm']}</Button>
         <Button onClick={() => setConfirm(false)}>{t['dash.cancel']}</Button></>}
     </Stack>
     {error && <Alert severity="error">{error}</Alert>}
     <Box sx={{ overflowX: 'auto', maxHeight: 420 }}>
-      <Table size="small" aria-label={t['dash.decide']} stickyHeader>
-        <TableHead><TableRow><TableCell>{t['dash.repo']}</TableCell><TableCell>{t['dash.workspace']}</TableCell><TableCell>{t['dash.suggestion']}</TableCell><TableCell align="right">{t['dash.markAs']}</TableCell></TableRow></TableHead>
-        <TableBody>{undecided.map((r) => {
-          const s = suggest(r, ctx.now);
-          return <TableRow key={r.project_id}>
-            <TableCell sx={{ overflowWrap: 'anywhere' }}>{r.display_name}</TableCell><TableCell>{folder(r.workspace)}</TableCell>
-            <TableCell>{s ? `${t['activity.' + s.mark]}: ${s.reason}` : t['dash.noSuggestion']}</TableCell>
-            <TableCell align="right"><Stack direction="row" spacing={1} justifyContent="flex-end">
-              <Button size="small" disabled={busy} onClick={() => { void mark([{ id: r.project_id, activity: 'active' }]); }}>{t['dash.markActive']}</Button>
-              <Button size="small" disabled={busy} onClick={() => { void mark([{ id: r.project_id, activity: 'inactive' }]); }}>{t['dash.markInactive']}</Button></Stack></TableCell>
-          </TableRow>;
-        })}</TableBody>
+      <Table size="small" aria-label={t['dash.overrides']} stickyHeader>
+        <TableHead><TableRow><TableCell>{t['dash.repo']}</TableCell><TableCell>{t['dash.workspace']}</TableCell><TableCell>{t['dash.yourMark']}</TableCell><TableCell>{t['dash.evidenceSays']}</TableCell><TableCell align="right" /></TableRow></TableHead>
+        <TableBody>{marked.map((r) => <TableRow key={r.project_id}>
+          <TableCell sx={{ overflowWrap: 'anywhere' }}>{r.display_name}</TableCell><TableCell>{folder(r.workspace)}</TableCell>
+          <TableCell>{t['activity.' + markOf(r)]}</TableCell><TableCell>{automatic(r)}</TableCell>
+          <TableCell align="right"><Button size="small" disabled={busy} onClick={() => { void clear([r.project_id]); }}>{t['dash.clearOverride']}</Button></TableCell>
+        </TableRow>)}</TableBody>
       </Table>
     </Box>
   </Stack>;
@@ -215,8 +214,10 @@ export function ActivityTab({ ctx }: { ctx: Ctx }): React.JSX.Element {
   const matrix = activityMatrix(ctx.rows, ctx.now);
   const rule = (id: string): string[] => ctx.summary.perRule.find((s) => s.rule.id === id)?.failIds || [];
   const lists: [string, string[]][] = [['active-idle', rule('active-idle')], ['inactive-recent', rule('inactive-recent')]];
+  const windows = [...new Set(ctx.rows.map((r) => windowOf(r)))].sort((a, b) => a - b);
+  void activityText;
   return <Stack spacing={3}>
-    <Decide ctx={ctx} />
+    <Alert severity="info">{t['dash.activityNote'].replace('{days}', windows.length ? windows.join(', ') : '14')}</Alert>
     <Stack spacing={2}>
       <Stacked title={t['dash.markByAge']} labels={MARKS.map((m) => t['activity.' + m])} series={BUCKETS.map((b) => ({ label: b, data: MARKS.map((m) => matrix[m][b].length) }))} />
       <Box sx={{ overflowX: 'auto' }}>
@@ -228,7 +229,7 @@ export function ActivityTab({ ctx }: { ctx: Ctx }): React.JSX.Element {
       <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
         {lists.map(([id, ids]) => { const title = RULES.find((r) => r.id === id)?.title || id; return <Button key={id} variant="outlined" disabled={!ids.length} onClick={() => ctx.open(title, ids, id)}>{title} ({ids.length})</Button>; })}
       </Stack>
-      <Alert severity="info">{t['dash.activityNote']}</Alert>
     </Stack>
+    <Overrides ctx={ctx} />
   </Stack>;
 }

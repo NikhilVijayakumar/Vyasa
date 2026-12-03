@@ -7,7 +7,7 @@ const NOW = new Date('2026-12-10T00:00:00Z');
 const ago = (d) => new Date(NOW.getTime() - d * 86_400_000).toISOString();
 const m = (o = {}) => ({ readme: true, docs: false, agent_instructions: null, openspec_directory: false, openspec_config: false, openspec_specs: false, openspec_changes: false, tests: true, knowledge: null, e2e_tests: false, ui_mockups: null, ...o });
 const row = (id, o = {}) => ({ project_id: id, display_name: id, state: 'active', activity: 'active', identity_status: 'ok', has_open_candidates: false, workspace: 'W1', provider: 'github', host: 'github.com',
-  organization: 'acme', repo_name: id, primary_language: 'Python', components: [], checkouts_active: 1, counts: { code: 10, documentation: 1, other: 0, status: 'complete' }, languages: ['Python'], technologies: ['django', 'react'], markers: m(),
+  organization: 'acme', repo_name: id, primary_language: 'Python', components: [], activity_mark: null, activity_source: 'evidence', activity_days: 14, last_change_at: null, checkouts_active: 1, counts: { code: 10, documentation: 1, other: 0, status: 'complete' }, languages: ['Python'], technologies: ['django', 'react'], markers: m(),
   last_commit_at: ago(5), last_activity_at: ago(5), git_status: 'observed', has_report: false, has_profile: false, ...o });
 const health = new Map([['a', 100], ['b', 50], ['c', null]]);
 
@@ -30,17 +30,18 @@ assert.deepEqual([p.readme.present, p.readme.absent, p.readme.unknown], [['a', '
 assert.deepEqual([p.knowledge.present.length, p.knowledge.absent.length, p.knowledge.unknown.length], [0, 0, 3]);
 assert.equal(a.adoption(p.readme), 100); assert.equal(a.adoption(p.knowledge), null); assert.equal(a.adoption(p.docs), 0);
 
-// activity buckets and edges
-const at = (days, o = {}) => row('x', { last_commit_at: ago(days), last_activity_at: ago(days), ...o });
-assert.equal(a.bucketOf(at(29), NOW), '< 30 days'); assert.equal(a.bucketOf(at(30), NOW), '30-90 days'); assert.equal(a.bucketOf(at(89), NOW), '30-90 days');
-assert.equal(a.bucketOf(at(90), NOW), '90-180 days'); assert.equal(a.bucketOf(at(180), NOW), '> 180 days');
-assert.equal(a.bucketOf(row('x', { git_status: 'none', last_commit_at: null, last_activity_at: null }), NOW), 'no git history');
-assert.equal(a.bucketOf(row('x', { git_status: 'unknown', last_commit_at: null, last_activity_at: null }), NOW), 'unknown');
-assert.equal(a.bucketOf(row('x', { git_status: 'unavailable', last_commit_at: null, last_activity_at: null }), NOW), 'unknown');
-assert.equal(a.bucketOf(row('x', { last_commit_at: null, last_activity_at: ago(40) }), NOW), '30-90 days');   // a clone: activity only
-const matrix = a.activityMatrix([at(5, { project_id: 'p1' }), at(200, { project_id: 'p2', activity: 'inactive' }), row('p3', { activity: 'unknown', git_status: 'unknown', last_commit_at: null, last_activity_at: null })], NOW);
-assert.deepEqual(matrix.active['< 30 days'], ['x'].length ? [matrix.active['< 30 days'][0]] : []);
-assert.equal(matrix.inactive['> 180 days'].length, 1); assert.equal(matrix.unknown.unknown.length, 1);
+// activity buckets by the newest evidence (commit or file change)
+const at = (days, o = {}) => row('x', { last_commit_at: ago(days), last_activity_at: ago(days), last_change_at: null, ...o });
+assert.equal(a.bucketOf(at(6), NOW), '< 1 week'); assert.equal(a.bucketOf(at(7), NOW), '1-4 weeks'); assert.equal(a.bucketOf(at(27), NOW), '1-4 weeks');
+assert.equal(a.bucketOf(at(28), NOW), '1-3 months'); assert.equal(a.bucketOf(at(90), NOW), '1-3 months'); assert.equal(a.bucketOf(at(91), NOW), '3-6 months');
+assert.equal(a.bucketOf(at(181), NOW), '3-6 months'); assert.equal(a.bucketOf(at(182), NOW), '> 6 months');
+assert.equal(a.bucketOf(at(200, { last_change_at: ago(2) }), NOW), '< 1 week');                                            // a recent file change wins over an old commit
+assert.equal(a.bucketOf(at(0, { last_commit_at: null, last_activity_at: null, last_change_at: ago(40) }), NOW), '1-3 months');   // no git at all: file changes carry it
+assert.equal(a.bucketOf(row('x', { git_status: 'none', last_commit_at: null, last_activity_at: null, last_change_at: null }), NOW), 'no evidence');
+assert.equal(a.bucketOf(row('x', { git_status: 'unknown', last_commit_at: null, last_activity_at: null, last_change_at: null }), NOW), 'no evidence');
+assert.equal(a.bucketOf(row('x', { last_commit_at: null, last_change_at: null, last_activity_at: ago(40) }), NOW), '1-3 months');  // a clone: the reflog is the last resort
+const matrix = a.activityMatrix([at(2, { project_id: 'p1' }), at(200, { project_id: 'p2', activity: 'inactive' }), row('p3', { activity: 'unknown', last_commit_at: null, last_activity_at: null, last_change_at: null })], NOW);
+assert.equal(matrix.active['< 1 week'].length, 1); assert.equal(matrix.inactive['> 6 months'].length, 1); assert.equal(matrix.unknown['no evidence'].length, 1);
 
 // practices now include e2e tests and UI mockups; mockups are not applicable to a repository without a UI
 assert.deepEqual(a.PRACTICES, ['readme', 'docs', 'tests', 'e2e_tests', 'agent_instructions', 'openspec_directory', 'knowledge', 'ui_mockups']);

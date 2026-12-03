@@ -1,4 +1,5 @@
 // Groupings of fact rows. Every group keeps the ids of its rows, so a chart bar, a table row and a drill-down list are the same data.
+import { evidenceOf } from './health';
 import type { Marker, Row } from './rows';
 
 export interface Group { key: string; ids: string[]; active: number; code: number; health: number | null }
@@ -50,20 +51,19 @@ export function practices(rows: Row[], isUi: (row: Row) => boolean = () => true)
 /** Share of present among the repositories where the practice is known; null when none is known. */
 export const adoption = (p: Practice): number | null => (p.present.length + p.absent.length ? Math.round((p.present.length / (p.present.length + p.absent.length)) * 100) : null);
 
-export const BUCKETS = ['< 30 days', '30-90 days', '90-180 days', '> 180 days', 'no git history', 'unknown'] as const;
+export const BUCKETS = ['< 1 week', '1-4 weeks', '1-3 months', '3-6 months', '> 6 months', 'no evidence'] as const;
 export type Bucket = typeof BUCKETS[number];
 export const MARKS = ['active', 'inactive', 'unknown'] as const;
 
-/** Age of the last git activity (the last commit when there is one) in a bucket; no reflog and not-yet-read are different answers. */
+/** Age of the newest evidence (commit or file change) in a bucket; no evidence at all is its own bucket. */
 export function bucketOf(row: Row, now: Date): Bucket {
-  if (row.git_status === 'none') return 'no git history';
-  const t = row.last_commit_at ?? row.last_activity_at;
-  if (row.git_status !== 'observed' || !t) return 'unknown';
-  const days = (now.getTime() - Date.parse(t)) / 86_400_000;
-  return days < 30 ? '< 30 days' : days < 90 ? '30-90 days' : days < 180 ? '90-180 days' : '> 180 days';
+  const e = evidenceOf(row);
+  if (!e) return 'no evidence';
+  const days = (now.getTime() - e.at) / 86_400_000;
+  return days < 7 ? '< 1 week' : days < 28 ? '1-4 weeks' : days < 91 ? '1-3 months' : days < 182 ? '3-6 months' : '> 6 months';
 }
 
-/** Ids per owner's mark and age bucket. */
+/** Ids per effective activity and age bucket. */
 export function activityMatrix(rows: Row[], now: Date): Record<string, Record<Bucket, string[]>> {
   const out: Record<string, Record<Bucket, string[]>> = {};
   for (const mark of MARKS) out[mark] = Object.fromEntries(BUCKETS.map((b) => [b, [] as string[]])) as Record<Bucket, string[]>;

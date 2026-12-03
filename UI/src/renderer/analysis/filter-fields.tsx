@@ -4,7 +4,7 @@ import { useLanguage } from '@nikhilvijayakumar/prati';
 import type { Filters } from './model';
 
 export const ORIGINS: [string, string][] = [['github', 'GitHub'], ['gitlab', 'GitLab'], ['bitbucket', 'Bitbucket'], ['other', 'Other (GitHub Enterprise, self-hosted)'], ['local', 'Local (no hosted remote)']];
-export interface WorkspaceOption { root: string; status: string; name?: string | null }
+export interface WorkspaceOption { root: string; status: string; name?: string | null; activity_days?: number }
 export interface TechnologyOption { key: string; name: string; ecosystem: string; category?: string; stack?: boolean }
 
 /** The project filter fields shared by the Workspaces page and the Analysis view, so the two cannot drift apart. */

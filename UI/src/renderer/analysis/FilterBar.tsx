@@ -6,6 +6,12 @@ import { useLanguage } from '@nikhilvijayakumar/prati';
 import { ProjectFilterFields, type TechnologyOption, type WorkspaceOption } from './filter-fields';
 import { NO_FILTERS, isEmpty, saveFilters, sameFilters, type Filters } from './model';
 
+/** The activity window in force: that of the selected workspace, or a hint when all workspaces are shown. */
+function windowCaption(root: string, workspaces: WorkspaceOption[], t: Record<string, string>): string {
+  const days = workspaces.find((w) => w.root === root)?.activity_days;
+  return root && days ? t['dash.window'].replace('{days}', String(days)) : t['dash.windowEach'];
+}
+
 /** The collapsible filter panel of the Analysis area: closed by default, with Apply, Save, Clear and a chip per active filter. */
 export function FilterBar({ filters, saved, onApply, onSaved, workspaces, technologies, technologiesDisabled, activityEnabled }: {
   filters: Filters; saved: Filters; onApply: (f: Filters) => void; onSaved: (f: Filters) => void; workspaces: WorkspaceOption[]; technologies: TechnologyOption[];
@@ -34,6 +40,8 @@ export function FilterBar({ filters, saved, onApply, onSaved, workspaces, techno
         onClick={() => { setOpen(!open); setDraft(filters); }}>{t['analysis.filters']}</Button>
       {chips.map(([k, label]) => <Chip key={k} size="small" label={label} onDelete={() => apply({ ...filters, [k]: '' })} />)}
       {!isEmpty(filters) && sameFilters(filters, saved) && <Typography variant="caption" color="text.secondary">{t['analysis.saved']}</Typography>}
+      <Box sx={{ flex: 1 }} />
+      <Typography variant="caption" color="text.secondary">{windowCaption(filters.workspace, workspaces, t)}</Typography>
     </Stack>
     <Collapse in={open} unmountOnExit>
       <Box id="analysis-filters" component="form" sx={{ mt: 2, maxWidth: 420 }} onSubmit={(e: React.FormEvent) => { e.preventDefault(); apply(draft); }}>

@@ -20,6 +20,9 @@ write(path.join(healthy, '.git', 'config'), '[remote "origin"]\n\turl = https://
 const Z = '0'.repeat(40);
 write(path.join(healthy, '.git', 'logs', 'HEAD'), `${Z} ${Z} A <a@b.c> ${Math.floor(Date.now() / 1000) - 86400} +0000\tcommit: recent\n`);
 const docs = repo('docsonly'); write(path.join(docs, 'README.md')); write(path.join(docs, 'docs', 'guide.md'));
+const old = (dir, days) => { const stamp = new Date(Date.now() - days * 86_400_000); for (const f of fs.readdirSync(dir, { recursive: true, withFileTypes: true })) { if (f.isFile() && !f.parentPath.includes('.git')) fs.utimesSync(path.join(f.parentPath, f.name), stamp, stamp); } };
+old(path.join(root, 'nodocs'), 100);   // inactive under any window we try
+old(docs, 20);                         // inactive with the default 14 days, active with 30
 write(path.join(home, 'config.toml'), `[workspace]\nroots = ["${root.split(path.sep).join('/')}"]\n`);
 const binary = cliLauncher();
 const env = { ...process.env, VYASA_HOME: home, VYASA_CLI: binary, VYASA_CLAUDE_DIR: path.join(temp, 'none'), VYASA_CODEX_DIR: path.join(temp, 'none'), VYASA_OPENCODE_DB: path.join(temp, 'none.db') };
@@ -73,18 +76,54 @@ async function main() {
     await until(`document.querySelector('[role=region]').getAttribute('aria-label') === 'Lacking: Knowledge bundle' && document.querySelector('[role=region]').textContent.includes('nodocs')`);
 
     await evaluate(click('Activity'));
-    await until(`${text}.includes('no git history') && ${text}.includes('< 30 days')`);
-    assert.equal(await evaluate("document.querySelector('[role=region][aria-label=\"Decide: active or inactive\"]').textContent.includes('Active: last commit 1 days ago')"), true);   // a suggestion with its reason
-    assert.equal(await evaluate("document.querySelector('[role=region][aria-label=\"Decide: active or inactive\"] h6 .MuiChip-label').textContent"), '4');
-    await evaluate(click('Apply suggestions (1)'));
-    await until(`${text}.includes('Mark 1 repositories as suggested?')`);
-    await evaluate(click('Confirm'));
-    await until("document.querySelector('[role=region][aria-label=\"Decide: active or inactive\"] h6 .MuiChip-label').textContent === '3'");   // marked, and the list shrank
-    await evaluate("[...document.querySelectorAll('[role=region][aria-label=\"Decide: active or inactive\"] tr')].find(r => r.textContent.startsWith('nodocs')).querySelector('button:nth-of-type(2)').click()");
-    await until("document.querySelector('[role=region][aria-label=\"Decide: active or inactive\"] h6 .MuiChip-label').textContent === '2'");
+    await until(`${text}.includes('no evidence') && ${text}.includes('1-4 weeks') && ${text}.includes('3-6 months')`);
+    assert.equal(await evaluate(`${text}.includes('within the workspace window (14 days here')`), true);
+    assert.equal(await evaluate("!document.querySelector('[role=region][aria-label=\"Your marks (overrides)\"]')"), true);     // nobody marked anything: no overrides
+
+    // Overview: activity comes from evidence (healthy: files changed just now, a commit yesterday; docsonly 20 days; nodocs 100 days; emptyrepo nothing)
     await evaluate(click('Overview'));
-    await until(`${tile('Active')} === 'Active: 1' && ${tile('Inactive')} === 'Inactive: 1' && ${tile('Not marked')} === 'Not marked: 2'`);
-    assert.equal(await evaluate(tile('Need action')), 'Need action: 1');   // marking changed no health figure
+    await until(`${tile('Active')} === 'Active: 1' && ${tile('Inactive')} === 'Inactive: 2' && ${tile('Unknown activity')} === 'Unknown activity: 1'`);
+    await evaluate("document.querySelector('[aria-label^=\"Inactive:\"]').click()");
+    await until(`document.querySelector('[role=region]').textContent.includes('docsonly') && document.querySelector('[role=region]').textContent.includes('inactive: last file change 20 days ago (window 14)')`);
+    await evaluate(click('Close'));
+
+    // the window is a workspace setting: 30 days makes docsonly active
+    await evaluate(click('Workspaces'));
+    await until("[...document.querySelectorAll('button,[role=button]')].some(e => e.textContent.includes('Open →'))");
+    await evaluate("[...document.querySelectorAll('button,[role=button]')].find(e => e.textContent.includes('Open →')).click()");
+    await until("!!document.querySelector('input[aria-label=\"Days\"]') && document.querySelector('input[aria-label=\"Days\"]').value === '14'");
+    const days = (v) => `(() => { const i = document.querySelector('input[aria-label="Days"]'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, ${JSON.stringify(v)}); i.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`;
+    await evaluate(days('0'));
+    await until("[...document.querySelectorAll('button')].find(b => b.textContent === 'Save').disabled");      // invalid values cannot be saved
+    await evaluate(days('abc'));
+    await until("[...document.querySelectorAll('button')].find(b => b.textContent === 'Save').disabled");
+    await evaluate(days('30'));
+    await until("![...document.querySelectorAll('button')].find(b => b.textContent === 'Save').disabled");
+    await evaluate(click('Save'));
+    await until("document.querySelector('input[aria-label=\"Days\"]').value === '30' && [...document.querySelectorAll('button')].find(b => b.textContent === 'Save').disabled");
+    await evaluate(click('Analysis'));
+    await until(`${tile('Active')} === 'Active: 2' && ${tile('Inactive')} === 'Inactive: 1' && ${text}.includes('Active = activity within 30 days') === false`);
+    assert.equal(await evaluate(`${text}.includes('Active = activity within the workspace window')`), true);   // all workspaces: the caption does not claim one window
+
+    // an override wins over the evidence, disagrees with it, and can be cleared
+    const ipc = (channel, payload) => `window.electronAPI.invoke(${JSON.stringify(channel)}, ${JSON.stringify(payload)})`;
+    const id = await evaluate(`${ipc('vyasa:search', { query: 'healthy' })}.then(r => r.data.projects[0].project_id)`);
+    await evaluate(`${ipc('vyasa:activity', { id, activity: 'inactive' })}.then(() => true)`);
+    await evaluate(click('Workspaces')); await evaluate(click('Analysis'));
+    await until(`${tile('Active')} === 'Active: 1' && ${tile('Inactive')} === 'Inactive: 2'`);                   // the mark overrides yesterday's commit
+    await evaluate(click('Activity'));
+    await until("!!document.querySelector('[role=region][aria-label=\"Your marks (overrides)\"]')");
+    assert.equal(await evaluate("document.querySelector('[role=region][aria-label=\"Your marks (overrides)\"] h6 .MuiChip-label').textContent"), '1');
+    const regionText = await evaluate("document.querySelector('[role=region][aria-label=\"Your marks (overrides)\"]').textContent");
+    assert.match(regionText, /Active: last file change 0 days ago/, regionText);   // the newest evidence wins: files written just now beat yesterday's commit
+    assert.equal(await evaluate(`${text}.includes('Marked inactive but recently active (1)')`), true);
+    await evaluate(click('Marked inactive but recently active (1)'));
+    await until(`document.querySelector('[role=region]').textContent.includes('last file change 0 days ago (window 30)')`);
+    await evaluate(click('Close'));
+    await evaluate(click('Clear override', "document.querySelector('[role=region][aria-label=\"Your marks (overrides)\"]')"));
+    await until("!document.querySelector('[role=region][aria-label=\"Your marks (overrides)\"]')");
+    await evaluate(click('Overview'));
+    await until(`${tile('Active')} === 'Active: 2' && ${tile('Inactive')} === 'Inactive: 1'`);                   // derived again
 
     // filters: apply narrows every tab, a chip names it, clear restores
     await evaluate(click('Overview'));
