@@ -85,6 +85,17 @@ Active or inactive is no longer something the owner has to mark. Vyasa decides f
 
 Consequences: the rules "marked active but idle" and "marked inactive but recently active" compare the owner's override with the evidence and use the workspace window instead of fixed 90 and 30 days; "activity not decided" disappears; the Activity tab shows the automatic result, the overrides and where they disagree with the evidence.
 
+## 3c. Workspace rules: authoring, approval and consent (owner decision 2026-12-03)
+
+The owner wants each workspace to carry **extra rules judged by agents**, set up with an agent's help:
+
+- **Authoring**: the owner describes a rule; a coding agent drafts its prompt and workflow (ordered steps, each an agent task and a skill). The draft is handed back through the Vyasa command line like any run and is saved as a *draft*.
+- **Visual review and approval**: the UI draws the workflow as a step graph. The owner edits and then **approves**. Approval is for one exact version: any edit withdraws it. Only approved rules can run.
+- **Evaluation**: once approved, every repository of the workspace (or a chosen subset) is evaluated against the rule by the chosen agent, and the results sit next to the built-in rules in the dashboard.
+- **Consent**: a run is planned first (repositories × rules, the agent, how many would be skipped as fresh) and starts only on confirmation; it runs one repository at a time and can be cancelled. Agent permission prompts stay visible.
+- **Workspace brief** (owner, 2026-12-03): each workspace records what it is focused on, what to look at and why, and the agents it needs; agents read it with every rule task, and the owner can open an agent terminal at the workspace folder to talk rules and workflows through.
+- Delivery: sections 3 and 4 items 3 and 4 are delivered together as `be-workspace-rules` (rule files, approval, plan and runs, `vyasa rule task|submit`, results, staleness), then `ui-workspace-rules`. Moving the built-in facts rules from the UI to the backend is deferred; built-in rules keep running in the dashboard unchanged.
+
 ## 4. Delivery (OpenSpec changes, in order)
 
 0. Done: removed the duplicate "Token usage" nav item (`e4f341c`).

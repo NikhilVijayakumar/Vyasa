@@ -6,6 +6,7 @@ Each function returns the shared envelope and raises ``IndexStoreError`` with a 
 from __future__ import annotations
 
 import os
+from contextlib import contextmanager
 from collections.abc import Callable, Mapping
 from datetime import datetime, timezone
 from pathlib import Path
@@ -17,11 +18,11 @@ from vyasa.adapters.sqlite.database import open_index
 from vyasa.application import profile_context
 from vyasa.application import analysis
 from vyasa.application import query as queries
-from vyasa.application import usage
+from vyasa.application import rules, usage
 from vyasa.application.configuration.workspace import check_roots, data_directory, load_workspace_config
 from vyasa.application.configuration.workspace_add import add_workspace, remove_workspace
 from vyasa.application.configuration.workspace_names import read_name, write_name
-from vyasa.application.configuration import workspace_settings
+from vyasa.application.configuration import workspace_profile, workspace_settings
 from vyasa.application.indexing.store import index_path
 from vyasa.application.scanning.frameworks import default_registry
 from vyasa.domain.index import INTERNAL_ERROR, INVALID_INPUT, UNAVAILABLE, IndexStoreError
@@ -29,7 +30,7 @@ from vyasa.domain.profile import profile_guide as _profile_guide
 from vyasa.domain.report import report_template as _report_template
 from vyasa.domain.workspace_config import NotConfigured
 
-CAPABILITIES = {"project_scan": 1, "project_activity": 1, "workspace_add": 1, "workspace_remove": 1,"inventory_sort": 1, "agent_usage": 1, "repo_analysis": 1, "workspace_settings": 1}
+CAPABILITIES = {"project_scan": 1, "project_activity": 1, "workspace_add": 1, "workspace_remove": 1, "workspace_rules": 1, "workspace_profile": 1, "inventory_sort": 1, "agent_usage": 1, "repo_analysis": 1, "workspace_settings": 1}
 NO_INDEX = "The index is not available. Run a scan first."
 
 
@@ -73,10 +74,43 @@ def workspaces(environ: Mapping[str, str]) -> dict:
     if isinstance(config, NotConfigured):
         raise IndexStoreError(UNAVAILABLE, config.reason)
     days = _activity_days(environ)
+    profiles = _profiles(environ)
     return _envelope({"workspaces": [
         {"root": str(item.root), "status": item.status, "name": read_name(data_directory(environ), item.root),
-         "activity_days": days.get(str(item.root), workspace_settings.DEFAULT_ACTIVITY_DAYS)}
+         "activity_days": days.get(str(item.root), workspace_settings.DEFAULT_ACTIVITY_DAYS),
+         **profiles.get(str(item.root), workspace_profile.EMPTY)}
         for item in check_roots(config)]})
+
+
+def _profiles(environ: Mapping[str, str]) -> dict[str, dict]:
+    """The stored workspace profiles; listing works without an index and never migrates one."""
+    path = index_path(environ)
+    if not path.is_file():
+        return {}
+    try:
+        connection = open_index(path, read_only=True)
+        try:
+            return workspace_profile.read_all(connection)
+        finally:
+            connection.close()
+    except (IndexStoreError, OSError):
+        return {}
+
+
+def workspace_set_profile(environ: Mapping[str, str], root: object, focus: object, look_for: object, agents: object) -> dict:
+    config = load_workspace_config(None, environ)
+    if isinstance(config, NotConfigured):
+        raise IndexStoreError(UNAVAILABLE, config.reason)
+    if not isinstance(root, str) or not root:
+        raise IndexStoreError(INVALID_INPUT, "root must be a configured workspace root")
+    configured = selected_root(config, root)
+    profile = workspace_profile.validate(focus, look_for, agents)
+    connection = open_index(index_path(environ))  # a profile may be written before the first scan
+    try:
+        workspace_profile.write(connection, str(configured), profile)
+    finally:
+        connection.close()
+    return _envelope({"root": str(configured), **profile})
 
 
 def _activity_days(environ: Mapping[str, str]) -> dict[str, int]:
@@ -236,3 +270,130 @@ def analysis_repos(environ: Mapping[str, str], *, workspace: str | None = None, 
             raise IndexStoreError(UNAVAILABLE, config.reason)
         resolved = str(selected_root(config, workspace))
     return read(environ, analysis.list_repos, workspace=resolved, **options)
+
+
+# -- workspace rules ---------------------------------------------------------------------------------------------
+
+@contextmanager
+def _rule_writer(environ: Mapping[str, str]):
+    connection = open_index(index_path(environ))  # created and migrated: rules may be approved before the first scan
+    try:
+        yield connection
+    finally:
+        connection.close()
+
+
+@contextmanager
+def _rule_reader(environ: Mapping[str, str]):
+    path = index_path(environ)
+    connection = open_index(path, read_only=True) if path.is_file() else None
+    try:
+        yield connection
+    finally:
+        if connection is not None:
+            connection.close()
+
+
+def _rule_root(environ: Mapping[str, str], root: object) -> str:
+    config = load_workspace_config(None, environ)
+    if isinstance(config, NotConfigured):
+        raise IndexStoreError(UNAVAILABLE, config.reason)
+    if not isinstance(root, str) or not root:
+        raise IndexStoreError(INVALID_INPUT, "root must be a configured workspace root")
+    return str(selected_root(config, root))
+
+
+def _workspace_repos(connection, root: str) -> list[dict]:
+    """The repositories of one workspace from the facts rows (an index without them gives none)."""
+    if connection is None:
+        return []
+    repos, cursor = [], None
+    while True:
+        page = analysis.list_repos(connection, workspace=root, limit=analysis.MAX_LIMIT, cursor=cursor)["data"]
+        repos += page["repos"]
+        cursor = page["page"]["next_cursor"]
+        if not cursor:
+            return repos
+
+
+def rule_list(environ: Mapping[str, str], root: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_reader(environ) as connection:
+        return _envelope({"rules": rules.read_rules(environ, root, connection)})
+
+
+def rule_get(environ: Mapping[str, str], root: object, rule_id: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_reader(environ) as connection:
+        return _envelope(rules.get_rule(environ, root, connection, rule_id))
+
+
+def rule_save(environ: Mapping[str, str], root: object, rule: object) -> dict:
+    root = _rule_root(environ, root)
+    saved = rules.save_rule(environ, root, rule)
+    with _rule_reader(environ) as connection:
+        found = rules.get_rule(environ, root, connection, saved["id"])
+    return _envelope({"id": found["id"], "hash": found["hash"], "status": found["status"]})
+
+
+def rule_delete(environ: Mapping[str, str], root: object, rule_id: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_writer(environ) as connection:
+        return _envelope(rules.delete_rule(environ, root, connection, rule_id))
+
+
+def rule_approve(environ: Mapping[str, str], root: object, rule_id: object, digest: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_writer(environ) as connection:
+        return _envelope(rules.approve(connection, environ, root, rule_id, digest))
+
+
+def rule_author_start(environ: Mapping[str, str], root: object, description: object, agent: object = None) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_writer(environ) as connection:
+        return _envelope(rules.author_start(connection, root, description, agent))
+
+
+def rule_run_plan(environ: Mapping[str, str], root: object, rule_ids: object, project_ids: object, agent: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_writer(environ) as connection:
+        return _envelope(rules.plan(connection, environ, root, rule_ids, project_ids, agent, _workspace_repos(connection, root)))
+
+
+def rule_run_start(environ: Mapping[str, str], plan_id: object) -> dict:
+    with _rule_writer(environ) as connection:
+        return _envelope(rules.start(connection, environ, plan_id))
+
+
+def rule_run_next(environ: Mapping[str, str], root: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_writer(environ) as connection:
+        return _envelope({"run": rules.next_run(connection, root)})
+
+
+def rule_run_cancel(environ: Mapping[str, str], root: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_writer(environ) as connection:
+        return _envelope(rules.cancel(connection, root))
+
+
+def rule_run_list(environ: Mapping[str, str], root: object, limit: object = 100) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_reader(environ) as connection:
+        return _envelope(rules.list_runs(connection, root, limit) if rules.ready(connection) else {"runs": []})
+
+
+def rule_task(environ: Mapping[str, str], run_id: object) -> str:
+    with _rule_writer(environ) as connection:
+        return rules.task_text(connection, environ, run_id)
+
+
+def rule_submit(environ: Mapping[str, str], run_id: object, answer: object) -> dict:
+    with _rule_writer(environ) as connection:
+        return _envelope(rules.submit(connection, environ, run_id, answer))
+
+
+def rule_results(environ: Mapping[str, str], root: object, rule_id: object = None, project_id: object = None) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_reader(environ) as connection:
+        return _envelope(rules.results(connection, environ, root, _workspace_repos(connection, root), rule_id, project_id))

@@ -42,6 +42,16 @@ const make = (over = {}) => new TerminalService({
   assert.equal(t.active, 1);
   t.close(a.id); assert.equal(t.active, 0);
   assert.throws(() => t.close('t99'), /No such terminal/);
+  // an agent at a workspace folder: same list, same checks, the folder given by the caller
+  calls.length = 0;
+  assert.throws(() => t.startIn('rm', folder, 'w'), /not in the list/);
+  assert.throws(() => t.startIn('opencode', folder, 'w'), /not found on PATH/);
+  assert.throws(() => t.startIn('claude', path.join(folder, 'missing'), 'w'), /no folder/);
+  assert.equal(calls.length, 0, 'nothing spawned on any failure');
+  const w = t.startIn('claude', folder, 'Tools');
+  assert.deepEqual(calls[0], ['spawn', '/bin/claude', [], folder], 'bare, in the workspace folder');
+  assert.deepEqual(events.at(-1), ['terminal:opened', { id: w.id, title: 'Tools', subtitle: 'Claude Code', kind: 'agent' }]);
+  t.close(w.id);
   const viaCmd = make({ platform: 'win32', find: () => 'C:\\x\\claude.cmd' });
   await viaCmd.start('claude', 'p', undefined);
   assert.deepEqual(calls.at(-1).slice(1, 3), ['cmd.exe', '/d /s /c ""C:\\x\\claude.cmd""'], 'a .cmd goes through cmd as one raw, doubly-quoted line');

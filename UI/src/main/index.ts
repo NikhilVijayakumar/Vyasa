@@ -122,6 +122,15 @@ function registerHandlers(): void {
     const { agent, projectId, checkoutId, cols, rows, title } = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>;
     return terminals.start(agent, projectId, checkoutId, cols, rows, title);
   }));
+  // An agent at a workspace folder (to talk through rules and workflows). The folder must be one the backend lists as a configured root.
+  ipcMain.handle('terminal:start-workspace', (_e, input: unknown) => guarded(async () => {
+    const { agent, root, title } = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>;
+    if (typeof root !== 'string' || !root || root.length > 500) throw new BadRequest('Invalid workspace.');
+    const listed = await backend.call('workspace.list');
+    const found = (listed?.data?.workspaces ?? []).find((w: { root?: string }) => w.root === root);
+    if (!found) throw new BadRequest('The workspace is not a configured root.');
+    return terminals.startIn(agent, found.root, typeof title === 'string' && title.trim() ? title : found.name || found.root);
+  }));
   ipcMain.handle('terminal:input', (_e, input: unknown) => guarded(async () => { const { id, data } = (input ?? {}) as Record<string, unknown>; terminals.input(id, data); return {}; }));
   ipcMain.handle('terminal:resize', (_e, input: unknown) => guarded(async () => { const { id, cols, rows } = (input ?? {}) as Record<string, unknown>; terminals.resize(id, cols, rows); return {}; }));
   ipcMain.handle('terminal:close', (_e, id: unknown) => guarded(async () => { terminals.close(id); return {}; }));

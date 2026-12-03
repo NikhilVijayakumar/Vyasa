@@ -5,12 +5,18 @@ import { AgentBar, TerminalPanel, on, type Checkout } from './terminal';
 import { AnalysisShell } from './analysis/AnalysisShell';
 import { ProjectFilterFields } from './analysis/filter-fields';
 import { ActivityWindow } from './analysis/ActivityWindow';
+import { RulesPanel } from './rules/RulesPanel';
+import { RuleDetail } from './rules/RuleDetail';
+import { WorkspaceBrief } from './rules/WorkspaceBrief';
+import { useRuleQueue } from './rules/queue';
 import { DataTable, ThemeToggle, useLanguage, useTheme } from '@nikhilvijayakumar/prati';
 import {
   Alert, AppBar, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent,
   DialogContentText, DialogTitle, Divider, List, ListItemButton, ListItemText, Paper,
-  Stack, Tab, Tabs, TextField, Toolbar, Typography, MenuItem, Card, CardActionArea, CardContent
+  Stack, Tab, Tabs, TextField, Toolbar, Typography, MenuItem, Card, CardActionArea, CardContent, IconButton, Tooltip
 } from '@mui/material';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 
 declare const __APP_VERSION__: string;
 interface Envelope<T> { schema_version: string; data: T; meta?: { freshness?: string } }
@@ -19,7 +25,7 @@ interface SearchResult { projects: ProjectSummary[]; page: { next_cursor?: strin
 interface ProjectDetail { project_id: string; display_name: string; state: string; activity?: string; activity_mark?: string | null; checkouts: unknown[]; profile?: unknown; identity?: unknown; review_candidates?: unknown[] }
 interface ScanResult { status: string; output: string; warning: string }
 interface ProjectScanResult { project_id: string; run_id: string; status: 'completed' | 'partial' | 'failed'; checkouts: { checkout_id: number; status: string; reason: string | null }[] }
-interface Workspace { root: string; status: string; name?: string | null; activity_days?: number }
+interface Workspace { root: string; status: string; name?: string | null; activity_days?: number; focus?: string; look_for?: string; agents?: string[] }
 interface Technology { key: string; name: string; category: string; ecosystem: string; stack?: boolean }
 const ipc = new IpcService();
 interface ElectronBridge { electronAPI: { on: (event: string, listener: (data: unknown) => void) => () => void } }
@@ -79,15 +85,18 @@ export function Desktop(): React.JSX.Element {
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const searchRequest = useRef(0);
   const [scanOpen, setScanOpen] = useState(false);
-  const [analysisRefresh, setAnalysisRefresh] = useState(0);   // bumped after a scan so the open Analysis area reloads its facts
+  const [analysisRefresh, setAnalysisRefresh] = useState(0);
+  const [ruleScreen, setRuleScreen] = useState<{ id: string | null } | null>(null);   // the detail screen of one rule (null id: a new rule)
+  const ruleQueue = useRuleQueue(() => setAnalysisRefresh((n) => n + 1));   // bumped after a scan so the open Analysis area reloads its facts
   const [scanProgress, setScanProgress] = useState<{ roots_done: number; roots_total: number } | null>(null);
   const [projectScanOpen, setProjectScanOpen] = useState(false);
   const [projectScanSupported, setProjectScanSupported] = useState(false);
   const [projectScanResult, setProjectScanResult] = useState<ProjectScanResult | null>(null);
-  const [removeOpen, setRemoveOpen] = useState(false);
+  const [removeRoot, setRemoveRoot] = useState('');  // the workspace awaiting removal confirmation; empty when the dialog is closed
   const [removeError, setRemoveError] = useState('');
   const [nameOpen, setNameOpen] = useState(false);
   const [nameInput, setNameInput] = useState('');
+  const [nameRoot, setNameRoot] = useState('');  // the workspace being renamed
   const [nameError, setNameError] = useState('');
   const [nameSaving, setNameSaving] = useState(false);
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
@@ -169,18 +178,19 @@ export function Desktop(): React.JSX.Element {
   };
   const saveWorkspaceName = async (): Promise<void> => {
     setNameSaving(true); setNameError('');
-    const result = await ipc.invoke<Envelope<{ root: string; name: string }>>('vyasa:workspace-name', { root: workspace, name: nameInput });
+    const result = await ipc.invoke<Envelope<{ root: string; name: string }>>('vyasa:workspace-name', { root: nameRoot, name: nameInput });
     setNameSaving(false);
     if (result.isSuccess) { setNameOpen(false); loadStatus(); }
     else setNameError(result.statusMessage || t['common.error']);
   };
   const removeWorkspace = async (): Promise<void> => {
-    const result = await ipc.invoke<Envelope<{ root: string }>>('vyasa:workspace-remove', { root: workspace });
+    const result = await ipc.invoke<Envelope<{ root: string }>>('vyasa:workspace-remove', { root: removeRoot });
     if (result.isSuccess) {
-      setRemoveOpen(false); setWsDetail(false); setWorkspace(''); setSelected(null); setItems([]);
-      loadStatus(); setAnalysisRefresh((n) => n + 1);
+      if (removeRoot === workspace) { setWsDetail(false); setWorkspace(''); setSelected(null); setItems([]); }
+      setRemoveRoot(''); loadStatus(); setAnalysisRefresh((n) => n + 1);
     } else setRemoveError(result.statusMessage || t['common.error']);
   };
+  const openName = (root: string, name?: string | null): void => { setNameRoot(root); setNameInput(name || ''); setNameError(''); setNameOpen(true); };
   const openAdd = (): void => { setAddName(''); setAddPath(''); setAddError(''); setAddOpen(true); };
   const browseFolder = async (): Promise<void> => {
     const result = await ipc.invoke<{ path: string | null }>('vyasa:pick-folder');
@@ -289,7 +299,10 @@ export function Desktop(): React.JSX.Element {
     <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
       <AppBar position="static" color="transparent" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
         <Toolbar><Typography variant="body2" color="text.secondary">{t['app.tagline']}</Typography>
-          <Box sx={{ flex: 1 }} /><Chip size="small" label={statusState.data?.meta?.freshness || t['common.unknown']} /><ThemeToggle themeContext={themeContext} />
+          <Box sx={{ flex: 1 }} />{ruleQueue.state && <Stack direction="row" spacing={1} alignItems="center" sx={{ mr: 2 }} role="status">
+            <Chip size="small" color="primary" label={`${t['rules.queue']}: ${ruleQueue.state.message}${ruleQueue.state.left ? ` · ${t['rules.queueLeft'].replace('{n}', String(ruleQueue.state.left))}` : ''}`} />
+            {ruleQueue.state.label && <Button size="small" color="error" onClick={ruleQueue.cancel}>{t['rules.cancelQueue']}</Button>}
+          </Stack>}<Chip size="small" label={statusState.data?.meta?.freshness || t['common.unknown']} /><ThemeToggle themeContext={themeContext} />
         </Toolbar>
       </AppBar>
       <Box component="main" sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 3, display: page === 'work' ? 'none' : 'block' }}>
@@ -305,28 +318,33 @@ export function Desktop(): React.JSX.Element {
           {scanResult && <Alert severity={scanResult.status === 'partial' ? 'warning' : 'success'} sx={{ mb: 2 }}>{scanResult.status === 'partial' ? t['index.partial'] : t['index.completed']}: {scanResult.output}</Alert>}
           {page !== 'settings' && workspaceState.isError && !noIndex(workspaceState.statusMessage) && <Alert severity="error" sx={{ mb: 2 }}>{workspaceState.statusMessage} <Button onClick={loadStatus}>{t['common.retry']}</Button></Alert>}
 
-          {page === 'workspaces' && (!wsDetail || !workspace ? <>
+          {page === 'workspaces' && wsDetail && workspace && ruleScreen && <RuleDetail root={workspace} ruleId={ruleScreen.id} onBack={() => setRuleScreen(null)} onChanged={() => setAnalysisRefresh((n) => n + 1)} />}
+          {page === 'workspaces' && !ruleScreen && (!wsDetail || !workspace ? <>
             <Stack direction="row" spacing={1} sx={{ mb: 2 }}>
               <Button variant="contained" disabled={!capabilities.workspace_add} onClick={openAdd}>{t['workspace.add']}</Button>
               <Button disabled={!workspaces.length} onClick={() => { setScanWorkspace(''); setScanOpen(true); }}>{t['workspace.scanAll']}</Button>
             </Stack>
             {!workspaces.length && <Paper variant="outlined" sx={{ p: 4, textAlign: 'center' }}><Typography color="text.secondary">{t['workspace.none']}</Typography></Paper>}
             <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 2 }}>
-              {workspaces.map((item) => <Card key={item.root} elevation={2} sx={{ transition: 'box-shadow .15s, transform .15s', '&:hover': { boxShadow: 8, transform: 'translateY(-2px)' } }}>
+              {workspaces.map((item) => <Card key={item.root} elevation={2} sx={{ position: 'relative', transition: 'box-shadow .15s, transform .15s', '&:hover': { boxShadow: 8, transform: 'translateY(-2px)' } }}>
                 <CardActionArea onClick={() => { setWorkspace(item.root); setWsDetail(true); }} sx={{ height: '100%' }}>
-                  <CardContent>
+                  <CardContent sx={{ pb: 7 }}>
                     <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={1}>
                       <Typography variant="h6" noWrap sx={{ textTransform: "none" }}>{folderLabel(item)}</Typography>
                       <Chip size="small" color={item.status === 'accessible' ? 'success' : 'warning'} label={item.status} />
                     </Stack>
                     <Typography variant="body2" color="text.secondary" sx={{ mt: 1, overflowWrap: 'anywhere' }}>{item.root}</Typography>
-                    <Typography variant="caption" color="primary" sx={{ mt: 2, display: 'block' }}>{t['workspace.open']}</Typography>
                   </CardContent>
                 </CardActionArea>
+                <Stack direction="row" spacing={0.5} sx={{ position: 'absolute', right: 8, bottom: 8 }}>
+                  <Tooltip title={t['workspace.nameAction']}><IconButton size="small" aria-label={`${t['workspace.nameAction']}: ${folderLabel(item)}`} onClick={() => openName(item.root, item.name)}><EditOutlinedIcon fontSize="small" /></IconButton></Tooltip>
+                  {capabilities.workspace_remove && <Tooltip title={t['workspace.remove']}><IconButton size="small" color="error" aria-label={`${t['workspace.remove']}: ${folderLabel(item)}`}
+                    onClick={() => { setRemoveError(''); setRemoveRoot(item.root); }}><DeleteOutlineIcon fontSize="small" /></IconButton></Tooltip>}
+                </Stack>
               </Card>)}
             </Box>
           </> : <Stack spacing={2}>
-            <Button sx={{ alignSelf: 'flex-start' }} onClick={() => { setWsDetail(false); setWorkspace(''); setQuery(''); setTechnology(''); setOrigin(''); setActivity(''); setCode(''); setDocs(''); }}>{t['workspace.back']}</Button>
+            <Button sx={{ alignSelf: 'flex-start' }} onClick={() => { setRuleScreen(null); setWsDetail(false); setWorkspace(''); setQuery(''); setTechnology(''); setOrigin(''); setActivity(''); setCode(''); setDocs(''); }}>{t['workspace.back']}</Button>
             <Paper variant="outlined" sx={{ p: 3 }}>
               {(() => { const current = workspaces.find((w) => w.root === workspace); return <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={2} flexWrap="wrap" useFlexGap>
                 <Box sx={{ minWidth: 0 }}>
@@ -335,13 +353,20 @@ export function Desktop(): React.JSX.Element {
                 </Box>
                 <Stack direction="row" spacing={1} alignItems="center">
                   {current && <Chip size="small" color={current.status === 'accessible' ? 'success' : 'warning'} label={current.status} />}
-                  <Button onClick={() => { setNameInput(current?.name || ''); setNameError(''); setNameOpen(true); }}>{t['workspace.nameAction']}</Button>
+                  <Button onClick={() => openName(workspace, current?.name)}>{t['workspace.nameAction']}</Button>
                   <Button variant="contained" onClick={() => { setScanWorkspace(workspace); setScanOpen(true); }}>{t['workspace.scanThis']}</Button>
-                  <Button color="error" disabled={!capabilities.workspace_remove} onClick={() => { setRemoveError(''); setRemoveOpen(true); }}>{t['workspace.remove']}</Button>
                 </Stack>
               </Stack>; })()}
               {capabilities.workspace_settings && <ActivityWindow root={workspace} days={workspaces.find((w) => w.root === workspace)?.activity_days ?? 14} onSaved={() => { loadStatus(); setAnalysisRefresh((n) => n + 1); }} />}
             </Paper>
+            {(capabilities.workspace_profile || capabilities.workspace_rules) && <Paper variant="outlined" sx={{ p: 2 }}>
+              <Typography variant="h6">{t['ws.section']}</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{t['ws.sectionHint']}</Typography>
+              {capabilities.workspace_profile && (() => { const w = workspaces.find((x) => x.root === workspace); return <WorkspaceBrief embedded root={workspace} name={w ? folderLabel(w) : workspace} rulesEnabled={Boolean(capabilities.workspace_rules)}
+                profile={{ focus: w?.focus ?? '', look_for: w?.look_for ?? '', agents: w?.agents ?? [] }} onSaved={loadStatus} />; })()}
+              {capabilities.workspace_profile && capabilities.workspace_rules && <Divider sx={{ my: 3 }} />}
+              {capabilities.workspace_rules && <RulesPanel embedded root={workspace} preferred={workspaces.find((x) => x.root === workspace)?.agents} queue={{ startQueue: ruleQueue.startQueue, watchAuthor: ruleQueue.watchAuthor, busy: ruleQueue.state !== null }} onChanged={() => setAnalysisRefresh((n) => n + 1)} onOpen={(id) => setRuleScreen({ id })} refreshKey={analysisRefresh} />}
+            </Paper>}
             <Paper variant="outlined" sx={{ p: 2 }}>
               <Typography variant="h6">{t['workspace.projects']}</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{t['workspace.projectsHint']}</Typography>
@@ -394,9 +419,9 @@ export function Desktop(): React.JSX.Element {
       <DialogActions><Button disabled={addSaving} onClick={() => setAddOpen(false)}>{t['index.cancel']}</Button>
         <Button variant="contained" disabled={addSaving || !addPath.trim()} onClick={() => { void addWorkspace(); }}>{t['workspace.add']}</Button></DialogActions>
     </Dialog>
-    <Dialog open={removeOpen} onClose={() => setRemoveOpen(false)}><DialogTitle>{t['workspace.removeTitle']}</DialogTitle>
-      <DialogContent><DialogContentText>{t['workspace.removeHelp']}</DialogContentText>{removeError && <Alert severity="error" sx={{ mt: 2 }}>{removeError}</Alert>}</DialogContent>
-      <DialogActions><Button onClick={() => setRemoveOpen(false)}>{t['index.cancel']}</Button><Button color="error" variant="contained" onClick={() => { void removeWorkspace(); }}>{t['workspace.remove']}</Button></DialogActions>
+    <Dialog open={Boolean(removeRoot)} onClose={() => setRemoveRoot('')}><DialogTitle>{t['workspace.removeTitle']}</DialogTitle>
+      <DialogContent><DialogContentText sx={{ overflowWrap: 'anywhere' }}><strong>{(() => { const w = workspaces.find((x) => x.root === removeRoot); return w ? folderLabel(w) : removeRoot; })()}</strong><br />{removeRoot}<br /><br />{t['workspace.removeHelp']}</DialogContentText>{removeError && <Alert severity="error" sx={{ mt: 2 }}>{removeError}</Alert>}</DialogContent>
+      <DialogActions><Button onClick={() => setRemoveRoot('')}>{t['index.cancel']}</Button><Button color="error" variant="contained" onClick={() => { void removeWorkspace(); }}>{t['workspace.remove']}</Button></DialogActions>
     </Dialog>
     <Dialog open={scanOpen}onClose={() => setScanOpen(false)}><DialogTitle>{t['index.refresh']}</DialogTitle>
       <DialogContent><DialogContentText>{t['index.confirm']}</DialogContentText><TextField select fullWidth sx={{ mt: 2 }} label={t['workspace.select']} value={scanWorkspace} onChange={(e) => setScanWorkspace(e.target.value)}>

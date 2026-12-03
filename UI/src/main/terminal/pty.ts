@@ -94,6 +94,15 @@ export class TerminalService {
     return this.launch(program, [], folder, project, AGENTS[agent]!.label, 'agent', cols, rows);
   }
 
+  /** Start an agent in a workspace folder. The caller has checked the folder is a configured workspace root (it never comes from the renderer unchecked). */
+  startIn(agent: unknown, folder: string, title: string, cols?: unknown, rows?: unknown): { id: string } {
+    if (typeof agent !== 'string' || !Object.prototype.hasOwnProperty.call(AGENTS, agent)) throw new Error('That program is not in the list.');
+    const program = this.program(agent);
+    if (!program) throw new Error(`${AGENTS[agent]!.label} was not found on PATH (looked for "${AGENTS[agent]!.program}").`);
+    if (!isFolder(folder)) throw new Error('There is no folder to work in: the workspace folder does not exist.');
+    return this.launch(program, [], folder, title.trim().slice(0, 80) || folder, AGENTS[agent]!.label, 'agent', cols, rows);
+  }
+
   /** Run a registered program (an application) in a new tab. The caller has already checked the file and folder. */
   openProgram(program: string, args: string[], cwd: string, title: string): { id: string } {
     return this.launch(program, args, cwd, title, 'App', 'app');
