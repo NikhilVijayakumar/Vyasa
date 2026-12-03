@@ -7,7 +7,7 @@
 ## Approach
 
 - **Domain** `domain/rules.py`: the rule shape, id and size limits, `validate_rule`, the result contract and `sanitize_text`. Pure functions.
-- **Files** `application/rules.py` (files, approval, runs and results in one module): read and write the OKF markdown in `<data>/rules/<workspace-key>/`, atomic writes (temp file and `os.replace`, as in `workspace_add`), hash of the bytes. Front matter holds the fields; steps are a YAML list parsed with the existing safe front-matter reader (no code evaluation).
+- **Files** `application/rules.py` (files, approval, runs and results in one module): read and write the OKF markdown in `<data>/rules/<workspace-key>/`, atomic writes (temp file and `os.replace`, as in `workspace_add`), hash of the bytes. Front matter lines are `key: <JSON value>` (valid YAML), parsed with `json.loads` per line: nothing is evaluated and no YAML dependency is added.
 - **Approval** approval over `rule_approvals`: status = `approved` when the stored hash equals the file hash, so editing needs no extra bookkeeping.
 - **Runs** runs over `rule_plans`, `rule_runs`, `rule_results`: plan computes counts from `analysis.list_repos` facts (selected repositories) and the latest fresh results; `start` creates queued runs in one transaction and marks the plan used; `next` promotes one queued run to running inside a transaction guarded by "no other running run for this root"; `submit` validates, stores the result and closes the run in one transaction; `cancel` marks queued and running runs cancelled.
 - **Author runs** use the same table with `kind='author'` and no project; submit validates the answer as a rule, refuses an existing id, and saves it as a draft.
