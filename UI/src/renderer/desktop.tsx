@@ -94,6 +94,8 @@ export function Desktop(): React.JSX.Element {
   const checkoutsState = useSelectedRequest<{ checkouts: Checkout[] }>(selected, 'vyasa:checkouts');
   const [wsDetail, setWsDetail] = useState(false);
   const [origin, setOrigin] = useState('');
+  const [code, setCode] = useState('');   // '' | 'yes' | 'no': does the repository have source code
+  const [docs, setDocs] = useState('');   // '' | 'yes' | 'no': does it have documentation
   const [addOpen, setAddOpen] = useState(false);
   const [addName, setAddName] = useState('');
   const [addPath, setAddPath] = useState('');
@@ -123,7 +125,7 @@ export function Desktop(): React.JSX.Element {
     void executeSearch(async () => {
       const result = await ipc.invoke<Envelope<SearchResult>>('vyasa:search', {
         query: query.trim() || undefined, technology: technology.trim() || undefined,
-        workspace: workspace || undefined, activity: activity || undefined, sort: sort || undefined, marker: page === 'spec' ? 'openspec_directory' : undefined, provider: origin || undefined, cursor
+        workspace: workspace || undefined, activity: activity || undefined, sort: sort || undefined, marker: page === 'spec' ? 'openspec_directory' : undefined, provider: origin || undefined, has_code: code ? code === 'yes' : undefined, has_documentation: docs ? docs === 'yes' : undefined, cursor
       });
       if (request === searchRequest.current && result.isSuccess && result.data) {
         const data = result.data.data;
@@ -140,8 +142,8 @@ export function Desktop(): React.JSX.Element {
   useEffect(() => { loadStatus(); }, []);
   useEffect(() => (window as unknown as ElectronBridge).electronAPI.on('vyasa:scan-progress', (data) => setScanProgress(data as { roots_done: number; roots_total: number })), []);
   const cancelScan = (): void => { void ipc.invoke('vyasa:scan-cancel'); };
-  useEffect(() => { setItems([]); setNextCursor(null); search(); }, [page, workspace, technology, activity, sort, origin]); // Text search is submitted explicitly.
-  useEffect(() => { setSelected(null); }, [workspace, technology, activity, sort, origin]); // A page change keeps the open project; a filter change drops it.
+  useEffect(() => { setItems([]); setNextCursor(null); search(); }, [page, workspace, technology, activity, sort, origin, code, docs]); // Text search is submitted explicitly.
+  useEffect(() => { setSelected(null); }, [workspace, technology, activity, sort, origin, code, docs]); // A page change keeps the open project; a filter change drops it.
   useEffect(() => {
     setProjectScanOpen(false);
   }, [selected]);
@@ -231,6 +233,16 @@ export function Desktop(): React.JSX.Element {
     <TextField select size="small" label={t['origin.label']} value={origin} onChange={(e) => setOrigin(e.target.value)} fullWidth>
       <MenuItem value="">{t['origin.all']}</MenuItem>
       {ORIGINS.map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
+    </TextField>
+    <TextField select size="small" label={t['code.label']} value={code} onChange={(e) => setCode(e.target.value)} fullWidth>
+      <MenuItem value="">{t['code.all']}</MenuItem>
+      <MenuItem value="yes">{t['code.yes']}</MenuItem>
+      <MenuItem value="no">{t['code.no']}</MenuItem>
+    </TextField>
+    <TextField select size="small" label={t['docs.label']} value={docs} onChange={(e) => setDocs(e.target.value)} fullWidth>
+      <MenuItem value="">{t['docs.all']}</MenuItem>
+      <MenuItem value="yes">{t['docs.yes']}</MenuItem>
+      <MenuItem value="no">{t['docs.no']}</MenuItem>
     </TextField>
     <Button type="submit" variant="outlined">{t['projects.apply']}</Button>
   </Stack>;
@@ -336,7 +348,7 @@ export function Desktop(): React.JSX.Element {
               </Card>)}
             </Box>
           </> : <Stack spacing={2}>
-            <Button sx={{ alignSelf: 'flex-start' }} onClick={() => { setWsDetail(false); setWorkspace(''); setQuery(''); setTechnology(''); setOrigin(''); setActivity(''); }}>{t['workspace.back']}</Button>
+            <Button sx={{ alignSelf: 'flex-start' }} onClick={() => { setWsDetail(false); setWorkspace(''); setQuery(''); setTechnology(''); setOrigin(''); setActivity(''); setCode(''); setDocs(''); }}>{t['workspace.back']}</Button>
             <Paper variant="outlined" sx={{ p: 3 }}>
               {(() => { const current = workspaces.find((w) => w.root === workspace); return <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={2} flexWrap="wrap" useFlexGap>
                 <Box sx={{ minWidth: 0 }}>

@@ -50,6 +50,8 @@ const translations = { en: {
   'workspace.addHelp': 'Give the workspace a name and choose the folder that holds your projects. Vyasa only reads it.',
   'workspace.nameOptional': 'Optional. Shown on the card instead of the folder name.', 'workspace.pathLabel': 'Folder path', 'workspace.browse': 'Browse…',
   'origin.label': 'Origin', 'origin.all': 'All origins',
+  'code.label': 'Source code', 'code.all': 'Any', 'code.yes': 'Has source code', 'code.no': 'No source code (empty folder)',
+  'docs.label': 'Documentation', 'docs.all': 'Any', 'docs.yes': 'Has documentation', 'docs.no': 'No documentation',
   'workspace.scanThis': 'Scan this workspace', 'workspace.projectsHint': 'Search and filter the projects in this workspace. Select one to see its details and open it in a coding agent.',
   'common.retry': 'Retry', 'common.close': 'Close', 'common.loading': 'Loading…', 'common.error': 'Unable to load data',
   'common.unknown': 'Unknown', 'common.back': 'Back', 'common.unavailable': 'Not available',
