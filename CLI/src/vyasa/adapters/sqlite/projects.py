@@ -248,6 +248,10 @@ def _store_frameworks(connection: sqlite3.Connection, observation: int, found: F
         "INSERT INTO checkout_nested_manifests (observation_id, ecosystem, count) VALUES (?, ?, ?)",
         [(observation, ecosystem, count) for ecosystem, count in found.nested],
     )
+    connection.executemany(
+        "INSERT INTO checkout_components (observation_id, path, ecosystem, status, reason) VALUES (?, ?, ?, ?, ?)",
+        [(observation, c.path, c.ecosystem, c.status, c.reason) for c in found.components],
+    )
 
 
 def checkout_frameworks(connection: sqlite3.Connection, checkout_id: int) -> dict:
@@ -288,8 +292,13 @@ def checkout_frameworks(connection: sqlite3.Connection, checkout_id: int) -> dic
         {"key": t["key"], "scopes": json.loads(t["scopes"]), "manifests": json.loads(t["manifests"]), "detected_by": t["detected_by"]}
         for t in connection.execute(f"SELECT key, scopes, manifests, {source} FROM checkout_technologies WHERE observation_id = ? ORDER BY key", (observation,))
     ]
+    # A read never migrates: an index below schema 17 has no component table.
+    components = [
+        {"path": c["path"], "ecosystem": c["ecosystem"], "status": c["status"], "reason": c["reason"]}
+        for c in connection.execute("SELECT path, ecosystem, status, reason FROM checkout_components WHERE observation_id = ? ORDER BY path", (observation,))
+    ] if connection.execute("PRAGMA user_version").fetchone()[0] >= 17 else []
     return {"status": row["status"], "registry_version": row["frameworks_version"], "stopped_by": row["stopped_by"],
-            "observed_at": row["observed_at"], "ecosystems": ecosystems, "technologies": technologies}
+            "observed_at": row["observed_at"], "ecosystems": ecosystems, "technologies": technologies, "components": components}
 
 
 def checkout_markers(connection: sqlite3.Connection, checkout_id: int) -> dict:

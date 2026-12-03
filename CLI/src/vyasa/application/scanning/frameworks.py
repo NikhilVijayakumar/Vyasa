@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable
 from fnmatch import fnmatchcase
@@ -12,6 +13,10 @@ from vyasa.adapters.filesystem.manifest_reader import READ, ManifestRead, read_m
 
 from vyasa.domain.frameworks import (
     DEPENDENCY,
+    MAX_COMPONENT_DEPTH,
+    MAX_COMPONENTS,
+    NON_COMPONENT_DIRS,
+    ComponentResult,
     ENTRY_ECOSYSTEMS,
     FILE,
     KEY,
@@ -153,7 +158,7 @@ def merge_technologies(by_dependency: tuple[TechnologyFound, ...], by_file: tupl
     merged = {t.key: t for t in by_dependency}
     for t in by_file:
         have = merged.get(t.key)
-        merged[t.key] = t if have is None else TechnologyFound(have.key, have.scopes, tuple(sorted({*have.manifests, *t.manifests})), DEPENDENCY)
+        merged[t.key] = t if have is None else TechnologyFound(have.key, tuple(sorted({*have.scopes, *t.scopes})), tuple(sorted({*have.manifests, *t.manifests})), DEPENDENCY)
     return tuple(merged[k] for k in sorted(merged))
 
 
@@ -175,6 +180,39 @@ def _manifest(root: Path | str, name: str, ecosystem: str, limit: int, reader: C
     return ManifestResult(name, ecosystem, PARSED, None, dependencies, len(dependencies), parsed.skipped, parsed.workspace, parsed.declared_name)
 
 
+def component_candidates(files: Iterable[str]) -> tuple[list[str], dict[str, int]]:
+    """Component manifests to read, nearest the root first (then by path), and the per-ecosystem count of every other nested manifest."""
+    candidates: list[tuple[int, str, str]] = []
+    left: Counter[str] = Counter()
+    for path in files:
+        parent, _, name = path.rpartition("/")
+        ecosystem = ecosystem_of(name)
+        if ecosystem is None or not parent:
+            continue
+        folders = parent.split("/")
+        if len(folders) <= MAX_COMPONENT_DEPTH and not any(f.startswith(".") or f.casefold() in NON_COMPONENT_DIRS for f in folders):
+            candidates.append((len(folders), path, ecosystem))
+        else:
+            left[ecosystem] += 1
+    candidates.sort()
+    for _, _, ecosystem in candidates[MAX_COMPONENTS:]:
+        left[ecosystem] += 1
+    return [path for _, path, _ in candidates[:MAX_COMPONENTS]], dict(left)
+
+
+def _component(root: Path | str, path: str, limit: int, reader: Callable[..., ManifestRead]) -> ManifestResult:
+    """Read one component manifest like a root one, refusing a path below a linked folder."""
+    folder, _, name = path.rpartition("/")
+    base = os.fspath(root)
+    current = base
+    for part in folder.split("/"):
+        current = os.path.join(current, part)
+        if os.path.islink(current) or os.path.isjunction(current):
+            return ManifestResult(path, ecosystem_of(name) or "", UNREADABLE, "link", (), 0, 0, False)
+    result = _manifest(current, name, ecosystem_of(name) or "", limit, reader)
+    return ManifestResult(path, result.ecosystem, result.status, result.reason, result.dependencies, result.total_dependencies, result.skipped, result.workspace)
+
+
 def detect_frameworks(
     root: Path | str,
     files: Iterable[str],
@@ -189,20 +227,20 @@ def detect_frameworks(
     """
     files = list(files)
     root_names: list[tuple[str, str]] = []
-    nested: Counter[str] = Counter()
     for path in files:
         parent, _, name = path.rpartition("/")
         ecosystem = ecosystem_of(name)
-        if ecosystem is None:
-            continue
-        if parent:
-            nested[ecosystem] += 1
-        else:
+        if ecosystem is not None and not parent:
             root_names.append((name, ecosystem))
+    picked, nested = component_candidates(files)
     results = tuple(_manifest(root, name, ecosystem, limit, reader) for name, ecosystem in sorted(root_names))
-    technologies = merge_technologies(technologies_of(results, registry), technologies_of_files(files, registry))  # every dependency, before the storage cap
+    components = tuple(_component(root, path, limit, reader) for path in picked)
+    # every dependency of the root manifests, plus the technologies (only) of the components, before the storage cap
+    technologies = merge_technologies(merge_technologies(technologies_of(results, registry), technologies_of(components, registry)),
+                                      technologies_of_files(files, registry))
     capped = tuple(
         ManifestResult(m.path, m.ecosystem, m.status, m.reason, m.dependencies[:MAX_DEPENDENCIES], m.total_dependencies, m.skipped, m.workspace, m.declared_name)
         for m in results
     )
-    return FrameworkReport(capped, tuple(sorted(nested.items())), technologies, registry.version, stopped_by)
+    found = tuple(ComponentResult(c.path, c.ecosystem, c.status, c.reason) for c in components)
+    return FrameworkReport(capped, tuple(sorted(nested.items())), technologies, registry.version, stopped_by, found)

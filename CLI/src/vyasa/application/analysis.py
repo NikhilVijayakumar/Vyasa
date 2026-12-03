@@ -69,6 +69,22 @@ def _primary(connection: sqlite3.Connection, ids: list[int]) -> dict[int, str]:
     return {o: label for o, (_, label) in best.items()}
 
 
+def _components(connection: sqlite3.Connection, ids: list[int]) -> dict[int, list[dict]]:
+    """The folders holding a read manifest, with their ecosystems: root manifests (folder ``.``) and component manifests."""
+    found: dict[int, dict[str, set[str]]] = {}
+    if not ids:
+        return {}
+    marks = ", ".join("?" * len(ids))
+    sources = [f"SELECT observation_id, path, ecosystem FROM checkout_manifests WHERE status = 'parsed' AND observation_id IN ({marks})"]
+    if connection.execute("PRAGMA user_version").fetchone()[0] >= 17:
+        sources.append(f"SELECT observation_id, path, ecosystem FROM checkout_components WHERE status = 'parsed' AND observation_id IN ({marks})")
+    for sql in sources:
+        for observation, path, ecosystem in connection.execute(sql, ids):
+            folder = path.rpartition("/")[0] or "."
+            found.setdefault(observation, {}).setdefault(folder, set()).add(ecosystem)
+    return {o: [{"path": p, "ecosystems": sorted(e)} for p, e in sorted(folders.items())][:20] for o, folders in found.items()}
+
+
 def list_repos(connection: sqlite3.Connection, *, limit: object = DEFAULT_LIMIT, cursor: object = None,
                now: Callable[[], datetime] = _utc_now, **filters: object) -> dict:
     if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= MAX_LIMIT:
@@ -109,6 +125,7 @@ def list_repos(connection: sqlite3.Connection, *, limit: object = DEFAULT_LIMIT,
     technologies = _grouped(connection, "SELECT observation_id, key FROM checkout_technologies WHERE observation_id IN ({}) ORDER BY key", observations)
     detected = _grouped(connection, "SELECT observation_id, marker FROM checkout_markers WHERE observation_id IN ({})", observations)
     main = _primary(connection, observations)
+    components = _components(connection, observations)
     repos = []
     for r in page:
         observed = r["observation_id"] is not None
@@ -118,7 +135,7 @@ def list_repos(connection: sqlite3.Connection, *, limit: object = DEFAULT_LIMIT,
             "identity_status": r["identity_status"], "has_open_candidates": bool(r["flagged"]),
             "workspace": r["root"], "provider": (r["remote_provider"] or "none") if r["checkout_id"] is not None else None,
             "host": r["remote_host"], "organization": organization, "repo_name": name, "checkouts_active": r["n_active"],
-            "primary_language": main.get(r["observation_id"]), "counts": _counts(r), "languages": sorted(set(languages.get(r["observation_id"], []))),
+            "components": components.get(r["observation_id"], []), "primary_language": main.get(r["observation_id"]), "counts": _counts(r), "languages": sorted(set(languages.get(r["observation_id"], []))),
             "technologies": sorted(set(technologies.get(r["observation_id"], []))),
             "markers": _markers(r, set(detected.get(r["observation_id"], []))),
             "last_commit_at": r["last_commit_at"], "last_activity_at": r["last_activity_at"],

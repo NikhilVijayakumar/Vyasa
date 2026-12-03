@@ -22,6 +22,11 @@ PARSED, MALFORMED, TOO_LARGE, UNREADABLE = "parsed", "malformed", "too_large", "
 STATUSES = (PARSED, MALFORMED, TOO_LARGE, UNREADABLE)
 
 MAX_DEPENDENCIES = 200
+MAX_COMPONENT_DEPTH = 3  # folders below the checkout root
+MAX_COMPONENTS = 20  # component manifests read per checkout
+# Folders that hold fixtures, samples, documentation or vendored code: their manifests are not components of the repository.
+NON_COMPONENT_DIRS = frozenset({"tests", "test", "__tests__", "examples", "example", "samples", "fixtures", "docs", "doc", "vendor", "third_party", "playground", "skills", "worktrees"})
+# Hidden folders (.claude, .agents, .opencode, .github, ...) hold tooling, never a component.
 MANIFEST_LIMIT = 1024 * 1024  # bytes read from one manifest
 KEY = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
 
@@ -125,6 +130,16 @@ class TechnologyFound:
 
 
 @dataclass(frozen=True)
+class ComponentResult:
+    """One component manifest and whether it could be read. Its dependencies are used for technologies and then dropped."""
+
+    path: str
+    ecosystem: str
+    status: str
+    reason: str | None = None
+
+
+@dataclass(frozen=True)
 class FrameworkReport:
     """Everything one scan learned from the root manifests. ``stopped_by`` is None for a complete walk."""
 
@@ -133,6 +148,7 @@ class FrameworkReport:
     technologies: tuple[TechnologyFound, ...]
     registry_version: int
     stopped_by: str | None
+    components: tuple[ComponentResult, ...] = ()
 
     @property
     def complete(self) -> bool:
