@@ -2,13 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { IpcService, useDataState, StateType } from '@nikhilvijayakumar/astra';
 import { Apps } from './apps';
 import { AgentBar, TerminalPanel, on, type Checkout } from './terminal';
-import { AnalysisPage } from './analysis/AnalysisPage';
+import { AnalysisShell } from './analysis/AnalysisShell';
 import { ProjectFilterFields } from './analysis/filter-fields';
 import { DataTable, ThemeToggle, useLanguage, useTheme } from '@nikhilvijayakumar/prati';
 import {
   Alert, AppBar, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent,
   DialogContentText, DialogTitle, Divider, List, ListItemButton, ListItemText, Paper,
-  Stack, Tab, Tabs, TextField, Toolbar, Typography, MenuItem, ListSubheader, Card, CardActionArea, CardContent
+  Stack, Tab, Tabs, TextField, Toolbar, Typography, MenuItem, Card, CardActionArea, CardContent
 } from '@mui/material';
 
 declare const __APP_VERSION__: string;
@@ -63,7 +63,7 @@ function DataBlock({ title, data }: { title: string; data: unknown }): React.JSX
 export function Desktop(): React.JSX.Element {
   const { literal: t } = useLanguage();
   const themeContext = useTheme();
-  const [page, setPage] = useState<'workspaces' | 'work' | 'apps' | 'usage' | 'technologies' | 'spec' | 'settings'>('workspaces');
+  const [page, setPage] = useState<'workspaces' | 'work' | 'apps' | 'analysis' | 'settings'>('workspaces');
   const [query, setQuery] = useState('');
   const [technology, setTechnology] = useState('');
   const [workspace, setWorkspace] = useState('');
@@ -78,6 +78,7 @@ export function Desktop(): React.JSX.Element {
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const searchRequest = useRef(0);
   const [scanOpen, setScanOpen] = useState(false);
+  const [analysisRefresh, setAnalysisRefresh] = useState(0);   // bumped after a scan so the open Analysis area reloads its facts
   const [scanProgress, setScanProgress] = useState<{ roots_done: number; roots_total: number } | null>(null);
   const [projectScanOpen, setProjectScanOpen] = useState(false);
   const [projectScanSupported, setProjectScanSupported] = useState(false);
@@ -125,7 +126,7 @@ export function Desktop(): React.JSX.Element {
     void executeSearch(async () => {
       const result = await ipc.invoke<Envelope<SearchResult>>('vyasa:search', {
         query: query.trim() || undefined, technology: technology.trim() || undefined,
-        workspace: workspace || undefined, activity: activity || undefined, sort: sort || undefined, marker: page === 'spec' ? 'openspec_directory' : undefined, provider: origin || undefined, has_code: code ? code === 'yes' : undefined, has_documentation: docs ? docs === 'yes' : undefined, cursor
+        workspace: workspace || undefined, activity: activity || undefined, sort: sort || undefined, provider: origin || undefined, has_code: code ? code === 'yes' : undefined, has_documentation: docs ? docs === 'yes' : undefined, cursor
       });
       if (request === searchRequest.current && result.isSuccess && result.data) {
         const data = result.data.data;
@@ -148,10 +149,10 @@ export function Desktop(): React.JSX.Element {
     setProjectScanOpen(false);
   }, [selected]);
   useEffect(() => {
-    if (scanState.isSuccess && scanState.data) { setScanResult(scanState.data); loadStatus(); setItems([]); search(); }
+    if (scanState.isSuccess && scanState.data) { setScanResult(scanState.data); loadStatus(); setItems([]); search(); setAnalysisRefresh((n) => n + 1); }
   }, [scanState]);
   useEffect(() => {
-    if (projectScanState.isSuccess && projectScanState.data) { setProjectScanResult(projectScanState.data); loadStatus(); setItems([]); search(); }
+    if (projectScanState.isSuccess && projectScanState.data) { setProjectScanResult(projectScanState.data); loadStatus(); setItems([]); search(); setAnalysisRefresh((n) => n + 1); }
   }, [projectScanState]);
 
   const submitSearch = (): void => { setItems([]); setSelected(null); setNextCursor(null); search(); };
@@ -198,7 +199,7 @@ export function Desktop(): React.JSX.Element {
 
   const noIndex = (message?: string): boolean => /not available|run a scan|no configuration file/i.test(message || '');
   const workspaces = workspaceState.data?.data?.workspaces || [];
-  const pageTitle: Record<string, string> = { workspaces: 'nav.workspaces', work: 'nav.work', apps: 'nav.apps', usage: 'nav.usage', technologies: 'nav.technologies', spec: 'nav.spec', settings: 'nav.settings' };
+  const pageTitle: Record<string, string> = { workspaces: 'nav.workspaces', work: 'nav.work', apps: 'nav.apps', analysis: 'nav.analysis', settings: 'nav.settings' };
   // Any new terminal session (an agent from a project, or an app from Apps) moves the window to Work, where it runs.
   useEffect(() => on('terminal:opened', () => setPage('work')), []);
   const agentScope = selected && detail ? { projectId: selected, label: detail.display_name, checkouts: checkoutsState.data?.data?.checkouts || [] } : null;
@@ -209,7 +210,7 @@ export function Desktop(): React.JSX.Element {
     {searchState.state === StateType.LOADING && <CircularProgress size={22} sx={{ mt: 2 }} aria-label={t['common.loading']} />}
     {searchState.isError && !noIndex(searchState.statusMessage) && <Alert severity="error" sx={{ mt: 2 }}>{searchState.statusMessage}</Alert>}
     {searchState.isError && noIndex(searchState.statusMessage) && <Typography sx={{ mt: 2 }} color="text.secondary">{t['projects.noData']}</Typography>}
-    {!searchState.isError && searchState.isSuccess && !items.length && <Typography sx={{ mt: 2 }} color="text.secondary">{t[page === 'spec' ? 'spec.empty' : 'projects.empty']}</Typography>}
+    {!searchState.isError && searchState.isSuccess && !items.length && <Typography sx={{ mt: 2 }} color="text.secondary">{t['projects.empty']}</Typography>}
     <List>{items.map((p) => <ListItemButton key={p.project_id} selected={p.project_id === selected} onClick={() => setSelected(p.project_id)}>
       <ListItemText primary={p.display_name} secondary={[p.activity ? t['activity.' + p.activity] : p.state, ...(p.languages || [])].join(' · ')} />
     </ListItemButton>)}</List>
@@ -221,7 +222,6 @@ export function Desktop(): React.JSX.Element {
       onChange={(p) => { if (p.workspace !== undefined) setWorkspace(p.workspace); if (p.query !== undefined) setQuery(p.query); if (p.technology !== undefined) setTechnology(p.technology); if (p.activity !== undefined) setActivity(p.activity); if (p.origin !== undefined) setOrigin(p.origin); if (p.code !== undefined) setCode(p.code); if (p.docs !== undefined) setDocs(p.docs); }} />
     <Button type="submit" variant="outlined">{t['projects.apply']}</Button>
   </Stack>;
-  const filters = filtersFor(true);
   const detailPanel = (
       <Paper component="section" aria-label={t['project.details']} variant="outlined" sx={{ p: 3, minWidth: 0 }}>
         {!selected && <Typography color="text.secondary">{t['project.choose']}</Typography>}
@@ -263,11 +263,6 @@ export function Desktop(): React.JSX.Element {
         </Stack>}
       </Paper>
   );
-  const browser = <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'minmax(260px, 330px) minmax(0,1fr)' }, gap: 2 }}>
-    <Paper variant="outlined" sx={{ p: 2 }}>{filters}{projectItems}</Paper>
-    {detailPanel}
-  </Box>;
-
   return <Box sx={{ height: '100vh', display: 'flex', bgcolor: 'background.default' }}>
     <Paper square elevation={0} component="nav" sx={{ width: 220, flexShrink: 0, borderRight: 1, borderColor: 'divider', p: 2, overflowY: 'auto' }}>
       <Typography variant="h6" sx={{ px: 1, py: 2, fontWeight: 700 }}>{t['app.title']}</Typography>
@@ -275,10 +270,7 @@ export function Desktop(): React.JSX.Element {
         <NavItem id="apps" />
         <NavItem id="workspaces" />
         <NavItem id="work" />
-        <ListSubheader disableSticky sx={{ bgcolor: 'transparent', lineHeight: 2.2, mt: 1 }}>{t['nav.analysis']}</ListSubheader>
-        <NavItem id="usage" indent />
-        <NavItem id="technologies" indent />
-        <NavItem id="spec" indent />
+        <NavItem id="analysis" />
         <Divider sx={{ my: 1 }} />
         <NavItem id="settings" />
       </List>
@@ -347,9 +339,7 @@ export function Desktop(): React.JSX.Element {
             </Paper>
           </Stack>)}
           {page === 'apps' && <Apps />}
-          {page === 'technologies' && browser}
-          {page === 'spec' && browser}
-          {page === 'usage' && <AnalysisPage capabilities={capabilities} workspaces={workspaces} technologies={technologyState.data?.data.technologies || []} technologiesDisabled={technologyState.isError || technologyState.state === StateType.LOADING} />}
+          {page === 'analysis' && <AnalysisShell capabilities={capabilities} workspaces={workspaces} technologies={technologyState.data?.data.technologies || []} technologiesDisabled={technologyState.isError || technologyState.state === StateType.LOADING} refreshKey={analysisRefresh} onScan={() => { setScanWorkspace(''); setScanOpen(true); }} />}
           {page === 'settings' && <Paper variant="outlined" sx={{ p: 3 }}>
             <Typography variant="h5" gutterBottom>{t['settings.title']}</Typography>
             <Typography color="text.secondary">{t['settings.description']}</Typography>

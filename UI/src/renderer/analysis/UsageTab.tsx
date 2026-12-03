@@ -1,12 +1,10 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { IpcService } from '@nikhilvijayakumar/astra';
 import { useLanguage } from '@nikhilvijayakumar/prati';
-import { Alert, Box, Button, Chip, CircularProgress, Collapse, Paper, Stack, Tab, Tabs, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
-import FilterListIcon from '@mui/icons-material/FilterList';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import { ProjectFilterFields, type TechnologyOption, type WorkspaceOption } from './filter-fields';
+import { Alert, Box, Button, Chip, CircularProgress, Paper, Stack, Tab, Tabs, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import type { TechnologyOption, WorkspaceOption } from './filter-fields';
 import {
-  NO_FILTERS, isEmpty, loadSaved, saveFilters, sameFilters, usageRequest, formatCost, formatTokens, sum, type Filters, type Group, type GroupBy, type Range
+  NO_FILTERS, isEmpty, usageRequest, formatCost, formatTokens, sum, type Filters, type Group, type GroupBy, type Range
 } from './model';
 import { RankChart, ShareChart, TrendChart, UsageTable } from './usage-views';
 
@@ -37,14 +35,11 @@ function useGroups(enabled: boolean, groupBy: GroupBy, filters: Filters, range: 
   return state;
 }
 
-export function AnalysisPage({ capabilities, workspaces, technologies, technologiesDisabled }: {
-  capabilities: Record<string, number>; workspaces: WorkspaceOption[]; technologies: TechnologyOption[]; technologiesDisabled: boolean;
+export function UsageTab({ filters, capabilities, workspaces, technologies, onClearFilters }: {
+  filters: Filters; capabilities: Record<string, number>; workspaces: WorkspaceOption[]; technologies: TechnologyOption[]; onClearFilters: () => void;
 }): React.JSX.Element {
   const { literal: t } = useLanguage();
-  const [saved, setSaved] = useState<Filters>(() => loadSaved());
-  const [filters, setFilters] = useState<Filters>(saved);
-  const [draft, setDraft] = useState<Filters>(saved);
-  const [open, setOpen] = useState(false);
+  void workspaces; void technologies;
   const [range, setRange] = useState<Range>('all');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
@@ -55,7 +50,6 @@ export function AnalysisPage({ capabilities, workspaces, technologies, technolog
   const [summaryError, setSummaryError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState('');
-  const [saveNote, setSaveNote] = useState('');
 
   const supported = Boolean(capabilities.agent_usage);
   const known = Object.keys(capabilities).length > 0;
@@ -78,20 +72,7 @@ export function AnalysisPage({ capabilities, workspaces, technologies, technolog
   const models = q('model', mode === 'model' || Boolean(detail));
   const workspacesGroups = q('workspace', mode === 'workspace');
 
-  const apply = (next: Filters): void => { setFilters(next); setDraft(next); setRepo(null); };
-  const chips = useMemo(() => {
-    const out: [keyof Filters, string][] = [];
-    const f = filters;
-    if (f.workspace) out.push(['workspace', `${t['workspace.select']}: ${workspaces.find((w) => w.root === f.workspace)?.name || f.workspace}`]);
-    if (f.query) out.push(['query', `${t['projects.search']}: ${f.query}`]);
-    if (f.technology) out.push(['technology', `${t['projects.technology']}: ${technologies.find((x) => x.key === f.technology)?.name || f.technology}`]);
-    if (f.activity) out.push(['activity', `${t['activity.label']}: ${t['activity.' + f.activity]}`]);
-    if (f.origin) out.push(['origin', `${t['origin.label']}: ${f.origin}`]);
-    if (f.code) out.push(['code', `${t['code.label']}: ${t['code.' + f.code]}`]);
-    if (f.docs) out.push(['docs', `${t['docs.label']}: ${t['docs.' + f.docs]}`]);
-    return out;
-  }, [filters, workspaces, technologies, t]);
-
+  const apply = (next: Filters): void => { if (isEmpty(next)) onClearFilters(); setRepo(null); };
   const state = (s: { groups: Group[] | null; loading: boolean; error: string }, content: (g: Group[]) => React.ReactNode): React.ReactNode => {
     if (s.error && !s.groups) return <Alert severity="error">{s.error}</Alert>;
     if (!s.groups) return <CircularProgress size={22} aria-label={t['common.loading']} />;
@@ -151,28 +132,13 @@ export function AnalysisPage({ capabilities, workspaces, technologies, technolog
     </Paper>
 
     <Paper variant="outlined" sx={{ p: 1.5 }}>
-      <Stack direction="row" spacing={1} alignItems="center" useFlexGap flexWrap="wrap">
-        <Button aria-expanded={open} aria-controls="analysis-filters" startIcon={<FilterListIcon />} endIcon={<ExpandMoreIcon sx={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }} />} onClick={() => setOpen(!open)}>{t['analysis.filters']}</Button>
-        {chips.map(([k, label]) => <Chip key={k} size="small" label={label} onDelete={() => apply({ ...filters, [k]: '' })} />)}
-        {!sameFilters(filters, NO_FILTERS) && sameFilters(filters, saved) && <Typography variant="caption" color="text.secondary">{t['analysis.saved']}</Typography>}
-        <Box sx={{ flex: 1 }} />
+      <Stack direction="row" spacing={1} alignItems="center" useFlexGap flexWrap="wrap" justifyContent="flex-end">
         <ToggleButtonGroup size="small" exclusive value={range === 'custom' ? null : range} onChange={(_e, v: Range | null) => { if (v) { setRange(v); setFrom(''); setTo(''); } }} aria-label={t['analysis.range']}>
           {(['7', '30', '90', 'all'] as Range[]).map((r) => <ToggleButton key={r} value={r}>{t['analysis.range.' + r]}</ToggleButton>)}
         </ToggleButtonGroup>
         <TextField size="small" type="date" label={t['analysis.from']} value={from} onChange={(e) => { setFrom(e.target.value); setRange('custom'); }} InputLabelProps={{ shrink: true }} />
         <TextField size="small" type="date" label={t['analysis.to']} value={to} onChange={(e) => { setTo(e.target.value); setRange('custom'); }} InputLabelProps={{ shrink: true }} />
       </Stack>
-      <Collapse in={open} unmountOnExit>
-        <Box id="analysis-filters" component="form" sx={{ mt: 2, maxWidth: 420 }} onSubmit={(e: React.FormEvent) => { e.preventDefault(); apply(draft); }}>
-          <ProjectFilterFields values={draft} onChange={(p) => setDraft({ ...draft, ...p })} workspaces={workspaces} technologies={technologies} technologiesDisabled={technologiesDisabled} activityEnabled={Boolean(capabilities.project_activity)} withWorkspace />
-          <Stack direction="row" spacing={1} sx={{ mt: 2 }}>
-            <Button type="submit" variant="outlined">{t['analysis.apply']}</Button>
-            <Button onClick={() => { apply(draft); const ok = saveFilters(draft); setSaveNote(ok ? '' : t['analysis.saveFailed']); if (ok) setSaved(draft); }}>{t['analysis.save']}</Button>
-            <Button onClick={() => apply(NO_FILTERS)}>{t['analysis.clear']}</Button>
-          </Stack>
-          {saveNote && <Typography variant="caption" color="error">{saveNote}</Typography>}
-        </Box>
-      </Collapse>
     </Paper>
 
     {!summary && !summaryError && <CircularProgress size={22} aria-label={t['common.loading']} />}

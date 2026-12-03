@@ -62,6 +62,15 @@ const search = (input: unknown): Payload => {
   return payload;
 };
 
+/** All project facts for analysis: the project filters, a page of up to 500 rows, and the cursor of the next page. */
+const analysisRepos = (input: unknown): Payload => {
+  const o = object(input, 'Invalid analysis request.');
+  if (o.cursor !== undefined && !text(o.cursor, 4000)) return bad('Invalid analysis request.');
+  const payload: Payload = { limit: 500, ...projectFilters(o, 'Invalid analysis request.') };
+  if (typeof o.cursor === 'string' && o.cursor) payload.cursor = o.cursor;
+  return payload;
+};
+
 export const USAGE_GROUPS = ['project', 'workspace', 'agent', 'model', 'day'];
 const AGENT_IDS = ['claude', 'codex', 'opencode'];
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -100,6 +109,7 @@ export const COMMANDS: Record<string, Command> = {
   'vyasa:dependencies': { action: 'project.dependencies', payload: projectId },
   'vyasa:activity': { action: 'project.set_activity', payload: activity },
   'vyasa:workspace-name': { action: 'workspace.set_name', payload: workspaceName },
+  'analysis:repos': { action: 'analysis.repos', payload: analysisRepos },
   'usage:refresh': { action: 'usage.refresh', payload: none },
   'usage:summary': { action: 'usage.summary', payload: none },
   'usage:query': { action: 'usage.query', payload: usageQuery }

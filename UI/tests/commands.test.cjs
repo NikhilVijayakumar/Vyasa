@@ -8,7 +8,7 @@ assert.deepEqual(Object.fromEntries(Object.entries(COMMANDS).map(([c, v]) => [c,
   'vyasa:workspaces': 'workspace.list', 'vyasa:technologies': 'technology.list', 'vyasa:search': 'project.search',
   'vyasa:project': 'project.get', 'vyasa:context': 'project.context', 'vyasa:report': 'project.report',
   'vyasa:checkouts': 'project.checkouts', 'vyasa:dependencies': 'project.dependencies', 'vyasa:activity': 'project.set_activity', 'vyasa:workspace-name': 'workspace.set_name',
-  'usage:refresh': 'usage.refresh', 'usage:summary': 'usage.summary', 'usage:query': 'usage.query'
+  'analysis:repos': 'analysis.repos', 'usage:refresh': 'usage.refresh', 'usage:summary': 'usage.summary', 'usage:query': 'usage.query'
 });
 const refused = (fn) => assert.throws(fn, BadRequest);
 
@@ -36,6 +36,14 @@ assert.deepEqual(COMMANDS['vyasa:search'].payload({ provider: 'local' }), { limi
 refused(() => COMMANDS['vyasa:search'].payload({ provider: 'svn' }));
 assert.deepEqual(COMMANDS['vyasa:search'].payload({ has_code: false, has_documentation: true }), { limit: 50, has_code: false, has_documentation: true });
 for (const bad of ['yes', 1, null]) { refused(() => COMMANDS['vyasa:search'].payload({ has_code: bad })); refused(() => COMMANDS['vyasa:search'].payload({ has_documentation: bad })); }
+
+// analysis facts
+const repos = (i) => COMMANDS['analysis:repos'].payload(i);
+assert.deepEqual(repos({}), { limit: 500 });
+assert.deepEqual(repos({ cursor: 'c', technology: 'react', provider: 'local', has_code: false, query: ' x ', workspace: 'W', activity: 'inactive' }),
+  { limit: 500, cursor: 'c', technology: 'react', provider: ['local', 'none'], has_code: false, query: 'x', workspace: 'W', activity: 'inactive' });
+for (const bad of [null, 'x', { cursor: 5 }, { cursor: 'x'.repeat(4001) }, { has_documentation: 'no' }, { provider: 'svn' }, { activity: 'maybe' }, { query: 'x'.repeat(501) }]) refused(() => repos(bad));
+assert.deepEqual(repos({ limit: 9999, action: 'scan.run', group_by: 'day' }), { limit: 500 });
 
 // usage
 for (const c of ['usage:refresh', 'usage:summary']) assert.deepEqual(COMMANDS[c].payload('ignored'), {});

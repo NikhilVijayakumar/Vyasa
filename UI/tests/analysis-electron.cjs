@@ -26,10 +26,12 @@ const text = "document.body.textContent";
 async function main() {
   const { evaluate, until, close } = await launch({ env, profile: path.join(temp, 'profile') });
   try {
-    await until("[...document.querySelectorAll('[role=button]')].some(e => e.textContent.includes('Usage analysis'))");
-    await evaluate(click('Usage analysis'));
+    await until("[...document.querySelectorAll('[role=button]')].some(e => e.textContent.trim() === 'Analysis')");
+    await evaluate(click('Analysis'));
+    await until("[...document.querySelectorAll('[role=tab]')].some(e => e.textContent === 'Usage')");
+    await evaluate(click('Usage'));
     await until(`${text}.includes('Usage has not been read yet')`);          // never refreshed: no invented numbers
-    assert.equal(await evaluate("!document.querySelector('[role=tab]')"), true);
+    assert.equal(await evaluate("![...document.querySelectorAll('[role=tab]')].some(t => t.textContent === 'By repo')"), true);   // no usage perspectives yet
     await evaluate(click('Refresh usage'));
     await until(`${text}.includes('Last refreshed')`);
     await until(`!![...document.querySelectorAll('[role=tab]')].find(t => t.textContent === 'By repo')`);

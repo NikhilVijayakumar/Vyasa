@@ -121,9 +121,16 @@ Safety rules the scan applies to both files: text only, size-capped, never read 
 
 To refresh after the repository changes, have the agent update the files, commit, and run `vyasa scan` again.
 
-## 6a. Token usage of your coding agents
+## 6a. Analysis of the whole workspace
 
-In the desktop application, **Analysis → Usage analysis** (also **Token usage**) shows how many tokens Claude Code, Codex and OpenCode used, per repository, agent, model, day and workspace, with an estimated cost. Choose **Refresh usage** to read the agents' local logs (only files that changed are re-read). Use the **Filters** button to narrow to the repositories you care about (the same filters as the Workspaces page); **Save** keeps them on this machine, **Clear** removes them. Usage in a folder that is not an indexed repository is listed as *unmapped*. Antigravity is not read yet. Cost is an estimate from approximate prices; nothing leaves your machine. The backend side is in `docs/cli-queries.md` (Agent token usage).
+In the desktop application, **Analysis** shows the whole workspace from several angles. The **Filters** button (closed by default) narrows every tab; **Save** keeps the filters on this machine, **Clear** removes them. Click any figure, bar or count to see the repositories behind it.
+
+- **Overview**: repositories, activity marks, how many need action, average health, the most frequent issues, adoption of README, documentation, tests, agent instructions, OpenSpec and a knowledge bundle, technologies, origin and recent agent usage.
+- **Health**: fixed rules per repository (empty repository, missing checkout, identity to review, incomplete scan, code without documentation or tests, no README, no agent instructions, local only, marked active but idle for 90 days, marked inactive but recently active, not marked, and the info rules documentation only, no OpenSpec, no knowledge bundle). A rule is *unknown*, never failed, when its facts are not known. Health is the share of passed rules among the known needs-action and attention rules.
+- **Technology**, **Origin** (provider, host, organization, local only), **Practices**, **Activity** (your mark against the age of the last git activity) and **Workspace**.
+- **Usage**: tokens and an estimated cost of Claude Code, Codex and OpenCode per repository, agent, model, day and workspace. **Refresh usage** reads the agents' local logs. Usage in a folder that is not an indexed repository is *unmapped*. Antigravity is not read yet.
+
+If a banner says some facts are not read yet, scan: git activity and the knowledge check appear after the first scan with this version. Nothing leaves your machine, and cost is an estimate, not billing. The backend side is in `docs/cli-queries.md`.
 
 ## 7. What is not provided yet
 
