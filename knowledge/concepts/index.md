@@ -17,3 +17,4 @@
 * [Design System](design-system/) - Visual foundations, components, accessibility and localization of the desktop UI.
 * [Agent Token Usage](agent-token-usage.md) - Locally logged agent tokens and estimated cost, attributed to repositories by working folder.
 * [Repository Analysis Facts](repository-analysis-facts.md) - One flat evidence-backed row per project for judging workspace health; unknown is never a pass or a fail.
+* [Workspace Rules](workspace-rules.md) - Per-workspace evaluation rules judged by coding agents through an approved workflow; results are agent-made and untrusted.

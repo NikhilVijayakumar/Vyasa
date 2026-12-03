@@ -65,3 +65,5 @@
 * **Creation (2026-12-03):** Added [Agent Token Usage](/concepts/agent-token-usage.md), machine-local agent token and cost attribution.
 
 * **Creation (2026-12-03):** Added [Repository Analysis Facts](/concepts/repository-analysis-facts.md), the flat per-project facts behind workspace health analysis.
+
+* **Creation (2026-12-03):** Added [Workspace Rules](/concepts/workspace-rules.md), per-workspace agent-judged rules with approval.

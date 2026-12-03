@@ -1,0 +1,134 @@
+## Purpose
+
+Let a workspace define its own agent-judged rules, approve them as a workflow, and store the agent's untrusted results per repository.
+
+## ADDED Requirements
+
+### Requirement: Rule definition
+
+The system SHALL keep each workspace rule as an OKF markdown file `<data>/rules/<workspace-key>/<rule-id>.md` with `type: Rule`, an id (lowercase letters, digits and hyphens, at most 64 characters), a title, a severity (`action`, `attention` or `info`), an optional filter naming which repositories it applies to, and 1 to 12 ordered steps each with a task and a skill. The system SHALL write nothing into a workspace or repository.
+
+#### Scenario: Save a valid rule
+
+- **GIVEN** a configured workspace root
+- **WHEN** `rule.save` receives a rule with an id, title, severity and two steps
+- **THEN** the file is written in the data folder and the rule is listed as `draft`
+
+#### Scenario: Reject an invalid rule
+
+- **WHEN** `rule.save` receives an id with spaces, no steps, 13 steps, or a step without a task
+- **THEN** it fails with `INVALID_INPUT` naming the field and writes nothing
+
+#### Scenario: Unknown workspace
+
+- **WHEN** `rule.save` names a root that is not configured
+- **THEN** it fails with `INVALID_INPUT` and writes nothing
+
+### Requirement: Approval bound to one version
+
+The system SHALL treat a rule as approved only when a stored approval matches the hash of its current file. `rule.approve` SHALL require the hash the caller saw and SHALL fail when it differs from the current one. Any change to the file SHALL make the rule `draft` again without any other action.
+
+#### Scenario: Approve what was seen
+
+- **GIVEN** a draft rule with hash H
+- **WHEN** `rule.approve` is called with H
+- **THEN** the rule is listed as `approved` with the approval time
+
+#### Scenario: Edit withdraws approval
+
+- **GIVEN** an approved rule
+- **WHEN** `rule.save` stores a changed version
+- **THEN** the rule is `draft` and cannot be planned for a run
+
+#### Scenario: Approving a stale hash
+
+- **GIVEN** a rule changed after the caller read it
+- **WHEN** `rule.approve` is called with the old hash
+- **THEN** it fails with `INVALID_INPUT` and the rule stays `draft`
+
+### Requirement: Authoring by an agent
+
+The system SHALL support an author run: given a workspace and a plain description, it creates a run of kind `author`; the agent reads its task with `vyasa rule task <run>` and submits a draft rule with `vyasa rule submit <run>`; the system validates the draft as a rule and saves it as a draft, never approved.
+
+#### Scenario: Draft handed back
+
+- **GIVEN** a running author run
+- **WHEN** the agent submits a valid rule
+- **THEN** it is saved as `draft` and the run is `submitted`
+
+#### Scenario: Draft overwrites nothing silently
+
+- **GIVEN** a rule with the submitted id already exists
+- **WHEN** the agent submits a draft with that id
+- **THEN** the submission fails with `INVALID_INPUT` and the existing rule is unchanged
+
+### Requirement: Plan, consent and runs
+
+The system SHALL start evaluation runs only from a plan, which reports the approved rules, the selected repositories, the agent, the number of runs, and how many repositories are skipped because their latest result for that rule version is fresh. `rule.run.start` SHALL require a plan id, create one queued run per repository and rule, and run them one at a time; `rule.run.cancel` SHALL stop the queue.
+
+#### Scenario: Plan counts
+
+- **GIVEN** 2 approved rules, 10 repositories, 3 with a fresh result for one rule
+- **WHEN** `rule.run.plan` is called for all
+- **THEN** it reports 17 runs and 3 skipped, and starts nothing
+
+#### Scenario: Not approved
+
+- **WHEN** a plan names a draft rule
+- **THEN** it fails with `RULE_NOT_APPROVED` and creates nothing
+
+#### Scenario: Start needs a plan
+
+- **WHEN** `rule.run.start` is called with an unknown or already used plan id
+- **THEN** it fails with `INVALID_INPUT` and creates nothing
+
+#### Scenario: One at a time and cancel
+
+- **GIVEN** a started plan with 5 queued runs
+- **THEN** at most one run is `running`
+- **WHEN** `rule.run.cancel` is called
+- **THEN** queued and running runs become `cancelled`
+
+### Requirement: Agent hand-back through the command line
+
+The system SHALL give a running run's task through `vyasa rule task <run>` and accept the answer once through `vyasa rule submit <run>` as JSON with a `verdict` (`pass`, `fail`, `unknown`), an optional `score` (0 to 100) and at most 50 findings (`severity`, `title`, optional `location` and `evidence`, `recommendation`). Text SHALL be length-capped and stripped of control and bidirectional characters, and a run that is not `running` SHALL accept nothing.
+
+#### Scenario: Valid submission
+
+- **GIVEN** a running evaluation run
+- **WHEN** a valid answer is submitted
+- **THEN** the run is `submitted` and the result is stored with the rule hash, agent and time
+
+#### Scenario: Invalid or oversized answer
+
+- **WHEN** the verdict is `maybe`, there are 51 findings, or a field exceeds its cap
+- **THEN** the submission fails with `INVALID_INPUT` and the run stays `running`
+
+#### Scenario: Second submission
+
+- **GIVEN** a `submitted` run
+- **WHEN** another answer arrives
+- **THEN** it fails with `RUN_CLOSED` and the stored result is unchanged
+
+### Requirement: Results are agent-made and untrusted
+
+The system SHALL report each result as `source: agent`, with the rule hash it was made under, SHALL never mark it verified by a person, SHALL mark it `stale` when the repository's last activity is later than the submission time, and SHALL mark it `outdated` when the rule has changed since. A repository with no result for an approved rule SHALL be `unknown`, never `pass`.
+
+#### Scenario: Stale
+
+- **GIVEN** a result submitted on day 1 and a commit on day 3
+- **THEN** `rule.results` reports it `stale`
+
+#### Scenario: Never run
+
+- **GIVEN** an approved rule never run for a repository
+- **THEN** its verdict is `unknown` with no findings
+
+### Requirement: Local and explicit
+
+The system SHALL keep rules, approvals, runs and results machine-local, never synchronize them, and change them only through explicit `rule.*` operations; queries SHALL never start an agent or a run.
+
+#### Scenario: Query is read-only
+
+- **WHEN** `rule.list` or `rule.results` is called
+- **THEN** no run is created and no file is written
