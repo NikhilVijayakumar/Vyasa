@@ -31,6 +31,12 @@ Query output is JSON. Indexed success results use the existing schema_version, d
 | `profile.guide`, `report.template` | none | none yet |
 | `workspace.add`, `workspace.set_name` | `root` (and `name`) | `workspace add`, `workspace set-name` |
 | `project.set_activity` | `project_id`, `activity` | `project set-activity` |
+| `usage.refresh`, `usage.summary` | none | `usage refresh`, `usage summary` |
+| `usage.query` | `group_by` (project, workspace, agent, model, day), optional `from`, `to` (YYYY-MM-DD), `agent`, `workspace`, `project_id`, the `project.search` filters (`query`, `state`, `provider`, `identity_status`, `language`, `language_status`, `documentation_only`, `has_code`, `has_documentation`, `marker`, `marker_state`, `technology`, `activity`), `limit`, `cursor` | `usage query --group-by …` |
 | `scan.run` | optional `workspace` or `project_id` | `scan` |
 
 Results use the same envelope as the commands. A failure keeps its Vyasa error code as the error `code` (the framework labels it category `internal`; read `code`). `scan.run` returns `{"job_id": ...}` at once; `scan.progress` events follow after each workspace root, and `system.jobs.get` returns the result. `system.cancel` stops the scan after the root in progress, which is kept; roots not reached are not claimed as scanned.
+
+## Agent token usage
+
+`vyasa usage refresh` reads the local logs of Claude Code (`~/.claude/projects`), Codex (`~/.codex/sessions`) and OpenCode (`opencode.db`) into the index, re-reading only files that changed; `VYASA_CLAUDE_DIR`, `VYASA_CODEX_DIR` and `VYASA_OPENCODE_DB` override the locations. Each agent reports `ok`, `no_data` or `unavailable`. Antigravity is not read. `usage summary` gives totals, per-agent coverage and the refresh time. `usage query --group-by project|workspace|agent|model|day` returns groups ordered by total tokens, each with input (excluding cached input), output (including reasoning), cache read and write, sessions, last use and an estimated cost. Cost is an estimate: an agent's recorded cost is used, otherwise tokens are priced from `data/pricing.json` (approximate, editable); a model missing from the table has tokens and a null cost, counted in `unpriced_tokens`. Usage in a folder that is no indexed checkout is the `unmapped` group; any project filter excludes it. Usage is machine-local and never synchronized.

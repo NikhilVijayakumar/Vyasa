@@ -16,6 +16,7 @@ from vyasa.adapters.sqlite import reports
 from vyasa.adapters.sqlite.database import open_index
 from vyasa.application import profile_context
 from vyasa.application import query as queries
+from vyasa.application import usage
 from vyasa.application.configuration.workspace import check_roots, data_directory, load_workspace_config
 from vyasa.application.configuration.workspace_add import add_workspace
 from vyasa.application.configuration.workspace_names import read_name, write_name
@@ -26,7 +27,7 @@ from vyasa.domain.profile import profile_guide as _profile_guide
 from vyasa.domain.report import report_template as _report_template
 from vyasa.domain.workspace_config import NotConfigured
 
-CAPABILITIES = {"project_scan": 1, "project_activity": 1, "workspace_add": 1, "inventory_sort": 1}
+CAPABILITIES = {"project_scan": 1, "project_activity": 1, "workspace_add": 1, "inventory_sort": 1, "agent_usage": 1}
 NO_INDEX = "The index is not available. Run a scan first."
 
 
@@ -163,3 +164,27 @@ def set_activity(environ: Mapping[str, str], project_id: str, activity: str) -> 
     if not changed:
         raise IndexStoreError(INVALID_INPUT, "Project not found.")
     return _envelope({"project_id": project_id, "activity": activity})
+
+
+def usage_refresh(environ: Mapping[str, str]) -> dict:
+    path = index_path(environ)
+    if not path.is_file():
+        raise IndexStoreError(UNAVAILABLE, NO_INDEX)
+    connection = open_index(path)
+    try:
+        return usage.refresh(connection, environ)
+    finally:
+        connection.close()
+
+
+def usage_summary(environ: Mapping[str, str]) -> dict:
+    return read(environ, usage.summary)
+
+
+def usage_query(environ: Mapping[str, str], *, workspace: str | None = None, **filters: object) -> dict:
+    if workspace is not None:
+        config = load_workspace_config(None, environ)
+        if isinstance(config, NotConfigured):
+            raise IndexStoreError(UNAVAILABLE, config.reason)
+        workspace = str(selected_root(config, workspace))
+    return read(environ, usage.query, workspace=workspace, **filters)

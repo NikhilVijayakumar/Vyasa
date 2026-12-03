@@ -220,6 +220,15 @@ def main(argv: Sequence[str] | None = None, environ: Mapping[str, str] | None = 
     activity_parser = project_ops.add_parser("set-activity")
     activity_parser.add_argument("--project", required=True)
     activity_parser.add_argument("--activity", required=True)
+    usage_parser = commands.add_parser("usage", help="agent token usage from local logs")
+    usage_ops = usage_parser.add_subparsers(dest="usage_operation", required=True)
+    usage_ops.add_parser("refresh", help="read the agent logs into the index")
+    usage_ops.add_parser("summary", help="totals, per-agent status and last refresh")
+    usage_query = usage_ops.add_parser("query", help="group usage")
+    usage_query.add_argument("--group-by", required=True)
+    for flag in ("from", "to", "agent", "workspace", "cursor"):
+        usage_query.add_argument("--" + flag)
+    usage_query.add_argument("--limit", type=int, default=50)
     query_parser = commands.add_parser("query", help="query the existing index as JSON without scanning")
     query_operations = query_parser.add_subparsers(dest="operation", required=True)
     query_operations.add_parser("version", help="report the installed backend version")
@@ -278,6 +287,22 @@ def main(argv: Sequence[str] | None = None, environ: Mapping[str, str] | None = 
             return OK
         except IndexStoreError as error:
             out.write(json.dumps({"error": {"code": error.code, "message": str(error)}}) + "\n")
+            return INDEX
+    if args.command == "usage":
+        env = os.environ if environ is None else environ
+        try:
+            if args.usage_operation == "refresh":
+                result = operations.usage_refresh(env)
+            elif args.usage_operation == "summary":
+                result = operations.usage_summary(env)
+            else:
+                result = operations.usage_query(env, group_by=args.group_by, limit=args.limit, cursor=args.cursor,
+                                                workspace=args.workspace, **{"from": args.__dict__["from"], "to": args.to, "agent": args.agent})
+            out.write(json.dumps(result) + chr(10))
+            return OK
+        except (IndexStoreError, ConfigError) as error:
+            code = error.code if isinstance(error, IndexStoreError) else INVALID_INPUT
+            out.write(json.dumps({"error": {"code": code, "message": str(error).split(": ", 1)[-1]}}) + chr(10))
             return INDEX
     if args.command == "workspace":
         if args.workspace_operation == "add":

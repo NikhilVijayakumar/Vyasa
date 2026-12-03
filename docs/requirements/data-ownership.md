@@ -185,6 +185,8 @@ It owns:
 
 SQLite is not authoritative for project-maintained descriptions, human-managed portfolio fields, or the current state of an inaccessible remote repository.
 
+Agent token usage (`usage_facts`) is derived from this machine's coding-agent logs. It is machine-local: never part of a profile or report and never synchronized to Google Sheets.
+
 ### 4.5 Google Sheets Registry
 
 Google Sheets is the shared portfolio registry introduced in Phase 2.

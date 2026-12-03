@@ -38,13 +38,14 @@ Log folders are fixed per agent under the user's home (overridable by `VYASA_CLA
 
 ## 6. Data Model
 
-`usage_facts` — primary key (`agent`, `session_id`, `day`, `model`)
-- `agent` TEXT in (`claude`,`codex`,`opencode`); `session_id` TEXT; `day` TEXT `YYYY-MM-DD` (UTC); `model` TEXT (empty if unknown)
-- `folder` TEXT (session working folder); `folder_key` TEXT (normalized as `checkouts.path_key`); `project_id` TEXT NULL (computed at refresh, FK `projects` ON DELETE SET NULL)
-- `input_tokens`, `output_tokens`, `cache_read_tokens`, `cache_write_tokens`, `reasoning_tokens` INTEGER ≥ 0 (reasoning is a subset of output, informational)
-- `calls` INTEGER ≥ 0; `reported_cost` REAL NULL ≥ 0; `last_ts` TEXT
+`usage_facts` — primary key (`agent`, `source`, `session_id`, `day`, `model`, `folder_key`)
+- `agent` in (`claude`,`codex`,`opencode`); `source` the log file (never returned); `session_id`; `day` `YYYY-MM-DD` (UTC); `model` (empty if unknown)
+- `folder_key` (session folder normalized as `checkouts.path_key`); `project_id` NULL (FK `projects` ON DELETE SET NULL) and `root` NULL, both computed at refresh
+- `input_tokens`, `output_tokens`, `cache_read_tokens`, `cache_write_tokens`, `reasoning_tokens` ≥ 0 (reasoning is a subset of output); `calls`; `reported_cost` NULL; `last_ts`
 
-`usage_sources` — primary key (`agent`, `source`): `size`, `mtime_ns`, `read_at`, `records_read`, `records_skipped`, `status`.
+`usage_sources` — (`agent`, `source`): `size`, `mtime_ns`, `read_at`, `records_read`, `records_skipped`.
+`usage_calls` — (`agent`, `call_key`) → `source`: a call logged in more than one file (resumed sessions) is counted by the first source only.
+`usage_state` — single row: `refreshed_at`.
 
 Invariant: a source is replaced atomically (delete its facts, insert new, update `usage_sources`) in one transaction. Index at `usage_facts(project_id)` and `(day)`.
 
