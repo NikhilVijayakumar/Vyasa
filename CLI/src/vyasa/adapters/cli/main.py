@@ -21,6 +21,7 @@ from vyasa.application.operations import selected_root
 from vyasa.application import query as queries
 from vyasa.application.configuration.workspace import load_workspace_config, check_roots, data_directory
 from vyasa.application.configuration.workspace_names import read_name, write_name
+from vyasa.adapters.cli import rule_command
 from vyasa.application.configuration.workspace_add import add_workspace
 from vyasa.application.indexing.scan import RootResult, scan_workspace
 from vyasa.application.indexing.project_scan import scan_project
@@ -222,6 +223,7 @@ def main(argv: Sequence[str] | None = None, environ: Mapping[str, str] | None = 
     set_name_parser = workspace_commands.add_parser("set-name")
     set_name_parser.add_argument("--root", required=True)
     set_name_parser.add_argument("--name", required=True)
+    rule_command.add_parser(commands)
     project_parser = commands.add_parser("project")
     project_ops = project_parser.add_subparsers(dest="project_operation", required=True)
     activity_parser = project_ops.add_parser("set-activity")
@@ -338,6 +340,8 @@ def main(argv: Sequence[str] | None = None, environ: Mapping[str, str] | None = 
                 out.write(json.dumps({"error": {"code": error.code if isinstance(error, IndexStoreError) else INVALID_INPUT, "message": str(error).split(": ", 1)[-1]}}) + chr(10))
                 return INDEX
         return name_workspace(args.root, args.name, os.environ if environ is None else environ, out)
+    if args.command == "rule":
+        return rule_command.run(args, environ, out)
     if args.command == "profile-context":
         return profile_context_command(args.path, out, err)
     if args.command == "query":
