@@ -79,6 +79,12 @@ Owner feedback on the first dashboard, against the real index (64 repositories, 
 
 Delivery: `be-stack-and-practice-detection` (catalogue, project files, GDScript, `e2e_tests` and `ui_mockups` markers, primary language in the facts) then `ui-dashboard-refinements`. They come before workspace rules, whose rules would otherwise judge on thin facts.
 
+## 3b. Activity from evidence (owner decision 2026-12-03)
+
+Active or inactive is no longer something the owner has to mark. Vyasa decides from evidence: the **last git commit** and the **last file change** in the repository (the newest modification time among its files, outside excluded folders). A repository with evidence newer than the **workspace's activity window** is *active*, otherwise *inactive*; with no evidence at all it is *unknown*. The window is a **workspace setting in days, default 14 (two weeks)**, kept in Vyasa's own data. The owner's mark remains as an **override**: when set it wins, and it can be cleared to return to the automatic answer. Every figure, filter and rule uses this *effective* activity. The earlier "decide active or inactive" list and its suggestions are replaced by this.
+
+Consequences: the rules "marked active but idle" and "marked inactive but recently active" compare the owner's override with the evidence and use the workspace window instead of fixed 90 and 30 days; "activity not decided" disappears; the Activity tab shows the automatic result, the overrides and where they disagree with the evidence.
+
 ## 4. Delivery (OpenSpec changes, in order)
 
 0. Done: removed the duplicate "Token usage" nav item (`e4f341c`).
