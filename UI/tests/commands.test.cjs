@@ -7,7 +7,7 @@ assert.deepEqual(Object.fromEntries(Object.entries(COMMANDS).map(([c, v]) => [c,
   'vyasa:version': 'backend.version', 'vyasa:capabilities': 'backend.capabilities', 'vyasa:status': 'index.status',
   'vyasa:workspaces': 'workspace.list', 'vyasa:technologies': 'technology.list', 'vyasa:search': 'project.search',
   'vyasa:project': 'project.get', 'vyasa:context': 'project.context', 'vyasa:report': 'project.report',
-  'vyasa:dependencies': 'project.dependencies', 'vyasa:activity': 'project.set_activity', 'vyasa:workspace-name': 'workspace.set_name'
+  'vyasa:checkouts': 'project.checkouts', 'vyasa:dependencies': 'project.dependencies', 'vyasa:activity': 'project.set_activity', 'vyasa:workspace-name': 'workspace.set_name'
 });
 const refused = (fn) => assert.throws(fn, BadRequest);
 
@@ -15,7 +15,7 @@ const refused = (fn) => assert.throws(fn, BadRequest);
 for (const c of ['vyasa:version', 'vyasa:capabilities', 'vyasa:status', 'vyasa:workspaces', 'vyasa:technologies']) assert.deepEqual(COMMANDS[c].payload('ignored'), {});
 
 // project ids
-for (const c of ['vyasa:project', 'vyasa:context', 'vyasa:report', 'vyasa:dependencies']) {
+for (const c of ['vyasa:project', 'vyasa:context', 'vyasa:report', 'vyasa:dependencies', 'vyasa:checkouts']) {
   assert.deepEqual(COMMANDS[c].payload('-opaque'), { project_id: '-opaque' });
   for (const id of ['', 'x'.repeat(201), 'bad\0id', null, 7, {}]) refused(() => COMMANDS[c].payload(id));
 }
@@ -28,6 +28,11 @@ assert.deepEqual(COMMANDS['vyasa:search'].payload({ query: ' api ', technology: 
 for (const bad of [null, 'text', { query: 1 }, { query: 'x'.repeat(501) }, { activity: 'maybe' }, { sort: 'name' }, { cursor: 'x'.repeat(4001) }]) refused(() => COMMANDS['vyasa:search'].payload(bad));
 // nothing outside the whitelist reaches the backend: unknown keys are dropped, not forwarded
 assert.deepEqual(COMMANDS['vyasa:search'].payload({ path: 'C:/x', limit: 9999 }), { limit: 50 });
+assert.deepEqual(COMMANDS['vyasa:search'].payload({ marker: 'openspec_directory' }), { limit: 50, marker: 'openspec_directory' });
+refused(() => COMMANDS['vyasa:search'].payload({ marker: 'readme' }));
+assert.deepEqual(COMMANDS['vyasa:search'].payload({ provider: 'github' }), { limit: 50, provider: 'github' });
+assert.deepEqual(COMMANDS['vyasa:search'].payload({ provider: 'local' }), { limit: 50, provider: ['local', 'none'] });
+refused(() => COMMANDS['vyasa:search'].payload({ provider: 'svn' }));
 
 // activity and workspace name
 assert.deepEqual(COMMANDS['vyasa:activity'].payload({ id: 'p', activity: 'inactive' }), { project_id: 'p', activity: 'inactive' });

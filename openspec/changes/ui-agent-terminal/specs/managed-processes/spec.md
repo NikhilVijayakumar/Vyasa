@@ -1,18 +1,26 @@
 ## ADDED Requirements
 
 ### Requirement: The user registers programs once
-The application SHALL let the user add, edit and remove entries (name, program file chosen with a file dialog, optional arguments), store them in the application's settings on that machine, and ship none of its own.
+The application SHALL let the user add, edit and remove entries (name, working folder, executable file, optional arguments; the folder and the file can be chosen with dialogs), store them in the application's settings on that machine, and ship none of its own.
 
 #### Scenario: Add a program
 - **WHEN** the user adds a program by choosing a file and giving a name
 - **THEN** it appears in the list and is kept after the application restarts
+
+#### Scenario: Several applications as cards
+- **GIVEN** registered applications
+- **THEN** the Apps screen shows each as a card with its name, folder, status and Start, Stop, Restart, Edit and Remove
+
+#### Scenario: Folder or file does not exist
+- **WHEN** the user saves an entry whose folder or executable does not exist
+- **THEN** the entry is refused and says which one is missing
 
 #### Scenario: Missing program file
 - **GIVEN** a registered program whose file no longer exists
 - **THEN** the entry is marked missing and cannot be started
 
 ### Requirement: Start, stop and restart with a visible status
-The application SHALL start a registered program in a terminal tab showing its output, show whether it is running, stopped or exited with a code, stop it together with the processes it started, and restart it.
+The application SHALL start a registered program, with its working folder set to the entry's folder, in a new tab of the docked terminal showing its output, show whether it is running, stopped or exited with a code, stop it together with the processes it started, and restart it.
 
 #### Scenario: Start
 - **WHEN** the user starts a registered program

@@ -1,9 +1,12 @@
 import { app, BrowserWindow, dialog, ipcMain } from 'electron';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BackendService, JobCancelled, failureMessage } from './backend';
 import { BadRequest, COMMANDS, projectId, scanPayload } from './commands';
 import { launchSpec } from './launch';
+import { TerminalService, type SpawnFn } from './terminal/pty';
+import { pickFolder } from './terminal/folder';
+import { AppRegistry } from './terminal/processes';
 import { parseProjectScan, summarizeScan, supportsProjectScan } from './project-scan';
 
 let activeWindow: BrowserWindow | null = null;
@@ -12,19 +15,38 @@ let activeScan: Promise<string> | null = null;
 const configPath = (): string => join(app.getPath('userData'), 'vyasa-backend.json');
 const launcherName = process.platform === 'win32' ? 'vyasa-cli.cmd' : 'vyasa-cli';
 
-/** The CLI launcher: the one chosen in Settings, then VYASA_CLI, then the copy installed beside the application. */
-function launcher(): string | undefined {
+type LauncherSource = 'chosen' | 'environment' | 'installed';
+/** The CLI launcher: the one chosen in Settings (manual override), else found automatically: VYASA_CLI (dev, set by run-ui.cmd), then the copy installed beside the application. */
+function resolveLauncher(): { path: string; source: LauncherSource } | undefined {
   try {
     const config = JSON.parse(readFileSync(configPath(), 'utf8')) as { launcher?: unknown };
-    if (typeof config.launcher === 'string' && config.launcher) return config.launcher;
-  } catch { /* nothing chosen yet */ }
-  if (process.env.VYASA_CLI) return process.env.VYASA_CLI;
+    if (typeof config.launcher === 'string' && config.launcher) return { path: config.launcher, source: 'chosen' };
+  } catch { /* nothing chosen: auto-detect */ }
+  if (process.env.VYASA_CLI) return { path: process.env.VYASA_CLI, source: 'environment' };
   const bundled = join(process.resourcesPath ?? '', 'Vyasa-CLI', launcherName);
-  return app.isPackaged && existsSync(bundled) ? bundled : undefined;
+  return app.isPackaged && existsSync(bundled) ? { path: bundled, source: 'installed' } : undefined;
 }
+const launcher = (): string | undefined => resolveLauncher()?.path;
 
 const backend = new BackendService(() => launchSpec(launcher()));
 backend.on('stopped', () => activeWindow?.webContents.send('vyasa:backend-stopped'));
+
+const spawnPty: SpawnFn = (file, args, opts) => (require('node-pty') as typeof import('node-pty')).spawn(file, args, { ...opts, useConpty: true });
+const terminals = new TerminalService({
+  spawn: spawnPty,
+  folder: async (projectId, checkoutId) => pickFolder(await backend.call('project.checkouts', { project_id: projectId }), checkoutId),
+  emit: (channel, payload) => {
+    if (channel === 'terminal:exit') apps.ended((payload as { id: string }).id, (payload as { code: number }).code);
+    activeWindow?.webContents.send(channel, payload);
+  }
+});
+// The owner's registered applications (Apps screen); each starts in a tab of the docked terminal.
+const apps = new AppRegistry({
+  file: join(app.getPath('userData'), 'processes.json'),
+  open: (program, args, cwd, title) => terminals.openProgram(program, args, cwd, title),
+  close: (tabId) => terminals.close(tabId),
+  emit: (channel, payload) => activeWindow?.webContents.send(channel, payload)
+});
 
 function response(data: unknown): object {
   return { isSuccess: true, isError: false, status: 200, statusMessage: '', data };
@@ -64,11 +86,53 @@ function registerHandlers(): void {
     if (activeScan) await backend.cancel(await activeScan);
     return { requested: activeScan !== null };
   }));
-  ipcMain.handle('vyasa:workspace-add', () => guarded(async () => {
+  ipcMain.handle('vyasa:pick-folder', () => guarded(async () => {
     if (!activeWindow) throw new BadRequest('No application window is available.');
     const picked = await dialog.showOpenDialog(activeWindow, { title: 'Select a workspace folder', properties: ['openDirectory'] });
-    if (picked.canceled || !picked.filePaths[0]) return { canceled: true };
-    return backend.call('workspace.add', { root: picked.filePaths[0] });
+    return { path: picked.canceled || !picked.filePaths[0] ? null : picked.filePaths[0] };
+  }));
+  // Add a workspace folder, then give it a name when one was typed. The folder is checked by the backend (absolute, accessible, no overlap).
+  ipcMain.handle('vyasa:workspace-add', (_event, input: unknown) => guarded(async () => {
+    const { root, name } = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>;
+    if (typeof root !== 'string' || !root.trim() || root.length > 500) throw new BadRequest('Enter the folder of the workspace.');
+    if (name !== undefined && (typeof name !== 'string' || name.trim().length > 100)) throw new BadRequest('A workspace name has at most 100 characters.');
+    const added = await backend.call('workspace.add', { root: root.trim() });
+    const configured = added?.data?.root ?? root.trim();
+    if (typeof name === 'string' && name.trim()) {
+      try { await backend.call('workspace.set_name', { root: configured, name: name.trim() }); }
+      catch (error) { throw new BadRequest(`The workspace was added, but its name was not saved: ${failureMessage(error)}`); }
+    }
+    return { root: configured };
+  }));
+  ipcMain.handle('vyasa:pick-file', (_e, folder: unknown) => guarded(async () => {
+    if (!activeWindow) throw new BadRequest('No application window is available.');
+    const picked = await dialog.showOpenDialog(activeWindow, {
+      title: 'Select the executable', properties: ['openFile'], defaultPath: typeof folder === 'string' && folder.length < 500 ? folder : undefined,
+      filters: process.platform === 'win32' ? [{ name: 'Programs', extensions: ['exe', 'cmd', 'bat', 'com'] }, { name: 'All files', extensions: ['*'] }] : undefined
+    });
+    return { path: picked.canceled || !picked.filePaths[0] ? null : picked.filePaths[0] };
+  }));
+  ipcMain.handle('process:list', () => guarded(async () => apps.list()));
+  ipcMain.handle('process:save', (_e, input: unknown) => guarded(async () => { try { return apps.save(input); } catch (error) { throw new BadRequest((error as Error).message); } }));
+  ipcMain.handle('process:remove', (_e, id: unknown) => guarded(async () => { try { apps.remove(id); return {}; } catch (error) { throw new BadRequest((error as Error).message); } }));
+  ipcMain.handle('process:start', (_e, id: unknown) => guarded(async () => { try { return apps.start(id); } catch (error) { throw new BadRequest((error as Error).message); } }));
+  ipcMain.handle('process:stop', (_e, id: unknown) => guarded(async () => { apps.stop(id); return {}; }));
+  ipcMain.handle('terminal:agents', () => guarded(async () => terminals.agents()));
+  ipcMain.handle('terminal:start', (_e, input: unknown) => guarded(async () => {
+    const { agent, projectId, checkoutId, cols, rows, title } = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>;
+    return terminals.start(agent, projectId, checkoutId, cols, rows, title);
+  }));
+  ipcMain.handle('terminal:input', (_e, input: unknown) => guarded(async () => { const { id, data } = (input ?? {}) as Record<string, unknown>; terminals.input(id, data); return {}; }));
+  ipcMain.handle('terminal:resize', (_e, input: unknown) => guarded(async () => { const { id, cols, rows } = (input ?? {}) as Record<string, unknown>; terminals.resize(id, cols, rows); return {}; }));
+  ipcMain.handle('terminal:close', (_e, id: unknown) => guarded(async () => { terminals.close(id); return {}; }));
+  ipcMain.handle('vyasa:backend-info', () => guarded(async () => {
+    const found = resolveLauncher();
+    return { path: found?.path ?? '', source: found?.source ?? 'none', exists: found ? existsSync(found.path) : false };
+  }));
+  ipcMain.handle('vyasa:select-reset', () => guarded(async () => {
+    rmSync(configPath(), { force: true });
+    await backend.close(); // the next call starts the automatic build
+    return { canceled: false };
   }));
   ipcMain.handle('vyasa:select', () => guarded(async () => {
     if (!activeWindow) throw new BadRequest('No application window is available.');
@@ -97,5 +161,16 @@ void app.whenReady().then(() => {
   createWindow();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
-app.on('before-quit', () => { void backend.close(); });
+let quitting = false;
+app.on('before-quit', (event) => {
+  if (!quitting && apps.active > 0) {
+    event.preventDefault();
+    const choice = dialog.showMessageBoxSync({ type: 'question', buttons: ['Stop them and quit', 'Cancel'], defaultId: 1, cancelId: 1, message: `${apps.active} application(s) started from Vyasa are still running.`, detail: 'Quitting stops them.' });
+    if (choice !== 0) return;
+    quitting = true;
+    app.quit();
+    return;
+  }
+  terminals.closeAll(); void backend.close();
+});
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });

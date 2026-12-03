@@ -28,10 +28,15 @@ const workspaceName = (input: unknown): Payload => {
   return { root, name };
 };
 
+/** Where a project came from. The backend cannot tell GitHub Enterprise from another self-hosted server: both are 'other'. */
+const ORIGINS = ['github', 'gitlab', 'bitbucket', 'other', 'local'];
+
 const search = (input: unknown): Payload => {
-  const { query, technology, cursor, workspace, activity: state, sort } = object(input, 'Invalid search request.');
+  const { query, technology, cursor, workspace, activity: state, sort, marker, provider } = object(input, 'Invalid search request.');
   const invalid = [query, technology, workspace].some((v) => v !== undefined && !text(v, 500))
     || (cursor !== undefined && !text(cursor, 4000))
+    || (marker !== undefined && marker !== 'openspec_directory')
+    || (provider !== undefined && !ORIGINS.includes(provider as string))
     || (state !== undefined && !['active', 'inactive', 'unknown'].includes(state as string))
     || (sort !== undefined && !['workspace', 'technology', 'workspace-technology'].includes(sort as string));
   if (invalid) return bad('Invalid search request.');
@@ -41,6 +46,8 @@ const search = (input: unknown): Payload => {
   if (typeof workspace === 'string' && workspace) payload.workspace = workspace;
   if (typeof state === 'string') payload.activity = state;
   if (typeof sort === 'string') payload.sort = sort;
+  if (marker === 'openspec_directory') payload.marker = marker;
+  if (typeof provider === 'string') payload.provider = provider === 'local' ? ['local', 'none'] : provider; // local: a local remote or none at all
   if (typeof cursor === 'string' && cursor) payload.cursor = cursor;
   return payload;
 };
@@ -61,6 +68,7 @@ export const COMMANDS: Record<string, Command> = {
   'vyasa:project': { action: 'project.get', payload: projectId },
   'vyasa:context': { action: 'project.context', payload: projectId },
   'vyasa:report': { action: 'project.report', payload: projectId },
+  'vyasa:checkouts': { action: 'project.checkouts', payload: projectId },
   'vyasa:dependencies': { action: 'project.dependencies', payload: projectId },
   'vyasa:activity': { action: 'project.set_activity', payload: activity },
   'vyasa:workspace-name': { action: 'workspace.set_name', payload: workspaceName }
