@@ -238,7 +238,7 @@ def states(m):
 def test_complete_observation_states_every_marker(reader):
     (m,) = markers(reader, "app")
     assert (m["status"], m["rules_version"], m["stopped_by"]) == ("complete", VERSION, None)
-    assert len(m["items"]) == 9 and states(m)["readme"] == states(m)["tests"] == "detected"
+    assert len(m["items"]) == 11 and states(m)["readme"] == states(m)["tests"] == "detected"
     assert states(m)["docs"] == "not_detected"
 
 
@@ -325,3 +325,11 @@ def test_migration_15_keeps_marker_rows_and_allows_knowledge(tmp_path):
     assert new.execute("SELECT COUNT(*) FROM checkout_markers WHERE marker = 'knowledge'").fetchone()[0] == 1
     cols = {r[1] for r in new.execute("PRAGMA table_info(language_observations)")}
     assert {"git_status", "last_commit_at", "last_activity_at"} <= cols
+
+
+def test_new_markers_are_unknown_for_an_observation_made_under_rules_version_2(db):
+    store(db, make_run([marked("v2", found("tests", "t"))]))
+    db.execute("UPDATE language_observations SET markers_version = 2")
+    items = states(markers(db, "v2")[0])
+    assert items["e2e_tests"] == "unknown" and items["ui_mockups"] == "unknown" and items["knowledge"] == "not_detected"
+    assert "v2" not in names(search(db, marker=["e2e_tests"], marker_state="not_detected"))

@@ -5,17 +5,21 @@ from __future__ import annotations
 import json
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable
+from fnmatch import fnmatchcase
 from pathlib import Path
 
 from vyasa.adapters.filesystem.manifest_reader import READ, ManifestRead, read_manifest
 
 from vyasa.domain.frameworks import (
-    ECOSYSTEMS,
+    DEPENDENCY,
+    ENTRY_ECOSYSTEMS,
+    FILE,
     KEY,
     MANIFEST_LIMIT,
     MAX_DEPENDENCIES,
     MALFORMED,
     PARSED,
+    PROJECT,
     UNREADABLE,
     FrameworkReport,
     ManifestParseError,
@@ -27,6 +31,13 @@ from vyasa.domain.frameworks import (
     normalize,
 )
 from vyasa.domain.manifests import ecosystem_of, parse_manifest
+
+
+def _file_spec(spec: str) -> bool:
+    """A project file name: an exact root name, a root ``*.ext`` pattern, or one fixed relative path (no wildcard in a path)."""
+    if "\\" in spec or spec.startswith("/") or ".." in spec.split("/"):
+        return False
+    return ("*" not in spec) if "/" in spec else bool(spec.strip())
 
 
 def _text(value: object, field: str, source: str) -> str:
@@ -50,6 +61,10 @@ def load_registry(path: Path | str) -> TechnologyRegistry:
     listed = data.get("technologies")
     if not isinstance(listed, list):
         raise RegistryError(f"{source}: 'technologies' must be a list")
+    declared = data.get("categories")
+    if not isinstance(declared, dict) or not all(isinstance(c, dict) and isinstance(c.get("stack"), bool) for c in declared.values()):
+        raise RegistryError(f"{source}: 'categories' must map each category to an object with a boolean 'stack'")
+    categories = {name: info["stack"] for name, info in declared.items()}
     entries: list[TechnologyEntry] = []
     keys: set[str] = set()
     claimed: dict[tuple[str, str], str] = {}
@@ -63,22 +78,33 @@ def load_registry(path: Path | str) -> TechnologyRegistry:
             raise RegistryError(f"{source}: duplicate key {key!r}")
         keys.add(key)
         ecosystem = item.get("ecosystem")
-        if not isinstance(ecosystem, str) or ecosystem not in ECOSYSTEMS:
+        if not isinstance(ecosystem, str) or ecosystem not in ENTRY_ECOSYSTEMS:
             raise RegistryError(f"{source}: {key!r} has an unknown ecosystem {ecosystem!r}")
-        dependencies = item.get("dependencies")
-        if not isinstance(dependencies, list) or not dependencies or not all(isinstance(d, str) and d for d in dependencies):
+        dependencies = item.get("dependencies", [])
+        files = item.get("files", [])
+        if not isinstance(dependencies, list) or not all(isinstance(d, str) and d for d in dependencies):
+            raise RegistryError(f"{source}: {key!r} has an invalid list of 'dependencies'")
+        if not isinstance(files, list) or not all(isinstance(f, str) and _file_spec(f) for f in files):
+            raise RegistryError(f"{source}: {key!r} has an invalid list of 'files'")
+        if not dependencies and not files:
+            raise RegistryError(f"{source}: {key!r} needs 'dependencies' or 'files'")
+        if ecosystem == PROJECT and dependencies:
+            raise RegistryError(f"{source}: {key!r} is a project entry and cannot list dependencies")
+        if ecosystem != PROJECT and not dependencies:
             raise RegistryError(f"{source}: {key!r} needs a non-empty list of 'dependencies'")
         names = frozenset(normalize(ecosystem, d) for d in dependencies)
         for name in names:
             if (ecosystem, name) in claimed:
                 raise RegistryError(f"{source}: dependency {name!r} is claimed by {claimed[(ecosystem, name)]!r} and {key!r}")
             claimed[(ecosystem, name)] = key
-        entries.append(TechnologyEntry(
-            key, _text(item.get("name"), "name", source), _text(item.get("category"), "category", source), ecosystem, names))
+        category = _text(item.get("category"), "category", source)
+        if category not in categories:
+            raise RegistryError(f"{source}: {key!r} has a category {category!r} that is not declared in 'categories'")
+        entries.append(TechnologyEntry(key, _text(item.get("name"), "name", source), category, ecosystem, names, tuple(files), categories[category]))
     ubiquitous = data.get("ubiquitous", [])
     if not isinstance(ubiquitous, list) or not all(isinstance(k, str) and k in keys for k in ubiquitous):
         raise RegistryError(f"{source}: 'ubiquitous' must list keys that exist")
-    return TechnologyRegistry(version, tuple(entries), frozenset(ubiquitous))
+    return TechnologyRegistry(version, tuple(entries), frozenset(ubiquitous), frozenset(categories))
 
 
 def default_registry() -> TechnologyRegistry:
@@ -99,6 +125,36 @@ def technologies_of(manifests: tuple[ManifestResult, ...], registry: TechnologyR
                 scopes[key].add(dependency.scope)
                 sources[key].add(manifest.path)
     return tuple(TechnologyFound(k, tuple(sorted(scopes[k])), tuple(sorted(sources[k]))) for k in sorted(scopes))
+
+
+def technologies_of_files(files: Iterable[str], registry: TechnologyRegistry) -> tuple[TechnologyFound, ...]:
+    """Technologies whose project file is among the walk's relative paths, from names only: nothing is opened.
+
+    An exact name or ``*.ext`` pattern matches only at the checkout root; a fixed relative path matches that path.
+    """
+    paths = [p for p in files]
+    found: list[TechnologyFound] = []
+    for entry in registry.file_entries():
+        hits = sorted({p for p in paths for spec in entry.files if _file_match(spec, p)})
+        if hits:
+            found.append(TechnologyFound(entry.key, (), tuple(hits[:5]), FILE))
+    return tuple(found)
+
+
+def _file_match(spec: str, path: str) -> bool:
+    if "/" in spec:
+        return path.casefold() == spec.casefold()
+    parent, _, name = path.rpartition("/")
+    return not parent and fnmatchcase(name.casefold(), spec.casefold())
+
+
+def merge_technologies(by_dependency: tuple[TechnologyFound, ...], by_file: tuple[TechnologyFound, ...]) -> tuple[TechnologyFound, ...]:
+    """One entry per key. A technology found both ways keeps the dependency evidence and gains the file path."""
+    merged = {t.key: t for t in by_dependency}
+    for t in by_file:
+        have = merged.get(t.key)
+        merged[t.key] = t if have is None else TechnologyFound(have.key, have.scopes, tuple(sorted({*have.manifests, *t.manifests})), DEPENDENCY)
+    return tuple(merged[k] for k in sorted(merged))
 
 
 def _manifest(root: Path | str, name: str, ecosystem: str, limit: int, reader: Callable[..., ManifestRead]) -> ManifestResult:
@@ -131,6 +187,7 @@ def detect_frameworks(
 
     Only files directly in the checkout root are read; supported names below it are counted and left alone.
     """
+    files = list(files)
     root_names: list[tuple[str, str]] = []
     nested: Counter[str] = Counter()
     for path in files:
@@ -143,7 +200,7 @@ def detect_frameworks(
         else:
             root_names.append((name, ecosystem))
     results = tuple(_manifest(root, name, ecosystem, limit, reader) for name, ecosystem in sorted(root_names))
-    technologies = technologies_of(results, registry)  # from every dependency, before the storage cap
+    technologies = merge_technologies(technologies_of(results, registry), technologies_of_files(files, registry))  # every dependency, before the storage cap
     capped = tuple(
         ManifestResult(m.path, m.ecosystem, m.status, m.reason, m.dependencies[:MAX_DEPENDENCIES], m.total_dependencies, m.skipped, m.workspace, m.declared_name)
         for m in results

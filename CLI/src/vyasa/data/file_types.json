@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "code_extensions": [
     ".py",
     ".js",
@@ -26,6 +26,7 @@
     ".swift",
     ".dart",
     ".lua",
+    ".gd",
     ".r",
     ".sql",
     ".sh",
@@ -67,6 +68,7 @@
     ".swift": "Swift",
     ".dart": "Dart",
     ".lua": "Lua",
+    ".gd": "GDScript",
     ".r": "R",
     ".sql": "SQL",
     ".sh": "Shell",

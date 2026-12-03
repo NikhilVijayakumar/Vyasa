@@ -152,8 +152,8 @@ def test_report_carries_version_and_bound():
     assert markers_of([], [], RULES).complete
 
 
-def test_marker_names_are_the_nine():
-    assert len(MARKERS) == 9 and set(MARKERS) >= {"readme", "docs", "tests", "agent_instructions", "openspec_config", "knowledge"}
+def test_marker_names_are_the_eleven():
+    assert len(MARKERS) == 11 and set(MARKERS) >= {"readme", "docs", "tests", "agent_instructions", "openspec_config", "knowledge", "e2e_tests", "ui_mockups"}
 
 
 # -- knowledge marker ---------------------------------------------------------------------------
@@ -171,3 +171,39 @@ def test_rules_files_without_a_knowledge_group_still_load(tmp_path):
     rules = load_marker_rules(write(tmp_path, valid()))
     assert (rules.knowledge_directory, rules.knowledge_profile) == ("knowledge", "profile.json")
     assert RULES.version >= 2
+
+
+# -- e2e tests and UI mockups -------------------------------------------------------------------
+
+
+def detected(files=(), dirs=()):
+    return {f.marker: f for f in markers_of(list(files), list(dirs), RULES).found}
+
+
+def test_e2e_directories_files_and_configs_are_detected_at_any_depth():
+    assert detected(dirs=["e2e"])["e2e_tests"].rules == ("e2e_directory",)
+    assert "e2e_tests" in detected(dirs=["apps/web/E2E"]) and "e2e_tests" in detected(dirs=["cypress"]) and "e2e_tests" in detected(dirs=["packages/x/end-to-end"])
+    got = detected(files=["login.e2e.ts", "apps/a/playwright.config.ts", "tests/test_e2e_flow.py", "cypress.config.js", "x.e2e-spec.ts", "run_e2e.py"])["e2e_tests"]
+    assert {p for p, _ in got.paths} == {"login.e2e.ts", "apps/a/playwright.config.ts", "tests/test_e2e_flow.py", "cypress.config.js", "x.e2e-spec.ts", "run_e2e.py"}
+
+
+def test_unit_tests_are_not_end_to_end_tests():
+    got = detected(files=["tests/test_app.py", "src/a.test.ts"], dirs=["tests"])
+    assert "tests" in got and "e2e_tests" not in got and "e2e_tests" not in detected(files=["end2end_notes.md"])
+
+
+def test_ui_mockups_by_folder_and_design_file():
+    assert detected(dirs=["docs/mockups"])["ui_mockups"].rules == ("mockup_directory",)
+    assert "ui_mockups" in detected(dirs=["wireframes"]) and "ui_mockups" in detected(files=["design/Home.FIG"]) and "ui_mockups" in detected(files=["a.sketch", "b.xd"])
+    assert "ui_mockups" not in detected(files=["mockups.md", "figures.txt"], dirs=["src"])
+
+
+def test_rule_files_may_omit_the_new_groups_or_replace_them(tmp_path):
+    base = load_marker_rules(write(tmp_path, valid()))
+    assert "e2e" in base.e2e_directories and "mockups" in base.mockup_directories
+    data = valid(); data["e2e_tests"] = {"directories": ["Acceptance"]}; data["ui_mockups"] = {"file_patterns": ["*.png"]}
+    custom = load_marker_rules(write(tmp_path, data))
+    assert custom.e2e_directories == {"acceptance"} and custom.mockup_patterns == ("*.png") or custom.mockup_patterns == ("*.png",)
+    data["e2e_tests"] = {"directories": ["a/b"]}
+    with pytest.raises(MarkerRulesError, match="e2e_tests.directories"):
+        load_marker_rules(write(tmp_path, data))

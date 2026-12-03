@@ -20,7 +20,7 @@ from vyasa.domain.languages import LanguageOutcome
 from vyasa.domain.markers import MarkerFound, MarkerReport
 
 NOW = lambda: T0 + timedelta(hours=1)  # noqa: E731
-V = 2  # marker rules version of these fixtures
+V = 3  # marker rules version of these fixtures
 
 
 def fact(name, *, code=2, doc=1, other=0, stopped_by=None, markers=(), markers_version=V, identity=None, provider="github", host="github.com",
@@ -47,7 +47,7 @@ def test_a_complete_project_carries_every_fact(db):
     assert r["markers"]["readme"] is r["markers"]["tests"] is r["markers"]["knowledge"] is True and r["markers"]["docs"] is False
     assert (r["last_commit_at"], r["last_activity_at"], r["git_status"]) == ("2026-11-01T10:00:00Z", "2026-11-02T10:00:00Z", "observed")
     assert (r["has_report"], r["has_profile"]) == (False, False)
-    assert set(r["markers"]) == {"readme", "docs", "agent_instructions", "openspec_directory", "openspec_config", "openspec_specs", "openspec_changes", "tests", "knowledge"}
+    assert set(r["markers"]) == {"readme", "docs", "agent_instructions", "openspec_directory", "openspec_config", "openspec_specs", "openspec_changes", "tests", "knowledge", "e2e_tests", "ui_mockups"}
 
 
 def test_markers_are_three_valued(db):
@@ -217,3 +217,16 @@ def test_an_older_index_is_read_without_migration_and_git_is_unknown(tmp_path):
     assert reader.execute("PRAGMA user_version").fetchone()[0] == 13       # not migrated by a read
     assert got[0]["git_status"] == "unknown" and got[0]["last_commit_at"] is None
     reader.close()
+
+
+def test_primary_language_is_the_one_with_most_files_ties_by_name_and_none_without_any(db):
+    store(db, make_run([fact("many", langs=(("Python", 30), ("TypeScript", 5))), fact("tie", langs=(("Rust", 4), ("Go", 4))), fact("bare", langs=()), repo("plain")]))
+    got = rows(db)
+    assert got["many"]["primary_language"] == "Python" and got["tie"]["primary_language"] == "Go"
+    assert got["bare"]["primary_language"] is None and got["plain"]["primary_language"] is None
+
+
+def test_the_new_markers_are_in_the_row(db):
+    store(db, make_run([fact("ui", markers=("e2e_tests", "ui_mockups"))]))
+    r = rows(db)["ui"]
+    assert r["markers"]["e2e_tests"] is True and r["markers"]["ui_mockups"] is True

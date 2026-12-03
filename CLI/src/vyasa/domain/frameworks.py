@@ -11,6 +11,9 @@ from dataclasses import dataclass
 
 PYTHON, JAVASCRIPT, RUST, GO = "python", "javascript", "rust", "go"
 ECOSYSTEMS = (PYTHON, JAVASCRIPT, RUST, GO)
+PROJECT = "project"  # catalogue entries recognised by project file names, not by dependencies
+ENTRY_ECOSYSTEMS = (*ECOSYSTEMS, PROJECT)
+DEPENDENCY, FILE = "dependency", "file"
 
 RUNTIME, DEV, OPTIONAL, BUILD = "runtime", "dev", "optional", "build"
 SCOPES = (RUNTIME, DEV, OPTIONAL, BUILD)
@@ -74,6 +77,8 @@ class TechnologyEntry:
     category: str
     ecosystem: str
     dependencies: frozenset[str]
+    files: tuple[str, ...] = ()
+    stack: bool = False
 
 
 def normalize(ecosystem: str, name: str) -> str:
@@ -90,12 +95,16 @@ class TechnologyRegistry:
     version: int
     entries: tuple[TechnologyEntry, ...]
     ubiquitous: frozenset[str]
+    categories: frozenset[str] = frozenset()
 
     def keys(self) -> tuple[str, ...]:
         return tuple(sorted(e.key for e in self.entries))
 
     def entry(self, key: str) -> TechnologyEntry | None:
         return next((e for e in self.entries if e.key == key), None)
+
+    def file_entries(self) -> tuple[TechnologyEntry, ...]:
+        return tuple(e for e in self.entries if e.files)
 
     def key_for(self, ecosystem: str, name: str) -> str | None:
         wanted = normalize(ecosystem, name)
@@ -112,6 +121,7 @@ class TechnologyFound:
     key: str
     scopes: tuple[str, ...]
     manifests: tuple[str, ...]
+    detected_by: str = DEPENDENCY
 
 
 @dataclass(frozen=True)

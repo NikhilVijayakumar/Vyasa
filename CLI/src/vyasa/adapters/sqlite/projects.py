@@ -241,8 +241,8 @@ def _store_frameworks(connection: sqlite3.Connection, observation: int, found: F
             [(observation, manifest.path, d.name, d.constraint, d.scope) for d in unique.values()],
         )
     connection.executemany(
-        "INSERT INTO checkout_technologies (observation_id, key, scopes, manifests) VALUES (?, ?, ?, ?)",
-        [(observation, t.key, json.dumps(list(t.scopes)), json.dumps(list(t.manifests))) for t in found.technologies],
+        "INSERT INTO checkout_technologies (observation_id, key, scopes, manifests, detected_by) VALUES (?, ?, ?, ?, ?)",
+        [(observation, t.key, json.dumps(list(t.scopes)), json.dumps(list(t.manifests)), t.detected_by) for t in found.technologies],
     )
     connection.executemany(
         "INSERT INTO checkout_nested_manifests (observation_id, ecosystem, count) VALUES (?, ?, ?)",
@@ -282,9 +282,11 @@ def checkout_frameworks(connection: sqlite3.Connection, checkout_id: int) -> dic
         {"ecosystem": e, "state": "detected" if manifests[e] else missing, "manifests": manifests[e], "nested_not_parsed": nested.get(e, 0)}
         for e in ECOSYSTEMS
     ]
+    # A read never migrates: an index below schema 16 has no detection source, and everything in it came from dependencies.
+    source = "detected_by" if connection.execute("PRAGMA user_version").fetchone()[0] >= 16 else "'dependency' AS detected_by"
     technologies = [
-        {"key": t["key"], "scopes": json.loads(t["scopes"]), "manifests": json.loads(t["manifests"])}
-        for t in connection.execute("SELECT key, scopes, manifests FROM checkout_technologies WHERE observation_id = ? ORDER BY key", (observation,))
+        {"key": t["key"], "scopes": json.loads(t["scopes"]), "manifests": json.loads(t["manifests"]), "detected_by": t["detected_by"]}
+        for t in connection.execute(f"SELECT key, scopes, manifests, {source} FROM checkout_technologies WHERE observation_id = ? ORDER BY key", (observation,))
     ]
     return {"status": row["status"], "registry_version": row["frameworks_version"], "stopped_by": row["stopped_by"],
             "observed_at": row["observed_at"], "ecosystems": ecosystems, "technologies": technologies}

@@ -58,6 +58,17 @@ def _grouped(connection: sqlite3.Connection, sql: str, ids: list[int]) -> dict[i
     return out
 
 
+def _primary(connection: sqlite3.Connection, ids: list[int]) -> dict[int, str]:
+    """The language with the most detected files per observation, ties broken by name."""
+    best: dict[int, tuple[int, str]] = {}
+    if ids:
+        for observation, label, files in connection.execute(
+                f"SELECT observation_id, label, files FROM checkout_languages WHERE status = 'files_detected' AND observation_id IN ({', '.join('?' * len(ids))})", ids):
+            if observation not in best or (-files, label) < (-best[observation][0], best[observation][1]):
+                best[observation] = (files, label)
+    return {o: label for o, (_, label) in best.items()}
+
+
 def list_repos(connection: sqlite3.Connection, *, limit: object = DEFAULT_LIMIT, cursor: object = None,
                now: Callable[[], datetime] = _utc_now, **filters: object) -> dict:
     if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= MAX_LIMIT:
@@ -97,6 +108,7 @@ def list_repos(connection: sqlite3.Connection, *, limit: object = DEFAULT_LIMIT,
     languages = _grouped(connection, "SELECT observation_id, label FROM checkout_languages WHERE observation_id IN ({}) ORDER BY label", observations)
     technologies = _grouped(connection, "SELECT observation_id, key FROM checkout_technologies WHERE observation_id IN ({}) ORDER BY key", observations)
     detected = _grouped(connection, "SELECT observation_id, marker FROM checkout_markers WHERE observation_id IN ({})", observations)
+    main = _primary(connection, observations)
     repos = []
     for r in page:
         observed = r["observation_id"] is not None
@@ -106,7 +118,7 @@ def list_repos(connection: sqlite3.Connection, *, limit: object = DEFAULT_LIMIT,
             "identity_status": r["identity_status"], "has_open_candidates": bool(r["flagged"]),
             "workspace": r["root"], "provider": (r["remote_provider"] or "none") if r["checkout_id"] is not None else None,
             "host": r["remote_host"], "organization": organization, "repo_name": name, "checkouts_active": r["n_active"],
-            "counts": _counts(r), "languages": sorted(set(languages.get(r["observation_id"], []))),
+            "primary_language": main.get(r["observation_id"]), "counts": _counts(r), "languages": sorted(set(languages.get(r["observation_id"], []))),
             "technologies": sorted(set(technologies.get(r["observation_id"], []))),
             "markers": _markers(r, set(detected.get(r["observation_id"], []))),
             "last_commit_at": r["last_commit_at"], "last_activity_at": r["last_activity_at"],

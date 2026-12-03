@@ -9,7 +9,7 @@ On the real index (64 repositories) only 36 have a detected technology and the c
 
 ## What Changes
 
-- **stack-detection** (new): the technology catalogue gains entries recognised by **project file names** (exact names or `*.ext` patterns at the checkout root, and one fixed relative path), read from the walk's names only; dependency entries remain. New entries: Electron, Tauri, PySide, Qt for Python, Flutter, React Native, Streamlit, Gradio, Playwright, Cypress, Selenium, Godot, Unreal Engine, Unity, Bevy, pygame. Each category states whether it belongs to the **stack** (framework or engine) or is a library or tool; `technology.list` returns that flag.
+- **stack-detection** (new): the technology catalogue gains entries recognised by **project file names** (exact names or `*.ext` patterns at the checkout root, and one fixed relative path), read from the walk's names only; dependency entries remain. New entries: Electron, Tauri, PySide and PyQt (Qt for Python), React Native, Streamlit, Gradio, Playwright, Cypress, Selenium, Godot, Unreal Engine, Unity, Bevy, pygame. Each category states whether it belongs to the **stack** (framework or engine) or is a library or tool; `technology.list` returns that flag.
 - GDScript (`.gd`) is a language; Godot scenes and Unreal assets stay uncounted as other files.
 - **project-markers** (modified): two markers, `e2e_tests` and `ui_mockups`, from names only; rules version 3.
 - Facts rows (`analysis.repos`) gain `primary_language` (the language with the most files) and the two markers.

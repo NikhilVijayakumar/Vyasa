@@ -59,7 +59,8 @@ def capabilities() -> dict:
 def technologies() -> dict:
     try:
         registry = default_registry()
-        entries = [{"key": e.key, "name": e.name, "category": e.category, "ecosystem": e.ecosystem}
+        entries = [{"key": e.key, "name": e.name, "category": e.category, "ecosystem": e.ecosystem, "stack": e.stack,
+                    "detected_by": [*(["dependency"] if e.dependencies else []), *(["file"] if e.files else [])]}
                    for e in sorted(registry.entries, key=lambda e: (e.name.casefold(), e.key))]
     except Exception:  # noqa: BLE001 - avoid exposing internal paths
         raise IndexStoreError(INTERNAL_ERROR, "The technology catalog is unavailable.") from None

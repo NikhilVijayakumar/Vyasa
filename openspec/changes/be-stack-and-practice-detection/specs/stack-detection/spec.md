@@ -36,7 +36,7 @@ The system SHALL recognise catalogue technologies declared by project file names
 
 ### Requirement: Dependency entries cover desktop, mobile, game and test stacks
 
-The catalogue SHALL include, recognised by dependency, Electron, Tauri, PySide, Qt for Python, React Native, Flutter, Streamlit, Gradio, Playwright, Cypress, Selenium, Bevy and pygame, each with a category and an ecosystem, in addition to the existing entries.
+The catalogue SHALL include, recognised by dependency, Electron, Tauri, PySide, PyQt, React Native, Streamlit, Gradio, Playwright, Cypress, Selenium, Bevy and pygame, each with a category and an ecosystem, in addition to the existing entries.
 
 #### Scenario: Electron
 

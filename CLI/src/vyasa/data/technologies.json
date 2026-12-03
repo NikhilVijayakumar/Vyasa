@@ -1,5 +1,27 @@
 {
-  "version": 1,
+  "version": 2,
+  "categories": {
+    "agent-protocol": {"stack": false},
+    "async-runtime": {"stack": false},
+    "build-tool": {"stack": false},
+    "cli": {"stack": false},
+    "data-science": {"stack": false},
+    "data-validation": {"stack": false},
+    "database": {"stack": false},
+    "desktop-framework": {"stack": true},
+    "game-engine": {"stack": true},
+    "http-client": {"stack": false},
+    "language-tooling": {"stack": false},
+    "machine-learning": {"stack": true},
+    "mobile-framework": {"stack": true},
+    "rpc": {"stack": false},
+    "serialization": {"stack": false},
+    "styling": {"stack": false},
+    "task-queue": {"stack": false},
+    "testing": {"stack": false},
+    "ui-framework": {"stack": true},
+    "web-framework": {"stack": true}
+  },
   "technologies": [
     {"key": "fastapi", "name": "FastAPI", "category": "web-framework", "ecosystem": "python", "dependencies": ["fastapi"]},
     {"key": "django", "name": "Django", "category": "web-framework", "ecosystem": "python", "dependencies": ["django"]},
@@ -16,7 +38,6 @@
     {"key": "celery", "name": "Celery", "category": "task-queue", "ecosystem": "python", "dependencies": ["celery"]},
     {"key": "requests", "name": "Requests", "category": "http-client", "ecosystem": "python", "dependencies": ["requests"]},
     {"key": "mcp", "name": "Model Context Protocol SDK", "category": "agent-protocol", "ecosystem": "python", "dependencies": ["mcp"]},
-
     {"key": "react", "name": "React", "category": "ui-framework", "ecosystem": "javascript", "dependencies": ["react"]},
     {"key": "vue", "name": "Vue", "category": "ui-framework", "ecosystem": "javascript", "dependencies": ["vue"]},
     {"key": "angular", "name": "Angular", "category": "ui-framework", "ecosystem": "javascript", "dependencies": ["@angular/core"]},
@@ -30,7 +51,6 @@
     {"key": "vite", "name": "Vite", "category": "build-tool", "ecosystem": "javascript", "dependencies": ["vite"]},
     {"key": "tailwindcss", "name": "Tailwind CSS", "category": "styling", "ecosystem": "javascript", "dependencies": ["tailwindcss"]},
     {"key": "prisma", "name": "Prisma", "category": "database", "ecosystem": "javascript", "dependencies": ["@prisma/client"]},
-
     {"key": "tokio", "name": "Tokio", "category": "async-runtime", "ecosystem": "rust", "dependencies": ["tokio"]},
     {"key": "serde", "name": "Serde", "category": "serialization", "ecosystem": "rust", "dependencies": ["serde"]},
     {"key": "actix-web", "name": "Actix Web", "category": "web-framework", "ecosystem": "rust", "dependencies": ["actix-web"]},
@@ -40,14 +60,28 @@
     {"key": "diesel", "name": "Diesel", "category": "database", "ecosystem": "rust", "dependencies": ["diesel"]},
     {"key": "sqlx", "name": "SQLx", "category": "database", "ecosystem": "rust", "dependencies": ["sqlx"]},
     {"key": "criterion", "name": "Criterion", "category": "testing", "ecosystem": "rust", "dependencies": ["criterion"]},
-
     {"key": "gin", "name": "Gin", "category": "web-framework", "ecosystem": "go", "dependencies": ["github.com/gin-gonic/gin"]},
     {"key": "echo", "name": "Echo", "category": "web-framework", "ecosystem": "go", "dependencies": ["github.com/labstack/echo/v4"]},
     {"key": "fiber", "name": "Fiber", "category": "web-framework", "ecosystem": "go", "dependencies": ["github.com/gofiber/fiber/v2"]},
     {"key": "gorm", "name": "GORM", "category": "database", "ecosystem": "go", "dependencies": ["gorm.io/gorm"]},
     {"key": "cobra", "name": "Cobra", "category": "cli", "ecosystem": "go", "dependencies": ["github.com/spf13/cobra"]},
     {"key": "testify", "name": "Testify", "category": "testing", "ecosystem": "go", "dependencies": ["github.com/stretchr/testify"]},
-    {"key": "grpc-go", "name": "gRPC-Go", "category": "rpc", "ecosystem": "go", "dependencies": ["google.golang.org/grpc"]}
+    {"key": "grpc-go", "name": "gRPC-Go", "category": "rpc", "ecosystem": "go", "dependencies": ["google.golang.org/grpc"]},
+    {"key": "electron", "name": "Electron", "category": "desktop-framework", "ecosystem": "javascript", "dependencies": ["electron"]},
+    {"key": "tauri", "name": "Tauri", "category": "desktop-framework", "ecosystem": "javascript", "dependencies": ["@tauri-apps/api", "@tauri-apps/cli"]},
+    {"key": "pyside", "name": "PySide (Qt for Python)", "category": "desktop-framework", "ecosystem": "python", "dependencies": ["pyside6", "pyside2"]},
+    {"key": "pyqt", "name": "PyQt (Qt for Python)", "category": "desktop-framework", "ecosystem": "python", "dependencies": ["pyqt5", "pyqt6"]},
+    {"key": "react-native", "name": "React Native", "category": "mobile-framework", "ecosystem": "javascript", "dependencies": ["react-native"]},
+    {"key": "streamlit", "name": "Streamlit", "category": "web-framework", "ecosystem": "python", "dependencies": ["streamlit"]},
+    {"key": "gradio", "name": "Gradio", "category": "web-framework", "ecosystem": "python", "dependencies": ["gradio"]},
+    {"key": "playwright", "name": "Playwright", "category": "testing", "ecosystem": "javascript", "dependencies": ["@playwright/test", "playwright"]},
+    {"key": "cypress", "name": "Cypress", "category": "testing", "ecosystem": "javascript", "dependencies": ["cypress"]},
+    {"key": "selenium", "name": "Selenium", "category": "testing", "ecosystem": "python", "dependencies": ["selenium"]},
+    {"key": "bevy", "name": "Bevy", "category": "game-engine", "ecosystem": "rust", "dependencies": ["bevy"]},
+    {"key": "pygame", "name": "pygame", "category": "game-engine", "ecosystem": "python", "dependencies": ["pygame", "pygame-ce"]},
+    {"key": "godot", "name": "Godot", "category": "game-engine", "ecosystem": "project", "files": ["project.godot"]},
+    {"key": "unreal", "name": "Unreal Engine", "category": "game-engine", "ecosystem": "project", "files": ["*.uproject"]},
+    {"key": "unity", "name": "Unity", "category": "game-engine", "ecosystem": "project", "files": ["ProjectSettings/ProjectVersion.txt"]}
   ],
   "ubiquitous": ["pytest", "requests", "typescript", "serde", "testify"]
 }
