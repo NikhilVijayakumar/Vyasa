@@ -20,6 +20,11 @@
 - `domain.rules.applies` matches `applies_to` against the repository's technologies, languages and primary language; plans skip, and results omit, repositories it does not match.
 - `analysis.list_repos` components carry `technologies` (from the manifests that declared each technology); the evaluation task lists them for a repository with several components so the agent maps each separately before applying the rule.
 
+## Skills
+
+- A skill is `<data>/skills/<workspace-key>/<id>.md` (front matter lines of JSON values, like rules): instructions and a list of `{name, content}` files. The agent receives it embedded in its task text, so it needs no file access outside the repository; scripts are shown as text and never run by Vyasa.
+- A rule's version is the hash of its file and the hashes of the skills its tasks use, so approval covers what the agent will actually be told.
+
 ## Decisions
 
 - **Approval by hash, not by flag**: no state to keep in sync; an edit made by any means withdraws approval. Alternative (a status field in the file) rejected: an agent or editor could change the text and leave the flag.

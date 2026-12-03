@@ -42,5 +42,5 @@ def test_selected_project_scan_preserves_other_checkout_and_reports_result(tmp_p
 def test_capability_probe_does_not_need_config_or_index(tmp_path):
     code, out = run(['query', 'capabilities'], {'VYASA_HOME': str(tmp_path / 'absent')})
     assert code == 0
-    assert json.loads(out) == {'schema_version': '1', 'data': {'capabilities': {'project_scan': 1, 'project_activity': 1, 'workspace_add': 1, 'workspace_remove': 1, 'workspace_rules': 1, 'workspace_profile': 1, 'inventory_sort': 1, 'agent_usage': 1, 'repo_analysis': 1, 'workspace_settings': 1}}}
+    assert json.loads(out) == {'schema_version': '1', 'data': {'capabilities': {'project_scan': 1, 'project_activity': 1, 'workspace_add': 1, 'workspace_remove': 1, 'workspace_rules': 1, 'workspace_profile': 1, 'workspace_skills': 1, 'inventory_sort': 1, 'agent_usage': 1, 'repo_analysis': 1, 'workspace_settings': 1}}}
     assert not (tmp_path / 'absent').exists()

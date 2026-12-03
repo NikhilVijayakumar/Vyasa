@@ -59,6 +59,10 @@ const ruleRequest = (message: string, build: (o: Record<string, unknown>) => Pay
 const ruleIds = (value: unknown): value is string[] => Array.isArray(value) && value.length > 0 && value.length <= 50 && value.every((v) => ruleText(v, 64));
 const AGENT_ID = /^[a-z0-9_-]{1,40}$/;
 const RULE_COMMANDS: Record<string, Command> = {
+  'vyasa:skill-list': { action: 'skill.list', payload: ruleRequest('Invalid skills request.', () => ({})) },
+  'vyasa:skill-get': { action: 'skill.get', payload: ruleRequest('Invalid skill request.', (o) => (ruleText(o.id, 64) ? { id: o.id } : null)) },
+  'vyasa:skill-save': { action: 'skill.save', payload: ruleRequest('Invalid skill.', (o) => (o.skill && typeof o.skill === 'object' && !Array.isArray(o.skill) ? { skill: o.skill } : null)) },
+  'vyasa:skill-delete': { action: 'skill.delete', payload: ruleRequest('Invalid skill request.', (o) => (ruleText(o.id, 64) ? { id: o.id } : null)) },
   'vyasa:rule-list': { action: 'rule.list', payload: ruleRequest('Invalid rules request.', () => ({})) },
   'vyasa:rule-get': { action: 'rule.get', payload: ruleRequest('Invalid rule request.', (o) => (ruleText(o.id, 64) ? { id: o.id } : null)) },
   'vyasa:rule-save': { action: 'rule.save', payload: ruleRequest('Invalid rule.', (o) => (o.rule && typeof o.rule === 'object' && !Array.isArray(o.rule) ? { rule: o.rule } : null)) },

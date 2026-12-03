@@ -229,6 +229,7 @@ def main(argv: Sequence[str] | None = None, environ: Mapping[str, str] | None = 
     set_name_parser.add_argument("--root", required=True)
     set_name_parser.add_argument("--name", required=True)
     rule_command.add_parser(commands)
+    rule_command.add_skill_parser(commands)
     project_parser = commands.add_parser("project")
     project_ops = project_parser.add_subparsers(dest="project_operation", required=True)
     activity_parser = project_ops.add_parser("set-activity")
@@ -352,6 +353,8 @@ def main(argv: Sequence[str] | None = None, environ: Mapping[str, str] | None = 
                 out.write(json.dumps({"error": {"code": error.code if isinstance(error, IndexStoreError) else INVALID_INPUT, "message": str(error).split(": ", 1)[-1]}}) + chr(10))
                 return INDEX
         return name_workspace(args.root, args.name, os.environ if environ is None else environ, out)
+    if args.command == "skill":
+        return rule_command.run_skill(args, environ, out)
     if args.command == "rule":
         return rule_command.run(args, environ, out)
     if args.command == "profile-context":

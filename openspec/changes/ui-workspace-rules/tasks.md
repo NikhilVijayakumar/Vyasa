@@ -26,6 +26,8 @@
 
 - [x] 3.8 Skipped results shown, kept out of coverage and not applicable in the dashboard; tests.
 
+- [x] 3.9 Skills: list, skill screen (title, description, instructions, files), picker per task, chips in the workflow, a note when a changed skill returns rules to draft; the sequential note; tests for the payloads and the skill checks.
+
 ## 4. Verification and closeout
 
 - [ ] 4.1 UI tests and typecheck pass (done); end-to-end test of draft, approve, plan, confirm, submit and a screenshot of the workflow view are NOT done: the e2e harness needs the rebuilt backend executable, which cannot be built here (AdharaSutra package missing).
