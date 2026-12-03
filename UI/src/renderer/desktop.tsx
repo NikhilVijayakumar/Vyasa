@@ -12,6 +12,7 @@ import {
   Stack, Tab, Tabs, TextField, Toolbar, Typography, MenuItem, Card, CardActionArea, CardContent, IconButton, Tooltip
 } from '@mui/material';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 
 declare const __APP_VERSION__: string;
 interface Envelope<T> { schema_version: string; data: T; meta?: { freshness?: string } }
@@ -89,6 +90,7 @@ export function Desktop(): React.JSX.Element {
   const [removeError, setRemoveError] = useState('');
   const [nameOpen, setNameOpen] = useState(false);
   const [nameInput, setNameInput] = useState('');
+  const [nameRoot, setNameRoot] = useState('');  // the workspace being renamed
   const [nameError, setNameError] = useState('');
   const [nameSaving, setNameSaving] = useState(false);
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
@@ -170,7 +172,7 @@ export function Desktop(): React.JSX.Element {
   };
   const saveWorkspaceName = async (): Promise<void> => {
     setNameSaving(true); setNameError('');
-    const result = await ipc.invoke<Envelope<{ root: string; name: string }>>('vyasa:workspace-name', { root: workspace, name: nameInput });
+    const result = await ipc.invoke<Envelope<{ root: string; name: string }>>('vyasa:workspace-name', { root: nameRoot, name: nameInput });
     setNameSaving(false);
     if (result.isSuccess) { setNameOpen(false); loadStatus(); }
     else setNameError(result.statusMessage || t['common.error']);
@@ -182,6 +184,7 @@ export function Desktop(): React.JSX.Element {
       setRemoveRoot(''); loadStatus(); setAnalysisRefresh((n) => n + 1);
     } else setRemoveError(result.statusMessage || t['common.error']);
   };
+  const openName = (root: string, name?: string | null): void => { setNameRoot(root); setNameInput(name || ''); setNameError(''); setNameOpen(true); };
   const openAdd = (): void => { setAddName(''); setAddPath(''); setAddError(''); setAddOpen(true); };
   const browseFolder = async (): Promise<void> => {
     const result = await ipc.invoke<{ path: string | null }>('vyasa:pick-folder');
@@ -315,17 +318,19 @@ export function Desktop(): React.JSX.Element {
             <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 2 }}>
               {workspaces.map((item) => <Card key={item.root} elevation={2} sx={{ position: 'relative', transition: 'box-shadow .15s, transform .15s', '&:hover': { boxShadow: 8, transform: 'translateY(-2px)' } }}>
                 <CardActionArea onClick={() => { setWorkspace(item.root); setWsDetail(true); }} sx={{ height: '100%' }}>
-                  <CardContent>
+                  <CardContent sx={{ pb: 7 }}>
                     <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={1}>
                       <Typography variant="h6" noWrap sx={{ textTransform: "none" }}>{folderLabel(item)}</Typography>
                       <Chip size="small" color={item.status === 'accessible' ? 'success' : 'warning'} label={item.status} />
                     </Stack>
                     <Typography variant="body2" color="text.secondary" sx={{ mt: 1, overflowWrap: 'anywhere' }}>{item.root}</Typography>
-                    <Typography variant="caption" color="primary" sx={{ mt: 2, display: 'block' }}>{t['workspace.open']}</Typography>
                   </CardContent>
                 </CardActionArea>
-                {capabilities.workspace_remove && <Tooltip title={t['workspace.remove']}><IconButton size="small" color="error" aria-label={`${t['workspace.remove']}: ${folderLabel(item)}`} sx={{ position: 'absolute', right: 8, bottom: 8 }}
-                  onClick={() => { setRemoveError(''); setRemoveRoot(item.root); }}><DeleteOutlineIcon fontSize="small" /></IconButton></Tooltip>}
+                <Stack direction="row" spacing={0.5} sx={{ position: 'absolute', right: 8, bottom: 8 }}>
+                  <Tooltip title={t['workspace.nameAction']}><IconButton size="small" aria-label={`${t['workspace.nameAction']}: ${folderLabel(item)}`} onClick={() => openName(item.root, item.name)}><EditOutlinedIcon fontSize="small" /></IconButton></Tooltip>
+                  {capabilities.workspace_remove && <Tooltip title={t['workspace.remove']}><IconButton size="small" color="error" aria-label={`${t['workspace.remove']}: ${folderLabel(item)}`}
+                    onClick={() => { setRemoveError(''); setRemoveRoot(item.root); }}><DeleteOutlineIcon fontSize="small" /></IconButton></Tooltip>}
+                </Stack>
               </Card>)}
             </Box>
           </> : <Stack spacing={2}>
@@ -338,7 +343,7 @@ export function Desktop(): React.JSX.Element {
                 </Box>
                 <Stack direction="row" spacing={1} alignItems="center">
                   {current && <Chip size="small" color={current.status === 'accessible' ? 'success' : 'warning'} label={current.status} />}
-                  <Button onClick={() => { setNameInput(current?.name || ''); setNameError(''); setNameOpen(true); }}>{t['workspace.nameAction']}</Button>
+                  <Button onClick={() => openName(workspace, current?.name)}>{t['workspace.nameAction']}</Button>
                   <Button variant="contained" onClick={() => { setScanWorkspace(workspace); setScanOpen(true); }}>{t['workspace.scanThis']}</Button>
                 </Stack>
               </Stack>; })()}

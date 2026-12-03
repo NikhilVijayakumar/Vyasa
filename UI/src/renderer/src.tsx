@@ -85,7 +85,7 @@ const translations = { en: {
   'spec.empty': 'No spec-driven projects found. Scan a workspace first.',
   'index.none': 'Nothing is indexed yet. Add a workspace under Workspaces, then press Scan.',
   'workspace.none': 'No workspace yet. Press Add workspace and choose a folder that holds your projects.',
-  'workspace.scanAll': 'Scan all workspaces', 'workspace.open': 'Open →', 'workspace.back': '← All workspaces', 'workspace.projects': 'Projects',
+  'workspace.scanAll': 'Scan all workspaces', 'workspace.back': '← All workspaces', 'workspace.projects': 'Projects',
   'workspace.addHelp': 'Give the workspace a name and choose the folder that holds your projects. Vyasa only reads it.',
   'workspace.nameOptional': 'Optional. Shown on the card instead of the folder name.', 'workspace.pathLabel': 'Folder path', 'workspace.browse': 'Browse…',
   'origin.label': 'Origin', 'origin.all': 'All origins',
