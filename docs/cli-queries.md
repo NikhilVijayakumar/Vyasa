@@ -24,7 +24,7 @@ Query output is JSON. Indexed success results use the existing schema_version, d
 | Action | Payload | Same as |
 |---|---|---|
 | `backend.version`, `backend.capabilities`, `technology.list`, `workspace.list`, `index.status` | none | `query version`, `capabilities`, `technologies`, `workspaces`, `status` |
-| `project.search` | any of `query`, `state`, `provider`, `identity_status`, `language`, `language_status`, `documentation_only`, `marker`, `marker_state`, `technology`, `workspace`, `activity`, `sort`, `limit`, `cursor` | `query search` |
+| `project.search` | any of `query`, `state`, `provider`, `identity_status`, `language`, `language_status`, `documentation_only`, `has_code`, `has_documentation`, `marker`, `marker_state`, `technology`, `workspace`, `activity`, `sort`, `limit`, `cursor` | `query search` |
 | `project.get`, `project.dependencies`, `project.context`, `project.report` (optional `section`) | `project_id` | `query project`, `dependencies`, `context`, `report` |
 | `project.checkouts` | `project_id` | none (desktop application only: the only action that returns checkout paths) |
 | `project.related` | `project_id`, optional `relationship_types`, `limit`, `cursor` | none yet |

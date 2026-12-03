@@ -18,7 +18,7 @@ from vyasa.domain.index import INVALID_INPUT, IndexStoreError
 from vyasa.domain.workspace_config import ConfigError
 
 SEARCH_FIELDS = ("query", "state", "provider", "identity_status", "language", "language_status", "documentation_only",
-                 "marker", "marker_state", "technology", "workspace", "activity", "sort", "limit", "cursor")
+                 "has_code", "has_documentation", "marker", "marker_state", "technology", "workspace", "activity", "sort", "limit", "cursor")
 RELATED_FIELDS = ("relationship_types", "limit", "cursor")
 
 

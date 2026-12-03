@@ -192,3 +192,40 @@ def test_queries_do_not_touch_the_filesystem(reader, monkeypatch):
     monkeypatch.setattr(os, "walk", boom)
     search(reader, documentation_only=True)
     details(reader, "docs")
+
+
+# --- has_code / has_documentation (counts of the latest complete observation of an active checkout) ---
+
+def test_has_code_true_finds_projects_with_code_files(reader):
+    assert names(search(reader, has_code=True)) == ["both1", "codey"]
+
+
+def test_has_code_false_finds_checkouts_with_no_code(reader):
+    assert names(search(reader, has_code=False)) == ["both1", "docs"]
+
+
+def test_has_documentation_true_finds_projects_with_documentation_files(reader):
+    assert names(search(reader, has_documentation=True)) == ["both1", "codey", "docs"]
+
+
+def test_has_documentation_false_finds_checkouts_with_no_documentation(reader):
+    assert names(search(reader, has_documentation=False)) == ["both1"]
+
+
+def test_code_without_documentation_combines(reader):
+    # both2 (code, no documentation) is the only checkout that is both; codey has documentation
+    assert names(search(reader, has_code=True, has_documentation=False)) == ["both1"]
+
+
+def test_unknown_partial_and_missing_match_neither_value(reader):
+    for kw in ("has_code", "has_documentation"):
+        for value in (True, False):
+            assert not {"cut", "old", "plain", "broken", "gone"} & set(names(search(reader, **{kw: value})))
+
+
+@pytest.mark.parametrize("kw", ["has_code", "has_documentation"])
+def test_has_filters_must_be_booleans(reader, kw):
+    for bad in ("yes", 1, []):
+        with pytest.raises(IndexStoreError) as e:
+            search(reader, **{kw: bad})
+        assert e.value.code == INVALID_INPUT

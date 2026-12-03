@@ -140,6 +140,8 @@ def search_projects(
     language: object = None,
     language_status: object = None,
     documentation_only: object = None,
+    has_code: object = None,
+    has_documentation: object = None,
     marker: object = None,
     marker_state: object = None,
     technology: object = None,
@@ -161,6 +163,9 @@ def search_projects(
     statuses = _choices("identity_status", identity_status, IDENTITY_STATUSES)
     if documentation_only is not None and not isinstance(documentation_only, bool):
         raise IndexStoreError(INVALID_INPUT, "documentation_only must be true or false")
+    for name, value in (("has_code", has_code), ("has_documentation", has_documentation)):
+        if value is not None and not isinstance(value, bool):
+            raise IndexStoreError(INVALID_INPUT, f"{name} must be true or false")
     wanted = _choices("marker", marker, MARKERS)
     if marker is not None and not wanted:
         raise IndexStoreError(INVALID_INPUT, f"marker must name at least one of: {', '.join(MARKERS)}")
@@ -236,6 +241,15 @@ def search_projects(
             + ("(o.code_files = 0 AND o.documentation_files > 0))" if documentation_only
                else "NOT (o.code_files = 0 AND o.documentation_files > 0))")
         )
+    # Counts come from the latest observation of an active checkout; only a complete count answers (a partial or failed one matches neither value).
+    for column, value in (("code_files", has_code), ("documentation_files", has_documentation)):
+        if value is not None:
+            where.append(
+                "EXISTS (SELECT 1 FROM checkouts c JOIN language_observations o ON o.observation_id ="
+                " (SELECT MAX(observation_id) FROM language_observations WHERE checkout_id = c.checkout_id)"
+                " WHERE c.project_id = p.project_id AND c.state = 'active' AND o.status = 'complete'"
+                f" AND o.{column} IS NOT NULL AND o.{column} {'>' if value else '='} 0)"
+            )
     if wanted:
         current = (
             "EXISTS (SELECT 1 FROM checkouts c JOIN language_observations o ON o.observation_id ="
