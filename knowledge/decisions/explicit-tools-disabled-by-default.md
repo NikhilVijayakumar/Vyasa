@@ -3,7 +3,8 @@ type: Decision
 title: "Refresh and Integration Tools Are Disabled by Default"
 description: The refresh tool and any later synchronization or discovery tools are not offered to agents unless configured.
 tags: [adr, cli, tools, side-effects]
-status: draft
+status: deprecated
+superseded_by: /decisions/explicit-operations-are-separate-actions.md
 generated: { by: claude-code/sonnet-5.5, at: 2026-10-26T12:00:00Z }
 sources:
   - id: exp
@@ -16,7 +17,7 @@ sources:
 
 # Status
 
-Proposed (draft). It becomes stable when reviewed and accepted.
+Deprecated. The refresh operation is an always-available explicit job rather than a configured one; see [Scans, Writes, and Integrations Are Separate Explicit Actions](explicit-operations-are-separate-actions.md).
 
 # Context
 

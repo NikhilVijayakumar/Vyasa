@@ -2,7 +2,7 @@
 
 ## Scope and boundaries
 
-The MCP adapter adds one read-only tool that forwards to one application query. The query reads the SQLite index
+The runtime adapter registers one read-only action that forwards to one application query. The query reads the SQLite index
 only: the selected profile row, project aliases, and project identifiers and names. No profile file is read at query
 time, nothing is scanned, and no path is returned. The existing profile selection rule (active checkout first, a
 readable profile before an unreadable one, then the earliest seen) is reused rather than reimplemented.
@@ -24,7 +24,7 @@ declaration that resolves to the queried project is dropped.
 Deduplicate by (target project, relationship type), so two types to the same target both survive and one type is
 reported once. A malformed or unreadable profile yields an empty relationship list plus whatever field values were
 kept; it is not an error, because the profile view already exposes that state and the caller can inspect it with
-`get_project`.
+`project.get`.
 
 ## Ordering, paging, and limits
 
@@ -46,7 +46,7 @@ Test-first at two layers:
 - Query: resolution by alias and by name, schema 1 and schema 2 declarations, dedupe, self-reference removal,
   unresolved and ambiguous reporting, type filtering, ordering and cursors, empty profile, unknown project, and
   invalid input.
-- MCP contract: tool listed and pinned in the snapshot, request/response shape, structured errors, index bytes
+- Action contract: the action is listed by `system.help`, request/response shape, structured errors, index bytes
   unchanged, no path in the result.
 
 Fixtures use disposable SQLite files and temporary workspace roots with real profile files, as the existing profile
@@ -54,8 +54,8 @@ tests do. Then run the full suite and the repository validators, update `docs/us
 
 ## Architecture decision checkpoint
 
-No new architecture decision: the tool applies the existing relationship entity
-(`knowledge/architecture/data-model/relationships-and-runs.md` §11) and the existing tool contract
+No new architecture decision: the action applies the existing relationship entity
+(`knowledge/architecture/data-model/relationships-and-runs.md` §11) and the existing interface contract
 (`knowledge/architecture/cli-interface/context-and-related.md` §10) to data the index already stores. The deferred
 candidate sources are recorded in the proposal, not decided here.
 
@@ -63,4 +63,4 @@ candidate sources are recorded in the proposal, not decided here.
 
 Name collisions are the main correctness risk; reporting them unresolved is the mitigation. Schema 2 labels are not
 identities, so a label can only match a display name or alias and may remain unresolved; this is documented in the
-tool description. This design is a draft, not evidence of implementation or test completion.
+action description. This design is a draft, not evidence of implementation or test completion.

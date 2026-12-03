@@ -123,7 +123,7 @@ Phase 2 is complete only when a project discovered on one device can be represen
 | SY-013 | Shared scan-history semantics | Define whether rows represent scans or sync operations |
 | SY-014 | Registry schema version | Controlled version marker and validation |
 | SY-015 | Conflict resolution interface | Manual review initially |
-| SY-016 | Sync tool enablement | Explicit configuration; disabled in strict read-only mode |
+| SY-016 | Sync action start | A separate explicit action; never started by a query |
 
 These decisions must be resolved or explicitly accepted as implementation defaults before the corresponding functionality is built.
 
@@ -170,4 +170,4 @@ These are drafts, not approvals.
 |---|---|
 | SY-001 authentication model | [Credential Storage and Registry Identity](/decisions/credential-storage-and-sheets-identity.md) |
 | SY-003, SY-008 field ownership and conflict resolution | [Ownership-Based Conflict Resolution](/decisions/ownership-based-conflict-resolution.md) |
-| SY-016 sync tool enablement | [Refresh and Integration Tools Are Disabled by Default](/decisions/explicit-tools-disabled-by-default.md) |
+| SY-016 sync action start | [Scans, Writes, and Integrations Are Separate Explicit Actions](/decisions/explicit-operations-are-separate-actions.md) |

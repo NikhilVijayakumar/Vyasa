@@ -127,7 +127,7 @@ The essential dependency rule is that application services and domain models mus
 | CLI-004 | Error mapping | Stable application error codes mapped to protocol errors |
 | CLI-005 | Default page size | 20, maximum 100 |
 | CLI-006 | Query freshness policy | Return indexed results with explicit freshness; do not silently scan |
-| CLI-007 | Refresh action availability | Disabled unless enabled in configuration; always disabled in strict query-only deployments |
+| CLI-007 | Refresh action availability | An explicit job the user's client starts; never started by a query; not hidden by configuration |
 | CLI-008 | Cursor consistency | Deterministic ordering; document snapshot guarantees |
 | CLI-009 | Local path exposure | Omit absolute paths by default |
 | CLI-010 | Future registry sync action | Separate explicit operation |
@@ -171,5 +171,5 @@ These are drafts, not approvals.
 |---|---|
 | CLI-001 transport | [The Backend Runtime Is an AdharaSutra Application](/decisions/cli-runtime-on-adhara-sutra.md) |
 | CLI-006 freshness policy | [Observation Freshness Without Query-Time I/O](/decisions/observation-freshness-without-query-time-io.md) |
-| CLI-007, CLI-010, CLI-011 refresh, sync, and discovery actions | [Refresh and Integration Actions Are Disabled by Default](/decisions/explicit-tools-disabled-by-default.md) |
+| CLI-007, CLI-010, CLI-011 refresh, sync, and discovery actions | [Scans, Writes, and Integrations Are Separate Explicit Actions](/decisions/explicit-operations-are-separate-actions.md) |
 | CLI-009 local path exposure | [Results Omit Local Paths by Default](/decisions/local-paths-omitted-by-default.md) |

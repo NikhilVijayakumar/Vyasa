@@ -4,7 +4,7 @@ Depends on `be-adhara-cli-runtime` slices 2.1 to 2.4 being complete and verified
 
 ## Prerequisites
 
-- [x] 1.1 `be-find-related-projects` was already implemented in the query layer (`find_related_projects`); the action `project.related` now serves it and its MCP tool is deleted. That change's own artifacts still describe an MCP tool and must be reworded before it is archived.
+- [x] 1.1 `be-find-related-projects` was already implemented in the query layer (`find_related_projects`); the action `project.related` now serves it and its MCP tool is deleted. That change's artifacts are now reworded for the action and its delta spec targets a new capability, `fun-04-related-projects`, so archiving it does not touch `mcp-server`.
 - [x] 1.2 Decision `mcp-removed-cli-is-the-interface` written; `stdio-only-mcp-transport` is `deprecated` with `superseded_by`. `verify_knowledge.py` passes (161 concepts).
 
 ## Vertical slices

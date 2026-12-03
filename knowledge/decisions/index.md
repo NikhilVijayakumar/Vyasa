@@ -18,7 +18,7 @@ Architecture decision records. All are drafts until reviewed and accepted; each 
 * [Observation Freshness Without Query-Time I/O](observation-freshness-without-query-time-io.md) - Queries report observation age and index freshness; they never inspect files or refresh to decide staleness.
 * [Unified Run Status Vocabulary](unified-run-status-vocabulary.md) - Scan, synchronization, and discovery runs share one status set.
 * [Results Omit Local Paths by Default](local-paths-omitted-by-default.md) - Tool results contain no absolute local paths unless the user enables them.
-* [Refresh and Integration Tools Are Disabled by Default](explicit-tools-disabled-by-default.md) - The refresh tool and any later synchronization or discovery tools are not offered to agents unless configured.
+* [Refresh and Integration Tools Are Disabled by Default (deprecated)](explicit-tools-disabled-by-default.md) - The refresh tool and any later synchronization or discovery tools are not offered to agents unless configured.
 * [Retention Defaults](retention-defaults.md) - Observations keep the current and previous value; run history and logs are bounded by count and age.
 * [Knowledge Profile Enforces Sections and Supersession](knowledge-profile-section-rules.md) - The bundle profile requires named sections per type, bans open questions in stable concepts, and makes a deprecated decision name its replacement.
 * [File Composition Data and Limits](file-composition-data-and-limits.md) - File types are versioned data shared with the language detector, and counting has its own depth and entry limits because it reads no content.
@@ -40,3 +40,4 @@ Architecture decision records. All are drafts until reviewed and accepted; each 
 * [Project-Scoped Scans Preserve Workspace Freshness](project-scoped-scan-freshness.md) - Project scans retain scope and per-checkout outcomes without asserting workspace-wide freshness or absence.
 * [The Backend Runtime Is an AdharaSutra Application](cli-runtime-on-adhara-sutra.md) - Every backend operation is one action on a single AdharaSutra application; the command line and the desktop interface are adapters, and a scan is a managed job with progress events.
 * [Vyasa Exposes No MCP Server; the Command Line Is the Interface](mcp-removed-cli-is-the-interface.md) - The backend offers no model-protocol server; every operation is reached through the command line and its protocol mode, with the same results and error codes.
+* [Scans, Writes, and Integrations Are Separate Explicit Actions](explicit-operations-are-separate-actions.md) - A query never scans, writes, or contacts another system; those operations are separate actions the user's client starts deliberately, and configuration does not hide them.

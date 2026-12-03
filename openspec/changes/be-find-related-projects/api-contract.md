@@ -1,11 +1,11 @@
 # Interface and Data Contract: be-find-related-projects
 
 Status: Draft. This is a proposed contract for review and implementation planning.
-It covers the MCP tool only; no CLI operation, schema migration, or stored data changes.
+It covers the `project.related` action only; no new command, schema migration, or stored data changes.
 
-## MCP tool
+## CLI action
 
-`find_related_projects(project_id, relationship_types=None, limit=10, cursor=None)` — read-only.
+`project.related(project_id, relationship_types=None, limit=10, cursor=None)` — read-only; the payload carries the same names.
 
 | Parameter | Type | Meaning |
 |---|---|---|
@@ -14,7 +14,7 @@ It covers the MCP tool only; no CLI operation, schema migration, or stored data 
 | `limit` | integer, optional | 1 to 100, default 10 |
 | `cursor` | string, optional | A `next_cursor` from a previous call |
 
-The tool reads the profile that the profile view selects for the project: an active checkout first, a readable
+The action reads the profile that the profile view selects for the project: an active checkout first, a readable
 profile before an unreadable one, then the earliest seen. It reports only confirmed, declared relationships.
 
 ## Result
@@ -81,4 +81,4 @@ No failure creates or modifies the index, and no result contains a filesystem pa
 
 - Candidate relationships (`include_candidates`), the planned `technologies` filter, ranking scores, and any
   relationship derived from dependencies, shared technologies, or duplicate review flags.
-- Any change to `get_project`, profiles, scanning, or stored data.
+- Any change to `project.get`, profiles, scanning, or stored data.
