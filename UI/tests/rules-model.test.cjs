@@ -48,6 +48,22 @@ for (const over of [{ stale: true }, { outdated: true }]) {
 }
 const [never] = m.toHealthRules('C:/ws', [rule], [res({ verdict: 'unknown', submitted_at: null })]);
 assert.match(never.why(row(), {}, 'unknown'), /not evaluated/);
+// skills: instructions plus attached files within the backend's limits
+const skill = { id: 'design-system', title: 'Design system', description: 'Check tokens', instructions: 'Compare with tokens.json', resources: [{ name: 'tokens.json', content: '{}' }, { name: 'check.py', content: 'print(1)' }] };
+assert.equal(m.skillProblem(skill), '');
+assert.equal(m.skillProblem({ ...skill, resources: [] }), '', 'files are optional');
+assert.match(m.skillProblem({ ...skill, title: ' ' }), /title/);
+assert.match(m.skillProblem({ ...skill, id: 'Bad Id' }), /id/);
+assert.match(m.skillProblem({ ...skill, instructions: ' ' }), /instructions/);
+assert.match(m.skillProblem({ ...skill, instructions: 'x'.repeat(8001) }), /at most 8000/);
+assert.match(m.skillProblem({ ...skill, resources: [{ name: 'a/b.json', content: '' }] }), /File 1/);
+assert.match(m.skillProblem({ ...skill, resources: [{ name: '..', content: '' }] }), /File 1/);
+assert.match(m.skillProblem({ ...skill, resources: [{ name: 'a.json', content: '' }, { name: 'a.json', content: '' }] }), /appears twice/);
+assert.match(m.skillProblem({ ...skill, resources: Array.from({ length: 9 }, (_x, i) => ({ name: `f${i}.txt`, content: '' })) }), /at most 8 files/);
+assert.match(m.skillProblem({ ...skill, resources: [{ name: 'big.txt', content: 'x'.repeat(16 * 1024 + 1) }] }), /16 KiB/);
+assert.match(m.skillProblem({ ...skill, resources: Array.from({ length: 5 }, (_x, i) => ({ name: `p${i}.txt`, content: 'y'.repeat(15000) })) }), /in all/);
+assert.equal(m.skillProblem({ ...skill, resources: [{ name: 'é.txt', content: '' }] }).startsWith('File 1'), true, 'file names are plain');
+assert.equal(m.skillProblem({ ...skill, resources: [{ name: 'u.txt', content: 'é'.repeat(8193) }] }).includes('16 KiB'), true, 'size is counted in bytes, not characters');
 // how far a rule is verified: stale, outdated and never-run results are not judged
 const rr = (project, over) => ({ rule_id: 'r', project_id: project, verdict: 'pass', score: null, findings: [], source: 'agent', rule_hash: 'h', submitted_at: '2026-12-01T00:00:00Z', agent: 'claude', stale: false, outdated: false, ...over });
 const cov = m.coverage('r', [rr('a'), rr('b'), rr('c', { verdict: 'fail' }), rr('d', { stale: true }), rr('e', { outdated: true }), rr('f', { submitted_at: null, verdict: 'unknown' }), rr('g', { verdict: 'unknown' }), rr('x', { rule_id: 'other' })]);

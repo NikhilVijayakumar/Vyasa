@@ -7,7 +7,7 @@ assert.deepEqual(Object.fromEntries(Object.entries(COMMANDS).map(([c, v]) => [c,
   'vyasa:version': 'backend.version', 'vyasa:capabilities': 'backend.capabilities', 'vyasa:status': 'index.status',
   'vyasa:workspaces': 'workspace.list', 'vyasa:technologies': 'technology.list', 'vyasa:search': 'project.search',
   'vyasa:project': 'project.get', 'vyasa:context': 'project.context', 'vyasa:report': 'project.report',
-  'vyasa:checkouts': 'project.checkouts', 'vyasa:dependencies': 'project.dependencies', 'vyasa:activity': 'project.set_activity', 'vyasa:workspace-name': 'workspace.set_name', 'vyasa:workspace-remove': 'workspace.remove', 'vyasa:workspace-profile': 'workspace.set_profile', 'vyasa:rule-list': 'rule.list', 'vyasa:rule-get': 'rule.get', 'vyasa:rule-save': 'rule.save', 'vyasa:rule-delete': 'rule.delete', 'vyasa:rule-approve': 'rule.approve', 'vyasa:rule-author': 'rule.author.start', 'vyasa:rule-plan': 'rule.run.plan', 'vyasa:rule-start': 'rule.run.start', 'vyasa:rule-next': 'rule.run.next', 'vyasa:rule-cancel': 'rule.run.cancel', 'vyasa:rule-runs': 'rule.run.list', 'vyasa:rule-results': 'rule.results', 'vyasa:workspace-activity-days': 'workspace.set_activity_days',
+  'vyasa:checkouts': 'project.checkouts', 'vyasa:dependencies': 'project.dependencies', 'vyasa:activity': 'project.set_activity', 'vyasa:workspace-name': 'workspace.set_name', 'vyasa:workspace-remove': 'workspace.remove', 'vyasa:skill-list': 'skill.list', 'vyasa:skill-get': 'skill.get', 'vyasa:skill-save': 'skill.save', 'vyasa:skill-delete': 'skill.delete', 'vyasa:workspace-profile': 'workspace.set_profile', 'vyasa:rule-list': 'rule.list', 'vyasa:rule-get': 'rule.get', 'vyasa:rule-save': 'rule.save', 'vyasa:rule-delete': 'rule.delete', 'vyasa:rule-approve': 'rule.approve', 'vyasa:rule-author': 'rule.author.start', 'vyasa:rule-plan': 'rule.run.plan', 'vyasa:rule-start': 'rule.run.start', 'vyasa:rule-next': 'rule.run.next', 'vyasa:rule-cancel': 'rule.run.cancel', 'vyasa:rule-runs': 'rule.run.list', 'vyasa:rule-results': 'rule.results', 'vyasa:workspace-activity-days': 'workspace.set_activity_days',
   'analysis:repos': 'analysis.repos', 'usage:refresh': 'usage.refresh', 'usage:summary': 'usage.summary', 'usage:query': 'usage.query'
 });
 const refused = (fn) => assert.throws(fn, BadRequest);
@@ -97,11 +97,17 @@ assert.deepEqual(COMMANDS['vyasa:workspace-profile'].payload({ ...profile, extra
 assert.deepEqual(COMMANDS['vyasa:workspace-profile'].payload({ ...profile, focus: '', look_for: '', agents: [] }), { ...profile, focus: '', look_for: '', agents: [] });
 for (const bad of [null, {}, { ...profile, root: '' }, { ...profile, focus: 'x'.repeat(1001) }, { ...profile, look_for: 'x'.repeat(2001) }, { ...profile, agents: 'claude' }, { ...profile, agents: ['Bad Agent'] }, { ...profile, agents: Array(9).fill('a') }, { ...profile, focus: 5 }]) refused(() => COMMANDS['vyasa:workspace-profile'].payload(bad));
 // each command must send every field its backend action requires (a missing root once made every rule call fail validation)
-const REQUIRED = { 'rule.list': ['root'], 'rule.get': ['root', 'id'], 'rule.save': ['root', 'rule'], 'rule.delete': ['root', 'id'], 'rule.approve': ['root', 'id', 'hash'], 'rule.author.start': ['root', 'description'],
+const REQUIRED = { 'skill.list': ['root'], 'skill.get': ['root', 'id'], 'skill.save': ['root', 'skill'], 'skill.delete': ['root', 'id'], 'rule.list': ['root'], 'rule.get': ['root', 'id'], 'rule.save': ['root', 'rule'], 'rule.delete': ['root', 'id'], 'rule.approve': ['root', 'id', 'hash'], 'rule.author.start': ['root', 'description'],
   'rule.run.plan': ['root', 'rule_ids', 'agent'], 'rule.run.start': ['plan_id'], 'rule.run.next': ['root'], 'rule.run.cancel': ['root'], 'rule.run.list': ['root'], 'rule.results': ['root'], 'workspace.set_profile': ['root', 'focus', 'look_for', 'agents'] };
-const sample = { root: 'C:/w', id: 'a', hash: 'h', rule: {}, description: 'd', rule_ids: ['a'], agent: 'claude', plan_id: 'p', focus: '', look_for: '', agents: [] };
+const sample = { skill: {}, root: 'C:/w', id: 'a', hash: 'h', rule: {}, description: 'd', rule_ids: ['a'], agent: 'claude', plan_id: 'p', focus: '', look_for: '', agents: [] };
 for (const [channel, command] of Object.entries(COMMANDS)) {
   if (!REQUIRED[command.action]) continue;
   const sent = command.payload(sample);
   for (const field of REQUIRED[command.action]) assert.ok(field in sent, `${channel} must send ${field}`);
 }
+// skills: validated payloads with the workspace root
+const K = (c) => COMMANDS['vyasa:skill-' + c];
+assert.deepEqual(K('list').payload({ root: 'C:/w', extra: 1 }), { root: 'C:/w' });
+assert.deepEqual(K('get').payload({ root: 'C:/w', id: 'design-system' }), { root: 'C:/w', id: 'design-system' });
+assert.deepEqual(K('save').payload({ root: 'C:/w', skill: { id: 'a' }, extra: 1 }), { root: 'C:/w', skill: { id: 'a' } });
+for (const [c, bad] of [['list', null], ['list', { root: '' }], ['get', { root: 'C:/w' }], ['get', { root: 'C:/w', id: 'x'.repeat(65) }], ['save', { root: 'C:/w', skill: 'text' }], ['save', { root: 'C:/w', skill: [] }], ['save', { root: 'C:/w' }], ['delete', { root: 'C:/w' }]]) refused(() => K(c).payload(bad));

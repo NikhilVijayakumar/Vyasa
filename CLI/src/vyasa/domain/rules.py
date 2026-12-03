@@ -14,7 +14,7 @@ SEVERITIES = ("action", "attention", "info")
 VERDICTS = ("pass", "fail", "unknown", "skipped")  # skipped: the rule does not apply to this repository
 ID_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 MAX_ID, MAX_TITLE = 64, 120
-MAX_AGENTS, MAX_TASKS, MAX_APPLIES = 6, 12, 12
+MAX_AGENTS, MAX_TASKS, MAX_APPLIES, MAX_TASK_SKILLS = 6, 12, 12, 5
 LIMITS = {"agent_id": 40, "role": 120, "goal": 500, "backstory": 1500, "task_title": 120, "task_description": 2000, "applies": 40}
 MAX_DESCRIPTION = 2000
 MAX_FINDINGS, MAX_ANSWER_BYTES = 50, 64 * 1024
@@ -89,8 +89,12 @@ def validate_rule(rule: object) -> dict:
         owner = task.get("agent")
         if not any(a["id"] == owner for a in clean_agents):
             raise _bad(f"task {index} must be given to one of the agents")
+        skills = task.get("skills", [])
+        if not isinstance(skills, list) or len(skills) > MAX_TASK_SKILLS or not all(isinstance(k, str) and len(k) <= MAX_ID and ID_PATTERN.match(k) for k in skills):
+            raise _bad(f"task {index} skills must be a list of at most {MAX_TASK_SKILLS} skill ids")
         clean_tasks.append({"title": _text(task.get("title"), f"task {index} title", LIMITS["task_title"]),
-                            "description": _text(task.get("description"), f"task {index} description", LIMITS["task_description"]), "agent": owner})
+                            "description": _text(task.get("description"), f"task {index} description", LIMITS["task_description"]), "agent": owner,
+                            "skills": list(dict.fromkeys(skills))})
     return {"id": rule_id, "title": _text(rule.get("title"), "title", MAX_TITLE), "severity": severity, "applies_to": clean_applies,
             "agents": clean_agents, "tasks": clean_tasks}
 

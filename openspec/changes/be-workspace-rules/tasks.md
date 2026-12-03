@@ -19,6 +19,8 @@
 
 - [x] 1.9 Verdict `skipped`: an agent may skip a repository the rule does not apply to; offered only for rules with `applies_to`; tests.
 
+- [x] 1.10 Skills: library per workspace (files in the data folder, instructions and up to 8 text files), `skills` on tasks, skill versions in the rule version, invalid rule for a missing skill, skills in the task text and in the authoring text, `skill.*` actions and `vyasa skill`, capability `workspace_skills`; tests including one agent doing several tasks and the sequential order.
+
 ## Verification and closeout
 
 - [ ] 2.1 Backend suite passes (1283 passed; the 4 failures and 4 collection errors all need the missing AdharaSutra package and fail the same way without this change); real-data check on a copy of the live data done (workspace of 11 repositories: 1 rule planned 11 runs, 11 `unknown` result rows); installed CLI NOT yet rebuilt; documented in `docs/cli-queries.md`; knowledge validator clean.

@@ -229,3 +229,57 @@ The system SHALL accept the verdict `skipped` from the agent when, after mapping
 
 - **GIVEN** a rule with an empty `applies_to`
 - **THEN** its task does not offer the skip
+
+### Requirement: Skills
+
+The system SHALL keep per workspace a library of skills, each a title, a description, instructions and up to 8 attached text files (configuration, YAML, JSON, Markdown, scripts), stored in the data folder, and SHALL let a task list the ids of at most 5 skills it uses. A skill is text for the agent to read: the system SHALL never run anything from a skill.
+
+#### Scenario: Save and list
+
+- **WHEN** `skill.save` stores a skill with instructions and two files
+- **THEN** `skill.list` returns it with its files
+
+#### Scenario: Invalid skill
+
+- **WHEN** a file name has a folder part, repeats, or the files exceed 16 KiB each or 64 KiB in all
+- **THEN** `skill.save` fails with `INVALID_INPUT` and writes nothing
+
+#### Scenario: Skill in use
+
+- **GIVEN** a rule whose task uses a skill
+- **WHEN** `skill.delete` is called for that skill
+- **THEN** it fails with `INVALID_INPUT` naming the rules that use it
+
+### Requirement: Skills in the agent's task
+
+The system SHALL give the agent of an evaluation run the instructions and the files of every skill the rule's tasks use, in the order of first use, mark each task with the skills it uses, and tell the agent that scripts are not run by Vyasa. The task of a rule draft SHALL list the skills the workspace has so the agent may name them.
+
+#### Scenario: Skill reaches the agent
+
+- **GIVEN** a task that uses a design-system skill with a tokens file
+- **WHEN** the agent reads the task of the run
+- **THEN** it contains the skill instructions, the content of the tokens file and the note that Vyasa does not run scripts
+
+### Requirement: Skills are part of a rule's version
+
+The system SHALL include the version of every skill a rule uses in the version that approval is bound to, so that changing such a skill makes the rule a draft again, and SHALL list a rule that uses a skill that does not exist as invalid, not approvable.
+
+#### Scenario: Skill changed
+
+- **GIVEN** an approved rule that uses a skill
+- **WHEN** the skill's instructions change
+- **THEN** the rule is a draft until approved again
+
+#### Scenario: Missing skill
+
+- **WHEN** a rule names a skill that does not exist
+- **THEN** it is listed as invalid with the missing skill named and cannot be planned
+
+### Requirement: Sequential crew
+
+The system SHALL run the tasks of a rule one after another in the order given, never in parallel, and SHALL allow one agent to perform several tasks.
+
+#### Scenario: One agent, three tasks
+
+- **GIVEN** a rule with one agent and three tasks
+- **THEN** the agent's task lists the three in order, each as that agent

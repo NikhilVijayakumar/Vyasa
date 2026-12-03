@@ -9,13 +9,14 @@ All actions take a configured workspace `root`. Capability `workspace_rules: 1`.
 
 | Operation | CLI | Input | Success output | Errors |
 |---|---|---|---|---|
-| `rule.list` | `vyasa rule list --root R` | `root` | `rules[]`: `id, title, severity, applies_to[], agents[{id, role, goal, backstory}], tasks[{title, description, agent}], hash, status (draft/approved), approved_at` | `INVALID_INPUT` |
+| `rule.list` | `vyasa rule list --root R` | `root` | `rules[]`: `id, title, severity, applies_to[], agents[{id, role, goal, backstory}], tasks[{title, description, agent, skills[]}], hash, status (draft/approved), approved_at` | `INVALID_INPUT` |
 | `rule.get` | `vyasa rule get --root R --id I` | `root, id` | one rule with steps and `hash` | `INVALID_INPUT` |
 | `rule.save` | `vyasa rule save --root R --file F` | `root, rule{...}` | `{id, hash, status}` | `INVALID_INPUT` |
 | `rule.delete` | `vyasa rule delete --root R --id I` | `root, id` | `{id}` | `INVALID_INPUT` |
 | `rule.approve` | `vyasa rule approve --root R --id I --hash H` | `root, id, hash` | `{id, hash, approved_at}` | `INVALID_INPUT` |
 | `rule.author.start` | `vyasa rule author --root R --description T [--agent A]` | `root, description (1 to 2000), agent?` | `{run_id}` (kind `author`, state `running`) | `INVALID_INPUT` |
 | `workspace.set_profile` | `vyasa workspace set-profile --root R [--focus T] [--look-for T] [--agent A]...` | `root, focus, look_for, agents[]` | `{root, focus, look_for, agents}` (also returned by `workspace.list`) | `INVALID_INPUT`; capability `workspace_profile: 1` |
+| `skill.list` / `skill.get` / `skill.save` / `skill.delete` | `vyasa skill list|get|save|delete --root R [--id I] [--file F or -]` | `root`, `id` or `skill{id, title, description, instructions, resources[{name, content}]}` | list: `skills[]` with files and `hash`; save: `{id, hash, used_by[]}`; delete: `{id}` | `INVALID_INPUT` (also: skill used by a rule); capability `workspace_skills: 1` |
 | `rule.run.plan` | `vyasa rule plan --root R --rule I... [--project P...] --agent A` | `root, rule_ids[], project_ids[]?, agent` | `{plan_id, agent, rules, repositories, runs, skipped_fresh, not_applicable}`; runs only for applicable repositories | `INVALID_INPUT`, `RULE_NOT_APPROVED` |
 | `rule.run.start` | `vyasa rule start --plan P` | `plan_id` | `{queued}` | `INVALID_INPUT` |
 | `rule.run.next` | `vyasa rule next --root R` | `root` | the running run (`run_id, rule_id, project_id, checkout_folder, agent`) or `null` (under `run`); promotes the next queued run when none is running | `INVALID_INPUT` |

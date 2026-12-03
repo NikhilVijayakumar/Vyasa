@@ -44,6 +44,35 @@ def add_parser(commands) -> None:
     submit.add_argument("--file")
 
 
+def add_skill_parser(commands) -> None:
+    skill = commands.add_parser("skill", help="reusable skills (instructions and files) that rule tasks can use")
+    ops = skill.add_subparsers(dest="skill_operation", required=True)
+    for name, help_text, flags in (("list", "list the skills of a workspace", ("root",)), ("get", "show one skill with its files", ("root", "id")),
+                                   ("save", "save a skill from JSON in a file or, with --file -, on standard input", ("root", "file")), ("delete", "delete a skill no rule uses", ("root", "id"))):
+        parser = ops.add_parser(name, help=help_text)
+        for flag in flags:
+            parser.add_argument("--" + flag, required=True)
+
+
+def run_skill(args, environ: Mapping[str, str] | None, out: TextIO, stdin: TextIO | None = None) -> int:
+    from vyasa.adapters.cli.main import INDEX, OK
+    env = os.environ if environ is None else environ
+    op = args.skill_operation
+    try:
+        result = {
+            "list": lambda: operations.skill_list(env, args.root),
+            "get": lambda: operations.skill_get(env, args.root, args.id),
+            "save": lambda: operations.skill_save(env, args.root, _json(args.file, stdin or sys.stdin)),
+            "delete": lambda: operations.skill_delete(env, args.root, args.id),
+        }[op]()
+        out.write(json.dumps(result) + "\n")
+        return OK
+    except (IndexStoreError, ConfigError) as error:
+        code = error.code if isinstance(error, IndexStoreError) else INVALID_INPUT
+        out.write(json.dumps({"error": {"code": code, "message": str(error).split(": ", 1)[-1]}}) + "\n")
+        return INDEX
+
+
 def _json(path: str | None, stdin: TextIO) -> object:
     try:
         text = open(path, encoding="utf-8").read(MAX_INPUT + 1) if path and path != "-" else stdin.read(MAX_INPUT + 1)

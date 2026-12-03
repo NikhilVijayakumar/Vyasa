@@ -309,3 +309,112 @@ def test_a_rule_for_every_repository_does_not_offer_the_skip(ws):
     approved(environ, root)
     operations.rule_run_start(environ, operations.rule_run_plan(environ, root, [RULE["id"]], None, "claude")["data"]["plan_id"])
     assert 'verdict "skipped"' not in operations.rule_task(environ, operations.rule_run_next(environ, root)["data"]["run"]["run_id"])
+
+
+# -- skills -------------------------------------------------------------------------------------------------------
+
+SKILL = {"id": "design-system", "title": "Design system check", "description": "Check the UI follows the design system",
+         "instructions": "Compare colours and spacing with tokens.json; report each hard-coded value.",
+         "resources": [{"name": "tokens.json", "content": '{"color": {"primary": "#0a84ff"}}'}, {"name": "check.py", "content": "print('scan')\n"}]}
+
+
+def with_skill(rule=RULE, skills=("design-system",)):
+    tasks = [{**rule["tasks"][0], "skills": list(skills)}, *rule["tasks"][1:]]
+    return {**rule, "tasks": tasks}
+
+
+def test_skills_are_saved_listed_and_validated(ws):
+    environ, root = ws
+    saved = operations.skill_save(environ, root, SKILL)["data"]
+    assert saved["id"] == "design-system" and saved["used_by"] == []
+    listed = operations.skill_list(environ, root)["data"]["skills"]
+    assert [s["id"] for s in listed] == ["design-system"] and listed[0]["resources"][0]["name"] == "tokens.json"
+    assert operations.skill_get(environ, root, "design-system")["data"]["instructions"].startswith("Compare colours")
+    big = "x" * (16 * 1024 + 1)
+    for bad in ({**SKILL, "id": "Bad Id"}, {**SKILL, "title": ""}, {**SKILL, "instructions": ""}, {**SKILL, "instructions": "x" * 8001},
+                {**SKILL, "resources": [{"name": "a/b.json", "content": ""}]}, {**SKILL, "resources": [{"name": "..", "content": ""}]},
+                {**SKILL, "resources": [{"name": "a.json", "content": "1"}] * 2}, {**SKILL, "resources": [{"name": f"f{i}.txt", "content": ""} for i in range(9)]},
+                {**SKILL, "resources": [{"name": "big.txt", "content": big}]}, {**SKILL, "resources": [{"name": "n.txt", "content": 5}]},
+                {**SKILL, "resources": [{"name": f"p{i}.txt", "content": "y" * 15000} for i in range(5)]}):
+        assert code_of(lambda bad=bad: operations.skill_save(environ, root, bad)) == INVALID_INPUT
+    assert code_of(lambda: operations.skill_save(environ, root + "-other", SKILL)) == INVALID_INPUT
+    assert code_of(lambda: operations.skill_get(environ, root, "nope")) == INVALID_INPUT
+
+
+def test_a_rule_using_a_missing_skill_is_invalid_until_the_skill_exists(ws):
+    environ, root = ws
+    operations.rule_save(environ, root, with_skill())
+    listed = operations.rule_list(environ, root)["data"]["rules"][0]
+    assert listed["status"] == "invalid" and "design-system" in listed["message"]
+    assert code_of(lambda: operations.rule_run_plan(environ, root, [RULE["id"]], None, "claude")) == INVALID_INPUT
+    operations.skill_save(environ, root, SKILL)
+    assert operations.rule_list(environ, root)["data"]["rules"][0]["status"] == "draft"
+
+
+def test_changing_a_skill_withdraws_the_approval_of_the_rules_that_use_it(ws):
+    environ, root = ws
+    operations.skill_save(environ, root, SKILL)
+    approved(environ, root, with_skill())
+    assert operations.rule_list(environ, root)["data"]["rules"][0]["status"] == "approved"
+    saved = operations.skill_save(environ, root, {**SKILL, "instructions": "Be stricter."})["data"]
+    assert saved["used_by"] == [RULE["title"]]
+    assert operations.rule_list(environ, root)["data"]["rules"][0]["status"] == "draft"          # the version the owner approved included the old skill
+    approved(environ, root, with_skill())                                                        # approve the new version again
+    assert operations.rule_list(environ, root)["data"]["rules"][0]["status"] == "approved"
+
+
+def test_a_skill_in_use_cannot_be_deleted(ws):
+    environ, root = ws
+    operations.skill_save(environ, root, SKILL)
+    operations.rule_save(environ, root, with_skill())
+    assert code_of(lambda: operations.skill_delete(environ, root, "design-system")) == INVALID_INPUT
+    operations.rule_save(environ, root, RULE)                                                    # the rule no longer uses it
+    assert operations.skill_delete(environ, root, "design-system")["data"]["id"] == "design-system"
+    assert operations.skill_list(environ, root)["data"]["skills"] == []
+
+
+def test_the_agent_gets_the_skill_instructions_and_files_as_text(ws):
+    environ, root = ws
+    operations.skill_save(environ, root, SKILL)
+    approved(environ, root, with_skill())
+    operations.rule_run_start(environ, operations.rule_run_plan(environ, root, [RULE["id"]], None, "claude")["data"]["plan_id"])
+    text = operations.rule_task(environ, operations.rule_run_next(environ, root)["data"]["run"]["run_id"])
+    assert "uses skill design-system" in text and "Compare colours and spacing with tokens.json" in text
+    assert "--- file tokens.json ---" in text and '"primary": "#0a84ff"' in text and "--- file check.py ---" in text
+    assert "Vyasa does not run scripts" in text and "one after another" in text
+
+
+def test_one_agent_can_do_several_tasks_and_the_workflow_is_sequential(ws):
+    environ, root = ws
+    solo = {**RULE, "id": "solo", "agents": [RULE["agents"][0]],
+            "tasks": [{"title": "Read", "description": "Read it", "agent": "reader"}, {"title": "Judge", "description": "Judge it", "agent": "reader"}, {"title": "Report", "description": "Report it", "agent": "reader"}]}
+    approved(environ, root, solo)
+    operations.rule_run_start(environ, operations.rule_run_plan(environ, root, ["solo"], None, "claude")["data"]["plan_id"])
+    text = operations.rule_task(environ, operations.rule_run_next(environ, root)["data"]["run"]["run_id"])
+    assert text.count("[as the Documentation reader]") == 3
+    assert text.index("1. Read") < text.index("2. Judge") < text.index("3. Report")
+
+
+def test_the_author_task_lists_the_skills_a_task_may_use(ws):
+    environ, root = ws
+    empty = operations.rule_author_start(environ, root, "check design", "claude")["data"]["run_id"]
+    assert "No skills exist yet" in operations.rule_task(environ, empty)
+    operations.skill_save(environ, root, SKILL)
+    later = operations.rule_author_start(environ, root, "check design", "claude")["data"]["run_id"]
+    text = operations.rule_task(environ, later)
+    assert "design-system (Design system check: Check the UI follows the design system)" in text and '"skills": ["<skill id>"]' in text
+    operations.rule_submit(environ, later, with_skill({**RULE, "id": "drafted"}))
+    assert operations.rule_get(environ, root, "drafted")["data"]["tasks"][0]["skills"] == ["design-system"]
+
+
+def test_the_cli_saves_a_skill_from_standard_input(ws, monkeypatch):
+    environ, root = ws
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(SKILL)))
+    out = io.StringIO()
+    assert main(["skill", "save", "--root", root, "--file", "-"], environ, out) == 0
+    assert json.loads(out.getvalue())["data"]["id"] == "design-system"
+    out = io.StringIO()
+    assert main(["skill", "list", "--root", root], environ, out) == 0
+    assert json.loads(out.getvalue())["data"]["skills"][0]["title"] == "Design system check"
+    out = io.StringIO()
+    assert main(["skill", "delete", "--root", root, "--id", "nope"], environ, out) == INDEX

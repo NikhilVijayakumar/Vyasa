@@ -3,7 +3,7 @@ import { Alert, Autocomplete, Box, Button, Chip, Dialog, DialogActions, DialogCo
 import { IpcService } from '@nikhilvijayakumar/astra';
 import { useLanguage } from '@nikhilvijayakumar/prati';
 import { WorkflowView } from './WorkflowView';
-import { LANGUAGE_CHOICES, LIMITS, blankAgent, blankRule, roleOf, ruleProblem, slug, type WorkspaceRule } from './model';
+import { LANGUAGE_CHOICES, LIMITS, blankAgent, blankRule, roleOf, ruleProblem, slug, type Skill, type WorkspaceRule } from './model';
 
 const ipc = new IpcService();
 type Env<T> = { data: T };
@@ -19,6 +19,7 @@ export function RuleDetail({ root, ruleId, onBack, onChanged }: { root: string; 
   const [rule, setRule] = useState<WorkspaceRule>(blankRule());
   const [loaded, setLoaded] = useState<WorkspaceRule | null>(null);
   const [technologies, setTechnologies] = useState<string[]>([]);
+  const [skills, setSkills] = useState<Skill[]>([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [removeOpen, setRemoveOpen] = useState(false);
@@ -28,8 +29,10 @@ export function RuleDetail({ root, ruleId, onBack, onChanged }: { root: string; 
     if (r.isSuccess && r.data?.data) { setRule(structuredClone(r.data.data)); setLoaded(r.data.data); } else setError(r.statusMessage || t['common.error']);
   }, [root]);
   useEffect(() => { if (ruleId) void load(ruleId); }, [ruleId, load]);
+  useEffect(() => { void ipc.invoke<Env<{ skills: Skill[] }>>('vyasa:skill-list', { root }).then((r) => setSkills((r.data?.data?.skills ?? []).filter((s) => s.status !== 'invalid'))); }, [root]);
   useEffect(() => { void ipc.invoke<Env<{ technologies: { key: string }[] }>>('vyasa:technologies').then((r) => setTechnologies((r.data?.data?.technologies ?? []).map((x) => x.key))); }, []);
 
+  const skillTitles = new Map(skills.map((s) => [s.id, s.title]));
   const problem = ruleProblem(rule);
   const dirty = isNew || unsaved(rule, loaded);
   const status = loaded?.status;
@@ -142,10 +145,14 @@ export function RuleDetail({ root, ruleId, onBack, onChanged }: { root: string; 
                 <TextField size="small" select label={t['rule.performedBy']} value={rule.agents.some((a) => a.id === x.agent) ? x.agent : ''} onChange={(e) => setTask(i, { agent: e.target.value })}>
                   {rule.agents.map((a) => <MenuItem key={a.id} value={a.id}>{roleOf(rule, a.id)}</MenuItem>)}
                 </TextField>
+                <Autocomplete multiple size="small" options={skills.map((s) => s.id)} getOptionLabel={(id) => skillTitles.get(id) ?? id} value={x.skills ?? []}
+                  onChange={(_e, value) => setTask(i, { skills: value })}
+                  renderTags={(value, getTagProps) => value.map((v, index) => <Chip size="small" label={skillTitles.get(v) ?? v} {...getTagProps({ index })} key={v} />)}
+                  renderInput={(params) => <TextField {...params} label={t['rule.skills']} helperText={skills.length ? t['rule.skillsHint'] : t['rule.noSkills']} />} />
                 <TextField size="small" multiline minRows={3} label={t['rule.taskDescription']} value={x.description} inputProps={{ maxLength: LIMITS.taskDescription }} onChange={(e) => setTask(i, { description: e.target.value })} />
               </Stack>
             </Paper>)}
-            <Button sx={{ alignSelf: 'flex-start' }} disabled={rule.tasks.length >= LIMITS.tasks} onClick={() => setRule((r) => ({ ...r, tasks: [...r.tasks, { title: '', description: '', agent: r.agents[0]?.id ?? '' }] }))}>{t['rule.addTask']}</Button>
+            <Button sx={{ alignSelf: 'flex-start' }} disabled={rule.tasks.length >= LIMITS.tasks} onClick={() => setRule((r) => ({ ...r, tasks: [...r.tasks, { title: '', description: '', agent: r.agents[0]?.id ?? '', skills: [] }] }))}>{t['rule.addTask']}</Button>
           </Stack>
         </Paper>
       </Stack>
@@ -153,9 +160,9 @@ export function RuleDetail({ root, ruleId, onBack, onChanged }: { root: string; 
       <Paper variant="outlined" sx={{ p: 2, position: { lg: 'sticky' }, top: { lg: 16 } }}>
         <Typography variant="subtitle1" fontWeight={600} sx={{ mb: 0.5 }}>{t['rules.workflow']}</Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          {rule.applies_to.length ? t['rule.runsOnly'].replace('{tech}', rule.applies_to.join(', ')) : t['rule.runsAll']} {t['rule.monorepo']}
+          {rule.applies_to.length ? t['rule.runsOnly'].replace('{tech}', rule.applies_to.join(', ')) : t['rule.runsAll']} {t['rule.monorepo']} {t['rule.sequential']}
         </Typography>
-        <WorkflowView agents={rule.agents} tasks={rule.tasks} title={t['rules.workflow']} />
+        <WorkflowView agents={rule.agents} tasks={rule.tasks} title={t['rules.workflow']} skillTitles={skillTitles} />
       </Paper>
     </Box>
 

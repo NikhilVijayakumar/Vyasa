@@ -18,7 +18,7 @@ from vyasa.adapters.sqlite.database import open_index
 from vyasa.application import profile_context
 from vyasa.application import analysis
 from vyasa.application import query as queries
-from vyasa.application import rules, usage
+from vyasa.application import rules, skills, usage
 from vyasa.application.configuration.workspace import check_roots, data_directory, load_workspace_config
 from vyasa.application.configuration.workspace_add import add_workspace, remove_workspace
 from vyasa.application.configuration.workspace_names import read_name, write_name
@@ -30,7 +30,7 @@ from vyasa.domain.profile import profile_guide as _profile_guide
 from vyasa.domain.report import report_template as _report_template
 from vyasa.domain.workspace_config import NotConfigured
 
-CAPABILITIES = {"project_scan": 1, "project_activity": 1, "workspace_add": 1, "workspace_remove": 1, "workspace_rules": 1, "workspace_profile": 1, "inventory_sort": 1, "agent_usage": 1, "repo_analysis": 1, "workspace_settings": 1}
+CAPABILITIES = {"project_scan": 1, "project_activity": 1, "workspace_add": 1, "workspace_remove": 1, "workspace_rules": 1, "workspace_profile": 1, "workspace_skills": 1, "inventory_sort": 1, "agent_usage": 1, "repo_analysis": 1, "workspace_settings": 1}
 NO_INDEX = "The index is not available. Run a scan first."
 
 
@@ -332,8 +332,8 @@ def rule_save(environ: Mapping[str, str], root: object, rule: object) -> dict:
     root = _rule_root(environ, root)
     saved = rules.save_rule(environ, root, rule)
     with _rule_reader(environ) as connection:
-        found = rules.get_rule(environ, root, connection, saved["id"])
-    return _envelope({"id": found["id"], "hash": found["hash"], "status": found["status"]})
+        found = next(r for r in rules.read_rules(environ, root, connection) if r["id"] == saved["id"])   # an invalid rule (a missing skill) is still saved
+    return _envelope({"id": found["id"], "hash": found.get("hash"), "status": found["status"], **({"message": found["message"]} if "message" in found else {})})
 
 
 def rule_delete(environ: Mapping[str, str], root: object, rule_id: object) -> dict:
@@ -397,3 +397,24 @@ def rule_results(environ: Mapping[str, str], root: object, rule_id: object = Non
     root = _rule_root(environ, root)
     with _rule_reader(environ) as connection:
         return _envelope(rules.results(connection, environ, root, _workspace_repos(connection, root), rule_id, project_id))
+
+
+def skill_list(environ: Mapping[str, str], root: object) -> dict:
+    root = _rule_root(environ, root)
+    return _envelope({"skills": skills.read_skills(environ, root)})
+
+
+def skill_get(environ: Mapping[str, str], root: object, skill_id: object) -> dict:
+    return _envelope(skills.get_skill(environ, _rule_root(environ, root), skill_id))
+
+
+def skill_save(environ: Mapping[str, str], root: object, skill: object) -> dict:
+    root = _rule_root(environ, root)
+    saved = skills.save_skill(environ, root, skill)
+    return _envelope({**saved, "used_by": rules.rules_using_skill(environ, root, saved["id"])})  # those rules are drafts again: their version includes the skill
+
+
+def skill_delete(environ: Mapping[str, str], root: object, skill_id: object) -> dict:
+    root = _rule_root(environ, root)
+    used = rules.rules_using_skill(environ, root, skill_id) if isinstance(skill_id, str) else []
+    return _envelope(skills.delete_skill(environ, root, skill_id, used))

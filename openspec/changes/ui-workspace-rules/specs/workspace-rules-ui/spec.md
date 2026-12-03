@@ -197,3 +197,33 @@ The app SHALL show a result an agent skipped as "Skipped: does not apply", SHALL
 
 - **GIVEN** a repository where the agent skipped the rule
 - **THEN** the Analysis detail shows it as skipped, counts it apart from judged repositories, and the dashboard shows the rule as not applicable there
+
+### Requirement: Skills
+
+The app SHALL list a workspace's skills with a New skill action, open a skill on its own screen where the owner edits its title, description, instructions and files, and let each task of a rule pick the skills it uses.
+
+#### Scenario: Create a skill and use it
+
+- **GIVEN** the skill screen of a new skill
+- **WHEN** the owner writes instructions, adds a `tokens.json` file and saves
+- **THEN** the skill is listed and can be picked on a task of a rule
+
+#### Scenario: A used skill changes
+
+- **GIVEN** an approved rule that uses a skill
+- **WHEN** the owner saves a change to the skill
+- **THEN** the app says which rules are drafts again
+
+#### Scenario: No skills yet
+
+- **GIVEN** a workspace without skills
+- **THEN** a task's skills picker says so and points to the workspace
+
+### Requirement: Sequential workflow
+
+The rule screen SHALL say that tasks run one after another in the given order and that one agent can do several of them.
+
+#### Scenario: Hint
+
+- **WHEN** the owner opens a rule
+- **THEN** the workflow panel says tasks run in order

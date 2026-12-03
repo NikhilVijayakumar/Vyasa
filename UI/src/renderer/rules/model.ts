@@ -7,7 +7,10 @@ export type Severity = 'action' | 'attention' | 'info';
 /** An agent persona of a rule's crew. */
 export interface Persona { id: string; role: string; goal: string; backstory: string }
 /** A task of the workflow, performed by one persona. */
-export interface Task { title: string; description: string; agent: string }
+export interface Task { title: string; description: string; agent: string; skills?: string[] }
+/** A reusable skill: instructions and attached files (configuration, YAML, JSON, scripts) that tasks can use. */
+export interface SkillFile { name: string; content: string }
+export interface Skill { id: string; title: string; description: string; instructions: string; resources: SkillFile[]; hash?: string; status?: 'ok' | 'invalid'; message?: string }
 export interface WorkspaceRule {
   id: string; title: string; severity: Severity; applies_to: string[]; agents: Persona[]; tasks: Task[];
   hash?: string; status?: 'draft' | 'approved' | 'invalid'; approved_at?: string | null; message?: string;
@@ -20,6 +23,30 @@ export interface RuleResult {
 export interface Plan { plan_id: string; agent: string; rules: number; repositories: number; runs: number; skipped_fresh: number; not_applicable: number }
 export interface RuleRun { run_id: string; kind: 'evaluate' | 'author'; rule_id: string | null; project_id: string | null; display_name?: string | null; agent: string; state: 'queued' | 'running' | 'submitted' | 'cancelled'; checkout_folder?: string | null; created_at?: string; submitted_at?: string | null }
 
+export const SKILL_LIMITS = { title: 120, description: 300, instructions: 8000, files: 8, fileBytes: 16 * 1024, totalBytes: 64 * 1024 };
+export const FILE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+export const blankSkill = (): Skill => ({ id: '', title: '', description: '', instructions: '', resources: [] });
+const bytes = (text: string): number => new TextEncoder().encode(text).length;
+
+/** What is wrong with a skill, in words, or an empty string when the backend would accept it. */
+export function skillProblem(skill: Skill): string {
+  if (!skill.title.trim()) return 'Give the skill a title.';
+  if (!skill.id || skill.id.length > 64 || !ID_PATTERN.test(skill.id)) return 'The id uses lowercase letters, digits and hyphens.';
+  if (skill.title.trim().length > SKILL_LIMITS.title) return `The title has at most ${SKILL_LIMITS.title} characters.`;
+  if (skill.description.length > SKILL_LIMITS.description) return `The description has at most ${SKILL_LIMITS.description} characters.`;
+  if (!skill.instructions.trim()) return 'Write the instructions the agent follows.';
+  if (skill.instructions.length > SKILL_LIMITS.instructions) return `The instructions have at most ${SKILL_LIMITS.instructions} characters.`;
+  if (skill.resources.length > SKILL_LIMITS.files) return `A skill has at most ${SKILL_LIMITS.files} files.`;
+  let total = 0;
+  for (const [i, f] of skill.resources.entries()) {
+    if (!FILE_NAME.test(f.name)) return `File ${i + 1}: use a name of letters, digits, dots, hyphens and underscores, without a folder.`;
+    if (skill.resources.findIndex((x) => x.name === f.name) !== i) return `File ${f.name} appears twice.`;
+    if (bytes(f.content) > SKILL_LIMITS.fileBytes) return `File ${f.name} has at most ${SKILL_LIMITS.fileBytes / 1024} KiB.`;
+    total += bytes(f.content);
+  }
+  return total > SKILL_LIMITS.totalBytes ? `A skill's files have at most ${SKILL_LIMITS.totalBytes / 1024} KiB in all.` : '';
+}
+
 export const LIMITS = { id: 64, title: 120, role: 120, goal: 500, backstory: 1500, taskTitle: 120, taskDescription: 2000, agents: 6, tasks: 12, applies: 12, appliesEntry: 40 };
 export const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const APPLIES_PATTERN = /^[a-z0-9][a-z0-9+#._ -]*$/;
@@ -27,7 +54,7 @@ export const APPLIES_PATTERN = /^[a-z0-9][a-z0-9+#._ -]*$/;
 /** Languages offered next to the detected technologies when choosing what a rule applies to. */
 export const LANGUAGE_CHOICES = ['python', 'typescript', 'javascript', 'rust', 'go', 'c++', 'c#', 'gdscript'];
 
-export const blankRule = (): WorkspaceRule => ({ id: '', title: '', severity: 'attention', applies_to: [], agents: [blankAgent([])], tasks: [{ title: '', description: '', agent: 'agent-1' }] });
+export const blankRule = (): WorkspaceRule => ({ id: '', title: '', severity: 'attention', applies_to: [], agents: [blankAgent([])], tasks: [{ title: '', description: '', agent: 'agent-1', skills: [] }] });
 
 /** A new persona with an id that no other persona has; ids never change, the role is what people read. */
 export function blankAgent(existing: Persona[]): Persona {
@@ -94,6 +121,7 @@ export function briefLine(launcher: string, root: string, profile: { focus: stri
   const context = [profile.focus && `Focus of this workspace: ${one(profile.focus)}.`, profile.look_for && `What to look at, and why: ${one(profile.look_for)}.`].filter(Boolean).join(' ');
   return `Help me define evaluation rules for the workspace at "${root}". ${context} A rule is a small crew: which technologies it applies to (applies_to, for example electron or python), `
     + 'agent personas (id, role, goal, backstory) and ordered tasks (title, description, the persona who performs it). Propose rules, discuss them with me, and note that a repository with several components is mapped component by component. '
+    + `Reusable skills (instructions plus configuration, YAML, JSON or script files, for example a design-system or architecture check) can be saved with ${exe} skill save --root "${root}" --file - (JSON: id, title, description, instructions, resources [{name, content}]) and named in a task's skills. `
     + `When I agree to one, save it as a draft by running ${exe} rule save --root "${root}" --file - with the rule as JSON on standard input (id, title, severity action|attention|info, applies_to, agents, tasks). `
     + 'Never approve a rule: I approve in Vyasa. Write no files in this folder.';
 }
