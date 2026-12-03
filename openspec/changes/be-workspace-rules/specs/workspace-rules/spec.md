@@ -6,23 +6,71 @@ Let a workspace define its own agent-judged rules, approve them as a workflow, a
 
 ### Requirement: Rule definition
 
-The system SHALL keep each workspace rule as an OKF markdown file `<data>/rules/<workspace-key>/<rule-id>.md` with `type: Rule`, an id (lowercase letters, digits and hyphens, at most 64 characters), a title, a severity (`action`, `attention` or `info`), an optional filter naming which repositories it applies to, and 1 to 12 ordered steps each with a task and a skill. The system SHALL write nothing into a workspace or repository.
+The system SHALL keep each workspace rule as an OKF markdown file `<data>/rules/<workspace-key>/<rule-id>.md` with `type: Rule`, holding an id, a title, a severity (`action`, `attention` or `info`), what it applies to, its agents and its ordered tasks, and SHALL write nothing into a workspace or repository.
 
 #### Scenario: Save a valid rule
 
 - **GIVEN** a configured workspace root
-- **WHEN** `rule.save` receives a rule with an id, title, severity and two steps
+- **WHEN** `rule.save` receives a rule with two agents and two tasks each given to one of them
 - **THEN** the file is written in the data folder and the rule is listed as `draft`
 
 #### Scenario: Reject an invalid rule
 
-- **WHEN** `rule.save` receives an id with spaces, no steps, 13 steps, or a step without a task
+- **WHEN** `rule.save` receives an id with spaces, no agents, 7 agents, a repeated agent id, an agent without a role or a goal, no tasks, 13 tasks, a task without a title or description, a task given to an unknown agent, or an `applies_to` entry with symbols other than `+ # . _ - space`
 - **THEN** it fails with `INVALID_INPUT` naming the field and writes nothing
 
 #### Scenario: Unknown workspace
 
 - **WHEN** `rule.save` names a root that is not configured
 - **THEN** it fails with `INVALID_INPUT` and writes nothing
+
+### Requirement: Agents and tasks of a rule
+
+The system SHALL accept in a rule: an id of lowercase letters, digits and hyphens (at most 64 characters), `applies_to` of at most 12 technology or language names (empty meaning every repository), 1 to 6 agents each with a unique id, a role, a goal and an optional backstory, and 1 to 12 ordered tasks each with a title, a description and the id of the agent who performs it.
+
+#### Scenario: Limits are enforced
+
+- **WHEN** a rule has 7 agents, 13 tasks, or 13 `applies_to` entries
+- **THEN** `rule.save` fails with `INVALID_INPUT` and writes nothing
+
+### Requirement: Applicability
+
+The system SHALL run a rule only on repositories it applies to: a rule applies to a repository when its `applies_to` is empty or names a technology or language (case-insensitive) that the repository has. `rule.run.plan` SHALL create runs only for applicable repositories and report how many rule and repository pairs were not applicable, and `rule.results` SHALL list a row for a rule only for the repositories it applies to.
+
+#### Scenario: Only applicable repositories run
+
+- **GIVEN** a workspace of two Python repositories, one of them also using Electron, and rules for `electron`, for `python` and for every repository
+- **WHEN** a plan is made for all three rules
+- **THEN** it has 5 runs and 1 pair not applicable, and the Electron rule has a result row for the Electron repository only
+
+#### Scenario: No match
+
+- **GIVEN** a rule that applies to a technology no repository has
+- **THEN** the plan has no runs for it and every pair counts as not applicable
+
+### Requirement: Components of a repository
+
+The system SHALL tell the agent of an evaluation run, when the repository has several components, each component's folder and technologies, and SHALL instruct it to map the code base of each component separately and apply the rule only to the components that match what the rule applies to, naming the component in each finding. A repository with one component SHALL get no such map.
+
+#### Scenario: Monorepo
+
+- **GIVEN** a repository with a `UI` component using electron and react and a `CLI` component using pydantic, and a rule for `electron`
+- **WHEN** the agent reads its task
+- **THEN** the task lists `UI: electron, react` and `CLI: pydantic` and says to map each component separately and apply the rule to the matching ones
+
+#### Scenario: Single component
+
+- **GIVEN** a repository with one component
+- **THEN** the task has no component map
+
+### Requirement: The crew in the task
+
+The system SHALL give the agent of a run the rule's agents and tasks as one crew in a single session: each persona with its role, goal and backstory, then the tasks in order, each marked with the persona who performs it.
+
+#### Scenario: Personas and tasks reach the agent
+
+- **WHEN** the agent reads the task of an evaluation run
+- **THEN** it lists every persona and every task in order with the role of its persona
 
 ### Requirement: Approval bound to one version
 
@@ -48,7 +96,7 @@ The system SHALL treat a rule as approved only when a stored approval matches th
 
 ### Requirement: Authoring by an agent
 
-The system SHALL support an author run: given a workspace and a plain description, it creates a run of kind `author`; the agent reads its task with `vyasa rule task <run>` and submits a draft rule with `vyasa rule submit <run>`; the system validates the draft as a rule and saves it as a draft, never approved.
+The system SHALL support an author run: given a workspace and a plain description, it creates a run of kind `author`; the agent reads its task (the description, the workspace context and the rule format: applicability, agents and tasks) with `vyasa rule task <run>` and submits a draft rule with `vyasa rule submit <run>`; the system validates the draft as a rule and saves it as a draft, never approved.
 
 #### Scenario: Draft handed back
 

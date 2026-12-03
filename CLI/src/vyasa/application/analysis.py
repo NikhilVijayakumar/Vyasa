@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from collections.abc import Callable
 from datetime import datetime
@@ -82,7 +83,27 @@ def _components(connection: sqlite3.Connection, ids: list[int]) -> dict[int, lis
         for observation, path, ecosystem in connection.execute(sql, ids):
             folder = path.rpartition("/")[0] or "."
             found.setdefault(observation, {}).setdefault(folder, set()).add(ecosystem)
-    return {o: [{"path": p, "ecosystems": sorted(e)} for p, e in sorted(folders.items())][:20] for o, folders in found.items()}
+    techs: dict[int, dict[str, set[str]]] = {}
+    for observation, key, manifests in connection.execute(f"SELECT observation_id, key, manifests FROM checkout_technologies WHERE observation_id IN ({marks})", ids):
+        try:
+            paths = json.loads(manifests)
+        except ValueError:
+            paths = []
+        for path in paths if isinstance(paths, list) else []:
+            if isinstance(path, str):
+                techs.setdefault(observation, {}).setdefault(path.rpartition("/")[0] or ".", set()).add(key)
+    for observation, by_folder in techs.items():
+        for folder in by_folder:
+            found.setdefault(observation, {}).setdefault(folder, set())
+    return {o: [{"path": p, "ecosystems": sorted(e), "technologies": sorted(techs.get(o, {}).get(p, ()))} for p, e in sorted(folders.items())][:20] for o, folders in found.items()}
+
+
+def repo_components(connection: sqlite3.Connection, project_id: object) -> list[dict]:
+    """The components of one project's primary checkout (folder, ecosystems, technologies) from its latest observation; empty when unknown."""
+    row = connection.execute(
+        "SELECT (SELECT MAX(observation_id) FROM language_observations WHERE checkout_id = c.checkout_id) AS observation"
+        " FROM checkouts c WHERE c.project_id = ? AND c.state = 'active' ORDER BY c.path_key LIMIT 1", (project_id,)).fetchone()
+    return _components(connection, [row["observation"]]).get(row["observation"], []) if row and row["observation"] is not None else []
 
 
 def list_repos(connection: sqlite3.Connection, *, limit: object = DEFAULT_LIMIT, cursor: object = None,

@@ -14,6 +14,12 @@
 - **Adapters**: `operations.py` functions, `app.py` actions, `main.py` `rule` subcommands; capability `workspace_rules`. `rule task` renders plain text from the run and rule.
 - **Results query**: one row per approved rule and repository of the workspace, joined to the latest submitted result, with `stale`, `outdated` computed on read from `last_activity_at`/commit time and the current hash.
 
+## Crew, applicability and components
+
+- A rule is a small crew: agents (role, goal, backstory) and ordered tasks each given to one agent, run by one interactive session that takes each persona in turn.
+- `domain.rules.applies` matches `applies_to` against the repository's technologies, languages and primary language; plans skip, and results omit, repositories it does not match.
+- `analysis.list_repos` components carry `technologies` (from the manifests that declared each technology); the evaluation task lists them for a repository with several components so the agent maps each separately before applying the rule.
+
 ## Decisions
 
 - **Approval by hash, not by flag**: no state to keep in sync; an edit made by any means withdraws approval. Alternative (a status field in the file) rejected: an agent or editor could change the text and leave the flag.

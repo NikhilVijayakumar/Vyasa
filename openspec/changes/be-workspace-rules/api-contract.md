@@ -9,21 +9,21 @@ All actions take a configured workspace `root`. Capability `workspace_rules: 1`.
 
 | Operation | CLI | Input | Success output | Errors |
 |---|---|---|---|---|
-| `rule.list` | `vyasa rule list --root R` | `root` | `rules[]`: `id, title, severity, filter, steps, hash, status (draft/approved), approved_at` | `INVALID_INPUT` |
+| `rule.list` | `vyasa rule list --root R` | `root` | `rules[]`: `id, title, severity, applies_to[], agents[{id, role, goal, backstory}], tasks[{title, description, agent}], hash, status (draft/approved), approved_at` | `INVALID_INPUT` |
 | `rule.get` | `vyasa rule get --root R --id I` | `root, id` | one rule with steps and `hash` | `INVALID_INPUT` |
 | `rule.save` | `vyasa rule save --root R --file F` | `root, rule{...}` | `{id, hash, status}` | `INVALID_INPUT` |
 | `rule.delete` | `vyasa rule delete --root R --id I` | `root, id` | `{id}` | `INVALID_INPUT` |
 | `rule.approve` | `vyasa rule approve --root R --id I --hash H` | `root, id, hash` | `{id, hash, approved_at}` | `INVALID_INPUT` |
 | `rule.author.start` | `vyasa rule author --root R --description T [--agent A]` | `root, description (1 to 2000), agent?` | `{run_id}` (kind `author`, state `running`) | `INVALID_INPUT` |
 | `workspace.set_profile` | `vyasa workspace set-profile --root R [--focus T] [--look-for T] [--agent A]...` | `root, focus, look_for, agents[]` | `{root, focus, look_for, agents}` (also returned by `workspace.list`) | `INVALID_INPUT`; capability `workspace_profile: 1` |
-| `rule.run.plan` | `vyasa rule plan --root R --rule I... [--project P...] --agent A` | `root, rule_ids[], project_ids[]?, agent` | `{plan_id, agent, rules, repositories, runs, skipped_fresh}` | `INVALID_INPUT`, `RULE_NOT_APPROVED` |
+| `rule.run.plan` | `vyasa rule plan --root R --rule I... [--project P...] --agent A` | `root, rule_ids[], project_ids[]?, agent` | `{plan_id, agent, rules, repositories, runs, skipped_fresh, not_applicable}`; runs only for applicable repositories | `INVALID_INPUT`, `RULE_NOT_APPROVED` |
 | `rule.run.start` | `vyasa rule start --plan P` | `plan_id` | `{queued}` | `INVALID_INPUT` |
 | `rule.run.next` | `vyasa rule next --root R` | `root` | the running run (`run_id, rule_id, project_id, checkout_folder, agent`) or `null` (under `run`); promotes the next queued run when none is running | `INVALID_INPUT` |
 | `rule.run.cancel` | `vyasa rule cancel --root R` | `root` | `{cancelled}` | `INVALID_INPUT` |
 | `rule.run.list` | `vyasa rule runs --root R` | `root, limit (1 to 500, default 100)` | runs with state, rule, project, times | `INVALID_INPUT` |
 | `rule task` | `vyasa rule task RUN` | run id | text: rule, steps, folder, result contract; for `author` runs the description and the rule format | `INVALID_INPUT` |
 | `rule submit` | `vyasa rule submit RUN [--file F]` (stdin when no file) | JSON answer | `{run_id, state: submitted}` | `INVALID_INPUT`, `RUN_CLOSED` |
-| `rule.results` | `vyasa rule results --root R [--rule I] [--project P]` | filters | rows `{rule_id, project_id, verdict, score, findings[], source:"agent", rule_hash, submitted_at, agent, stale, outdated}`; one row per approved rule and repository, `unknown` when never run | `INVALID_INPUT` |
+| `rule.results` | `vyasa rule results --root R [--rule I] [--project P]` | filters | rows `{rule_id, project_id, verdict, score, findings[], source:"agent", rule_hash, submitted_at, agent, stale, outdated}`; one row per approved rule and repository the rule applies to, `unknown` when never run | `INVALID_INPUT` |
 
 `rule save --file -` reads the rule from standard input (256 KiB at most). `rule task` and `rule submit` take only a run id. `rule task` for a run that is not `running` fails with `RUN_CLOSED`.
 

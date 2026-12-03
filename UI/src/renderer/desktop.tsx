@@ -6,6 +6,7 @@ import { AnalysisShell } from './analysis/AnalysisShell';
 import { ProjectFilterFields } from './analysis/filter-fields';
 import { ActivityWindow } from './analysis/ActivityWindow';
 import { RulesPanel } from './rules/RulesPanel';
+import { RuleDetail } from './rules/RuleDetail';
 import { WorkspaceBrief } from './rules/WorkspaceBrief';
 import { useRuleQueue } from './rules/queue';
 import { DataTable, ThemeToggle, useLanguage, useTheme } from '@nikhilvijayakumar/prati';
@@ -85,6 +86,7 @@ export function Desktop(): React.JSX.Element {
   const searchRequest = useRef(0);
   const [scanOpen, setScanOpen] = useState(false);
   const [analysisRefresh, setAnalysisRefresh] = useState(0);
+  const [ruleScreen, setRuleScreen] = useState<{ id: string | null } | null>(null);   // the detail screen of one rule (null id: a new rule)
   const ruleQueue = useRuleQueue(() => setAnalysisRefresh((n) => n + 1));   // bumped after a scan so the open Analysis area reloads its facts
   const [scanProgress, setScanProgress] = useState<{ roots_done: number; roots_total: number } | null>(null);
   const [projectScanOpen, setProjectScanOpen] = useState(false);
@@ -316,7 +318,8 @@ export function Desktop(): React.JSX.Element {
           {scanResult && <Alert severity={scanResult.status === 'partial' ? 'warning' : 'success'} sx={{ mb: 2 }}>{scanResult.status === 'partial' ? t['index.partial'] : t['index.completed']}: {scanResult.output}</Alert>}
           {page !== 'settings' && workspaceState.isError && !noIndex(workspaceState.statusMessage) && <Alert severity="error" sx={{ mb: 2 }}>{workspaceState.statusMessage} <Button onClick={loadStatus}>{t['common.retry']}</Button></Alert>}
 
-          {page === 'workspaces' && (!wsDetail || !workspace ? <>
+          {page === 'workspaces' && wsDetail && workspace && ruleScreen && <RuleDetail root={workspace} ruleId={ruleScreen.id} onBack={() => setRuleScreen(null)} onChanged={() => setAnalysisRefresh((n) => n + 1)} />}
+          {page === 'workspaces' && !ruleScreen && (!wsDetail || !workspace ? <>
             <Stack direction="row" spacing={1} sx={{ mb: 2 }}>
               <Button variant="contained" disabled={!capabilities.workspace_add} onClick={openAdd}>{t['workspace.add']}</Button>
               <Button disabled={!workspaces.length} onClick={() => { setScanWorkspace(''); setScanOpen(true); }}>{t['workspace.scanAll']}</Button>
@@ -341,7 +344,7 @@ export function Desktop(): React.JSX.Element {
               </Card>)}
             </Box>
           </> : <Stack spacing={2}>
-            <Button sx={{ alignSelf: 'flex-start' }} onClick={() => { setWsDetail(false); setWorkspace(''); setQuery(''); setTechnology(''); setOrigin(''); setActivity(''); setCode(''); setDocs(''); }}>{t['workspace.back']}</Button>
+            <Button sx={{ alignSelf: 'flex-start' }} onClick={() => { setRuleScreen(null); setWsDetail(false); setWorkspace(''); setQuery(''); setTechnology(''); setOrigin(''); setActivity(''); setCode(''); setDocs(''); }}>{t['workspace.back']}</Button>
             <Paper variant="outlined" sx={{ p: 3 }}>
               {(() => { const current = workspaces.find((w) => w.root === workspace); return <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={2} flexWrap="wrap" useFlexGap>
                 <Box sx={{ minWidth: 0 }}>
@@ -362,7 +365,7 @@ export function Desktop(): React.JSX.Element {
               {capabilities.workspace_profile && (() => { const w = workspaces.find((x) => x.root === workspace); return <WorkspaceBrief embedded root={workspace} name={w ? folderLabel(w) : workspace} rulesEnabled={Boolean(capabilities.workspace_rules)}
                 profile={{ focus: w?.focus ?? '', look_for: w?.look_for ?? '', agents: w?.agents ?? [] }} onSaved={loadStatus} />; })()}
               {capabilities.workspace_profile && capabilities.workspace_rules && <Divider sx={{ my: 3 }} />}
-              {capabilities.workspace_rules && <RulesPanel embedded root={workspace} preferred={workspaces.find((x) => x.root === workspace)?.agents} queue={{ startQueue: ruleQueue.startQueue, watchAuthor: ruleQueue.watchAuthor, busy: ruleQueue.state !== null }} onChanged={() => setAnalysisRefresh((n) => n + 1)} />}
+              {capabilities.workspace_rules && <RulesPanel embedded root={workspace} preferred={workspaces.find((x) => x.root === workspace)?.agents} queue={{ startQueue: ruleQueue.startQueue, watchAuthor: ruleQueue.watchAuthor, busy: ruleQueue.state !== null }} onChanged={() => setAnalysisRefresh((n) => n + 1)} onOpen={(id) => setRuleScreen({ id })} refreshKey={analysisRefresh} />}
             </Paper>}
             <Paper variant="outlined" sx={{ p: 2 }}>
               <Typography variant="h6">{t['workspace.projects']}</Typography>

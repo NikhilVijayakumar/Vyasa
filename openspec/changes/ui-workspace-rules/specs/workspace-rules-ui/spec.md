@@ -158,3 +158,33 @@ The Analysis area SHALL have a detail view per workspace showing its brief, each
 
 - **GIVEN** a draft rule
 - **THEN** the view shows it with its workflow and says approval is needed before an agent scans it
+
+### Requirement: Rule detail screen
+
+The app SHALL open a rule on its own detail screen from the workspace's rule list. There the owner sets what it applies to (technologies or languages, empty meaning every repository), its agents (role, goal, backstory) and its ordered tasks (title, description, the agent who performs it), sees the workflow drawn beside the form, and saves, approves and deletes it.
+
+#### Scenario: Specify a crew
+
+- **GIVEN** the detail screen of a new rule
+- **WHEN** the owner adds two agents and two tasks given to different agents and sets it to apply to `electron`
+- **THEN** the workflow shows each task with its agent's role and says the rule runs only on repositories that use electron
+
+#### Scenario: Incomplete rule
+
+- **GIVEN** an agent without a goal or a task without a description
+- **THEN** Save and Approve are disabled and the screen says what is missing
+
+#### Scenario: Removing an agent
+
+- **GIVEN** a task given to an agent
+- **WHEN** that agent is removed
+- **THEN** its tasks pass to the first remaining agent
+
+### Requirement: Only applicable rules run
+
+The run plan SHALL show how many repository and rule pairs are not applicable, and the dashboard SHALL treat a repository a rule does not apply to as not applicable, never as a pass or unknown.
+
+#### Scenario: Plan
+
+- **GIVEN** a plan of 14 runs with 30 pairs not applicable
+- **THEN** the confirmation shows both numbers

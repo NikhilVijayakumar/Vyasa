@@ -135,7 +135,7 @@ def test_components_are_stored_read_back_and_listed_in_the_facts(mono, tmp_path)
     assert {(c["path"], c["ecosystem"], c["status"]) for c in got["components"]} == {("UI/package.json", "javascript", "parsed"), ("CLI/pyproject.toml", "python", "parsed")}
     assert {t["key"] for t in got["technologies"]} >= {"electron", "fastapi", "react"}
     (row,) = analysis.list_repos(db)["data"]["repos"]
-    assert row["components"] == [{"path": "CLI", "ecosystems": ["python"]}, {"path": "UI", "ecosystems": ["javascript"]}]
+    assert row["components"] == [{"path": "CLI", "ecosystems": ["python"], "technologies": ["fastapi"]}, {"path": "UI", "ecosystems": ["javascript"], "technologies": ["electron", "react"]}]
     assert {"electron", "fastapi"} <= set(row["technologies"])
     assert db.execute("SELECT COUNT(*) FROM projects").fetchone()[0] == 1               # one repository
     db.close()
@@ -148,7 +148,7 @@ def test_a_root_manifest_is_the_component_dot(tmp_path):
     db = open_index(tmp_path / "i.sqlite3")
     store_scan(db, root)
     (row,) = analysis.list_repos(db)["data"]["repos"]
-    assert row["components"] == [{"path": ".", "ecosystems": ["python"]}, {"path": "web", "ecosystems": ["javascript"]}]
+    assert row["components"] == [{"path": ".", "ecosystems": ["python"], "technologies": ["fastapi"]}, {"path": "web", "ecosystems": ["javascript"], "technologies": ["react"]}]
     db.close()
 
 

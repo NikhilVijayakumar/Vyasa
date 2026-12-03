@@ -1,13 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  Alert, Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, FormControlLabel, IconButton,
-  MenuItem, Paper, Stack, TextField, Tooltip, Typography
+  Alert, Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, FormControlLabel, MenuItem, Paper, Stack, TextField, Tooltip, Typography
 } from '@mui/material';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import { IpcService } from '@nikhilvijayakumar/astra';
 import { useLanguage } from '@nikhilvijayakumar/prati';
-import { WorkflowView } from './WorkflowView';
-import { LIMITS, blankRule, pickAgent, ruleProblem, slug, type Plan, type WorkspaceRule } from './model';
+import { pickAgent, type Plan, type WorkspaceRule } from './model';
 
 const ipc = new IpcService();
 type Env<T> = { data: T };
@@ -24,18 +21,17 @@ const AgentSelect = ({ agents, value, onChange, label }: { agents: Agent[]; valu
   <TextField select fullWidth size="small" label={label} value={value} onChange={(e) => onChange(e.target.value)} sx={{ mt: 2 }}>
     {agents.map((a) => <MenuItem key={a.id} value={a.id} disabled={!a.installed}>{a.label}{a.installed ? '' : ' (not found on PATH)'}</MenuItem>)}
   </TextField>;
-const firstInstalled = (agents: Agent[]): string => pickAgent(agents);
 
-/** The rules of one workspace: list, edit with the workflow view, approve, draft with an agent, run. */
-export function RulesPanel({ root, queue, onChanged, preferred, embedded }: { root: string; queue: QueueApi; onChanged: () => void; preferred?: string[]; embedded?: boolean }): React.JSX.Element {
+/** The rules of one workspace: the list, drafting with an agent, and scan-and-verify runs. A rule opens on its own detail screen. */
+export function RulesPanel({ root, queue, onChanged, onOpen, preferred, embedded, refreshKey }: {
+  root: string; queue: QueueApi; onChanged: () => void; onOpen: (id: string | null) => void; preferred?: string[]; embedded?: boolean; refreshKey?: number;
+}): React.JSX.Element {
   const { literal: t } = useLanguage();
   const agents = useAgents();
   const [repos, setRepos] = useState<RepoRef[]>([]);
   useEffect(() => { setRepos([]); void ipc.invoke<Env<{ repos: RepoRef[] }>>('analysis:repos', { workspace: root }).then((r) => setRepos(r.data?.data?.repos ?? [])); }, [root]);
   const [rules, setRules] = useState<WorkspaceRule[]>([]);
   const [error, setError] = useState('');
-  const [edit, setEdit] = useState<{ rule: WorkspaceRule; isNew: boolean; loaded: WorkspaceRule | null } | null>(null);
-  const [editError, setEditError] = useState('');
   const [busy, setBusy] = useState(false);
   const [draftOpen, setDraftOpen] = useState(false);
   const [description, setDescription] = useState('');
@@ -50,35 +46,17 @@ export function RulesPanel({ root, queue, onChanged, preferred, embedded }: { ro
     const r = await ipc.invoke<Env<{ rules: WorkspaceRule[] }>>('vyasa:rule-list', { root });
     if (r.isSuccess) { setRules(r.data?.data?.rules ?? []); setError(''); } else setError(r.statusMessage || t['common.error']);
   }, [root]);
-  useEffect(() => { void load(); }, [load, queue.busy]);
+  useEffect(() => { void load(); }, [load, queue.busy, refreshKey]);
   useEffect(() => { if (!agent || !agents.some((a) => a.id === agent && a.installed)) setAgent(pickAgent(agents, preferred)); }, [agents, agent, (preferred ?? []).join(',')]);
 
   const approved = rules.filter((r) => r.status === 'approved');
-  const open = async (id: string): Promise<void> => {
-    const r = await ipc.invoke<Env<WorkspaceRule>>('vyasa:rule-get', { root, id });
-    if (r.isSuccess && r.data?.data) { setEdit({ rule: structuredClone(r.data.data), isNew: false, loaded: r.data.data }); setEditError(''); } else setError(r.statusMessage || t['common.error']);
-  };
-  const dirty = edit !== null && JSON.stringify({ ...edit.rule, hash: undefined, status: undefined, approved_at: undefined }) !== JSON.stringify({ ...edit.loaded, hash: undefined, status: undefined, approved_at: undefined });
-  const save = async (): Promise<void> => {
-    if (!edit) return;
-    setBusy(true); setEditError('');
-    const { id, title, severity, filter, steps } = edit.rule;
-    const r = await ipc.invoke<Env<{ id: string }>>('vyasa:rule-save', { root, rule: { id, title: title.trim(), severity, filter, steps } });
-    setBusy(false);
-    if (!r.isSuccess) { setEditError(r.statusMessage || t['common.error']); return; }
-    await load(); onChanged(); await open(id);
-  };
-  const approve = async (): Promise<void> => {
-    if (!edit?.loaded?.hash) return;
-    setBusy(true); setEditError('');
-    const r = await ipc.invoke('vyasa:rule-approve', { root, id: edit.loaded.id, hash: edit.loaded.hash });
-    setBusy(false);
-    if (!r.isSuccess) { setEditError(r.statusMessage || t['common.error']); await open(edit.loaded.id); return; }  // reload: the rule changed under us
-    await load(); onChanged(); await open(edit.loaded.id);
-  };
+  const noRepos = repos.length === 0;
+  const hasAgent = Boolean(pickAgent(agents));
+  const canRun = !noRepos && hasAgent && !queue.busy;
+  const openRun = (ids: string[]): void => { setChosen(ids); setPlan(null); setRunError(''); setRunOpen(true); };
   const remove = async (): Promise<void> => {
     const r = await ipc.invoke('vyasa:rule-delete', { root, id: removeId });
-    if (r.isSuccess) { setRemoveId(''); setEdit(null); await load(); onChanged(); } else setError(r.statusMessage || t['common.error']);
+    if (r.isSuccess) { setRemoveId(''); await load(); onChanged(); } else setError(r.statusMessage || t['common.error']);
   };
   const startDraft = async (): Promise<void> => {
     setBusy(true); setError('');
@@ -104,22 +82,6 @@ export function RulesPanel({ root, queue, onChanged, preferred, embedded }: { ro
     queue.startQueue(root, `${plan.rules} rule(s)`, plan.agent);
   };
 
-  const noRepos = repos.length === 0;
-  const openRun = (ids: string[]): void => { setChosen(ids); setPlan(null); setRunError(''); setRunOpen(true); };
-  const canRun = !noRepos && Boolean(firstInstalled(agents)) && !queue.busy;
-  const problem = edit ? ruleProblem(edit.rule) : '';
-  const status = edit?.loaded?.status;
-  const canApprove = Boolean(edit && !edit.isNew && !dirty && status === 'draft' && !problem && edit.loaded?.hash);
-  const setRule = (patch: Partial<WorkspaceRule>): void => setEdit((e) => (e ? { ...e, rule: { ...e.rule, ...patch } } : e));
-  const setStep = (i: number, patch: Partial<WorkspaceRule['steps'][number]>): void => setEdit((e) => (e ? { ...e, rule: { ...e.rule, steps: e.rule.steps.map((s, j) => (j === i ? { ...s, ...patch } : s)) } } : e));
-  const moveStep = (i: number, by: number): void => setEdit((e) => {
-    if (!e) return e;
-    const steps = [...e.rule.steps]; const j = i + by;
-    if (j < 0 || j >= steps.length) return e;
-    [steps[i], steps[j]] = [steps[j]!, steps[i]!];
-    return { ...e, rule: { ...e.rule, steps } };
-  });
-
   const body = <>
     <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={2} flexWrap="wrap" useFlexGap>
       <Box sx={{ minWidth: 0 }}>
@@ -127,9 +89,9 @@ export function RulesPanel({ root, queue, onChanged, preferred, embedded }: { ro
         <Typography variant="body2" color="text.secondary">{t['rules.hint']}</Typography>
       </Box>
       <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-        <Button onClick={() => { setEdit({ rule: blankRule(), isNew: true, loaded: null }); setEditError(''); }}>{t['rules.new']}</Button>
-        <Tooltip title={noRepos ? t['rules.needRepos'] : !firstInstalled(agents) ? t['rules.needAgent'] : ''}><span>
-          <Button disabled={noRepos || !firstInstalled(agents) || queue.busy} onClick={() => { setError(''); setDraftOpen(true); }}>{t['rules.draft']}</Button></span></Tooltip>
+        <Button onClick={() => onOpen(null)}>{t['rules.new']}</Button>
+        <Tooltip title={noRepos ? t['rules.needRepos'] : !hasAgent ? t['rules.needAgent'] : ''}><span>
+          <Button disabled={noRepos || !hasAgent || queue.busy} onClick={() => { setError(''); setDraftOpen(true); }}>{t['rules.draft']}</Button></span></Tooltip>
         <Tooltip title={!approved.length ? t['rules.needApproved'] : ''}><span>
           <Button variant="contained" disabled={!approved.length || !canRun} onClick={() => openRun(approved.map((r) => r.id))}>{t['rules.run']}</Button></span></Tooltip>
       </Stack>
@@ -138,66 +100,22 @@ export function RulesPanel({ root, queue, onChanged, preferred, embedded }: { ro
     {!rules.length && !error && <Typography color="text.secondary" sx={{ mt: 2 }}>{t['rules.none']}</Typography>}
     <Stack spacing={1} sx={{ mt: 2 }}>
       {rules.map((r) => <Paper key={r.id} variant="outlined" sx={{ p: 1.5 }}>
-        <Stack direction="row" alignItems="center" spacing={1}>
-          <Box sx={{ flex: 1, minWidth: 0, cursor: r.status === 'invalid' ? 'default' : 'pointer' }} onClick={() => { if (r.status !== 'invalid') void open(r.id); }}>
+        <Stack direction="row" alignItems="center" spacing={1} flexWrap="wrap" useFlexGap>
+          <Box sx={{ flex: 1, minWidth: 200, cursor: r.status === 'invalid' ? 'default' : 'pointer' }} onClick={() => { if (r.status !== 'invalid') onOpen(r.id); }}>
             <Typography fontWeight={600} noWrap>{r.title || r.id}</Typography>
-            <Typography variant="caption" color="text.secondary">{r.status === 'invalid' ? r.message : `${r.steps?.length ?? 0} ${t['rules.steps']}`}</Typography>
+            <Typography variant="caption" color="text.secondary">{r.status === 'invalid' ? r.message : `${r.agents?.length ?? 0} ${t['rule.agentsCount']} · ${r.tasks?.length ?? 0} ${t['rule.tasksCount']}`}</Typography>
           </Box>
+          {r.status !== 'invalid' && <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
+            {(r.applies_to?.length ? r.applies_to : [t['rule.appliesAllShort']]).map((a) => <Chip key={a} size="small" variant="outlined" label={a} />)}
+          </Stack>}
           {r.severity && <Chip size="small" variant="outlined" label={t['dash.sev.' + r.severity]} />}
           <Chip size="small" color={r.status === 'approved' ? 'success' : r.status === 'invalid' ? 'error' : 'warning'} label={t['rules.status.' + r.status]} />
           {r.status === 'approved' && <Tooltip title={t['rules.verifyHint']}><span><Button size="small" disabled={!canRun} onClick={() => openRun([r.id])}>{t['rules.verify']}</Button></span></Tooltip>}
-          {r.status !== 'invalid' && <Button size="small" onClick={() => { void open(r.id); }}>{t['rules.open']}</Button>}
-          <Tooltip title={t['rules.delete']}><IconButton size="small" color="error" aria-label={`${t['rules.delete']}: ${r.title || r.id}`} onClick={() => setRemoveId(r.id)}><DeleteOutlineIcon fontSize="small" /></IconButton></Tooltip>
+          {r.status !== 'invalid' && <Button size="small" onClick={() => onOpen(r.id)}>{t['rules.open']}</Button>}
+          <Button size="small" color="error" aria-label={`${t['rules.delete']}: ${r.title || r.id}`} onClick={() => setRemoveId(r.id)}>{t['rules.delete']}</Button>
         </Stack>
       </Paper>)}
     </Stack>
-
-    <Dialog open={edit !== null} onClose={() => { if (!busy) setEdit(null); }} fullWidth maxWidth="lg">
-      <DialogTitle>{edit?.isNew ? t['rules.new'] : edit?.rule.title}{status && <Chip size="small" sx={{ ml: 1.5 }} color={status === 'approved' ? 'success' : 'warning'} label={t['rules.status.' + status]} />}</DialogTitle>
-      <DialogContent>
-        {edit && <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) minmax(0, 1fr)' }, gap: 3, mt: 1 }}>
-          <Stack spacing={2}>
-            <TextField label={t['rules.fieldTitle']} value={edit.rule.title} inputProps={{ maxLength: LIMITS.title }} autoFocus
-              onChange={(e) => setRule({ title: e.target.value, ...(edit.isNew ? { id: slug(e.target.value) } : {}) })} />
-            <Stack direction="row" spacing={2}>
-              <TextField fullWidth label={t['rules.fieldId']} value={edit.rule.id} disabled={!edit.isNew} inputProps={{ maxLength: LIMITS.id }} onChange={(e) => setRule({ id: e.target.value })} helperText={edit.isNew ? t['rules.idHint'] : ''} />
-              <TextField select fullWidth label={t['dash.severity']} value={edit.rule.severity} onChange={(e) => setRule({ severity: e.target.value as WorkspaceRule['severity'] })}>
-                {(['action', 'attention', 'info'] as const).map((s) => <MenuItem key={s} value={s}>{t['dash.sev.' + s]}</MenuItem>)}
-              </TextField>
-            </Stack>
-            <TextField label={t['rules.fieldFilter']} value={edit.rule.filter} inputProps={{ maxLength: LIMITS.filter }} onChange={(e) => setRule({ filter: e.target.value })} helperText={t['rules.filterHint']} />
-            <Typography variant="subtitle2">{t['rules.stepsTitle']}</Typography>
-            {edit.rule.steps.map((s, i) => <Paper key={i} variant="outlined" sx={{ p: 1.5 }}>
-              <Stack spacing={1}>
-                <Stack direction="row" spacing={1} alignItems="center">
-                  <Chip size="small" color="primary" label={i + 1} />
-                  <TextField size="small" fullWidth label={t['rules.skill']} value={s.skill} inputProps={{ maxLength: LIMITS.skill }} onChange={(e) => setStep(i, { skill: e.target.value })} />
-                  <Button size="small" disabled={i === 0} aria-label={`${t['rules.moveUp']} ${i + 1}`} onClick={() => moveStep(i, -1)}>↑</Button>
-                  <Button size="small" disabled={i === edit.rule.steps.length - 1} aria-label={`${t['rules.moveDown']} ${i + 1}`} onClick={() => moveStep(i, 1)}>↓</Button>
-                  <Button size="small" color="error" disabled={edit.rule.steps.length === 1} aria-label={`${t['rules.removeStep']} ${i + 1}`} onClick={() => setEdit((e) => (e ? { ...e, rule: { ...e.rule, steps: e.rule.steps.filter((_x, j) => j !== i) } } : e))}>×</Button>
-                </Stack>
-                <TextField size="small" multiline minRows={2} label={t['rules.task']} value={s.task} inputProps={{ maxLength: LIMITS.task }} onChange={(e) => setStep(i, { task: e.target.value })} />
-              </Stack>
-            </Paper>)}
-            <Button sx={{ alignSelf: 'flex-start' }} disabled={edit.rule.steps.length >= LIMITS.steps} onClick={() => setEdit((e) => (e ? { ...e, rule: { ...e.rule, steps: [...e.rule.steps, { task: '', skill: '' }] } } : e))}>{t['rules.addStep']}</Button>
-          </Stack>
-          <Box>
-            <Typography variant="subtitle2" sx={{ mb: 1 }}>{t['rules.workflow']}</Typography>
-            <WorkflowView steps={edit.rule.steps} title={t['rules.workflow']} />
-          </Box>
-        </Box>}
-        {editError && <Alert severity="error" sx={{ mt: 2 }}>{editError}</Alert>}
-        {edit && problem && <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>{problem}</Typography>}
-        {edit && !edit.isNew && dirty && <Typography variant="body2" color="warning.main" sx={{ mt: 1 }}>{t['rules.saveFirst']}</Typography>}
-        {edit && !edit.isNew && status === 'approved' && <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{t['rules.editWithdraws']}</Typography>}
-      </DialogContent>
-      <DialogActions>
-        <Button disabled={busy} onClick={() => setEdit(null)}>{t['common.close']}</Button>
-        <Button disabled={busy || Boolean(problem) || (!edit?.isNew && !dirty)} onClick={() => { void save(); }}>{t['workspace.save']}</Button>
-        <Tooltip title={status === 'approved' ? t['rules.approvedHint'] : ''}><span>
-          <Button variant="contained" color="success" disabled={busy || !canApprove} onClick={() => { void approve(); }}>{`${t['rules.approve']}${edit?.loaded?.hash && status === 'draft' ? ` (${edit.loaded.hash.slice(0, 8)})` : ''}`}</Button></span></Tooltip>
-      </DialogActions>
-    </Dialog>
 
     <Dialog open={removeId !== ''} onClose={() => setRemoveId('')}><DialogTitle>{t['rules.deleteTitle']}</DialogTitle>
       <DialogContent><DialogContentText>{t['rules.deleteHelp']}</DialogContentText></DialogContent>
@@ -222,7 +140,7 @@ export function RulesPanel({ root, queue, onChanged, preferred, embedded }: { ro
           <AgentSelect agents={agents} value={agent} onChange={setAgent} label={t['rules.agent']} />
         </>}
         {plan && <Stack spacing={1.5}>
-          <Typography>{t['rules.planLine'].replace('{runs}', String(plan.runs)).replace('{repos}', String(plan.repositories)).replace('{rules}', String(plan.rules)).replace('{skipped}', String(plan.skipped_fresh))}</Typography>
+          <Typography>{t['rules.planLine'].replace('{runs}', String(plan.runs)).replace('{repos}', String(plan.repositories)).replace('{rules}', String(plan.rules)).replace('{skipped}', String(plan.skipped_fresh)).replace('{na}', String(plan.not_applicable))}</Typography>
           <Typography variant="body2" color="text.secondary">{t['rules.planConsent'].replace('{agent}', agents.find((a) => a.id === plan.agent)?.label ?? plan.agent)}</Typography>
           {plan.runs === 0 && <Alert severity="info">{t['rules.nothingToRun']}</Alert>}
         </Stack>}

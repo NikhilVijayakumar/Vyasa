@@ -78,7 +78,11 @@ export function RulesTab({ workspaces, names, refreshKey }: { workspaces: Worksp
           <Chip size="small" color={isApproved ? 'success' : 'warning'} label={t['rules.status.' + rule.status]} />
           <Button size="small" onClick={() => setOpenFlow(openFlow === rule.id ? '' : rule.id)}>{openFlow === rule.id ? t['rules.hideWorkflow'] : t['rules.showWorkflow']}</Button>
         </Stack>
-        {rule.filter && <Typography variant="body2" color="text.secondary">{t['rules.fieldFilter']}: {rule.filter}</Typography>}
+        <Stack direction="row" spacing={0.5} alignItems="center" flexWrap="wrap" useFlexGap sx={{ mt: 0.5 }}>
+          <Typography variant="caption" color="text.secondary" sx={{ mr: 1 }}>{t['rule.appliesTitle']}</Typography>
+          {(rule.applies_to.length ? rule.applies_to : [t['rule.appliesAllShort']]).map((a) => <Chip key={a} size="small" variant="outlined" label={a} />)}
+          <Typography variant="caption" color="text.secondary" sx={{ ml: 2 }}>{rule.agents.map((a) => a.role).join(' · ')}</Typography>
+        </Stack>
         {isApproved ? <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mt: 1 }} aria-label={`${rule.title}: ${t['rules.coverage']}`}>
           <Chip size="small" color={c.applied === null ? 'default' : c.applied === 100 ? 'success' : 'warning'} label={c.applied === null ? t['rules.notVerified'] : t['rules.applied'].replace('{n}', String(c.applied))} />
           <Chip size="small" variant="outlined" label={`${t['rules.judged']}: ${c.judged}/${c.repositories}`} />
@@ -88,7 +92,7 @@ export function RulesTab({ workspaces, names, refreshKey }: { workspaces: Worksp
           {c.outdated > 0 && <Chip size="small" color="warning" variant="outlined" label={`${t['rules.outdated']}: ${c.outdated}`} />}
           {c.notRun > 0 && <Chip size="small" variant="outlined" label={`${t['rules.notRun']}: ${c.notRun}`} />}
         </Stack> : <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{t['rules.draftNotRun']}</Typography>}
-        <Collapse in={openFlow === rule.id} unmountOnExit><Box sx={{ mt: 2, maxWidth: 560 }}><WorkflowView steps={rule.steps} title={`${t['rules.workflow']}: ${rule.title}`} /></Box></Collapse>
+        <Collapse in={openFlow === rule.id} unmountOnExit><Box sx={{ mt: 2, maxWidth: 560 }}><WorkflowView agents={rule.agents} tasks={rule.tasks} title={`${t['rules.workflow']}: ${rule.title}`} /></Box></Collapse>
       </Paper>;
     })}
 

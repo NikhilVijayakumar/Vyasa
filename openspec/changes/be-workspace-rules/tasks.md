@@ -15,6 +15,8 @@
 
 - [x] 1.7 Workspace profile: migration `0020`, `workspace.set_profile` and `vyasa workspace set-profile`, fields on `workspace.list`, capability `workspace_profile`, the context block at the start of rule and author tasks, `rule save --file -`; tests.
 
+- [x] 1.8 Rule as a crew: `applies_to`, agents (role, goal, backstory) and tasks (title, description, agent) replace filter and steps; applicability in plans and results (`not_applicable`); the crew and, for a repository with several components, the component map with each component's technologies in the task text (`analysis.repo_components`, technologies on `components`); tests.
+
 ## Verification and closeout
 
 - [ ] 2.1 Backend suite passes (1283 passed; the 4 failures and 4 collection errors all need the missing AdharaSutra package and fail the same way without this change); real-data check on a copy of the live data done (workspace of 11 repositories: 1 rule planned 11 runs, 11 `unknown` result rows); installed CLI NOT yet rebuilt; documented in `docs/cli-queries.md`; knowledge validator clean.

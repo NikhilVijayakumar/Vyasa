@@ -16,8 +16,11 @@ from vyasa.application.indexing.store import index_path
 from vyasa.domain.index import INVALID_INPUT, IndexStoreError
 from vyasa.domain.rules import RULE_NOT_APPROVED, RUN_CLOSED
 
-RULE = {"id": "docs-accurate", "title": "Docs match the code", "severity": "attention", "filter": "",
-        "steps": [{"task": "Read the README", "skill": "documentation"}, {"task": "Compare with the code", "skill": "code-reviewer"}]}
+RULE = {"id": "docs-accurate", "title": "Docs match the code", "severity": "attention", "applies_to": [],
+        "agents": [{"id": "reader", "role": "Documentation reader", "goal": "Understand what the docs promise", "backstory": "Reads READMEs for a living"},
+                   {"id": "checker", "role": "Code checker", "goal": "Find where the code disagrees", "backstory": ""}],
+        "tasks": [{"title": "Read the docs", "description": "Read the README and the docs folder", "agent": "reader"},
+                  {"title": "Compare with the code", "description": "Check each promise against the code", "agent": "checker"}]}
 ANSWER = {"verdict": "fail", "score": 40, "findings": [{"severity": "attention", "title": "README is stale", "location": "README.md", "evidence": "x", "recommendation": "y"}]}
 
 
@@ -53,7 +56,11 @@ def test_save_lists_a_draft_and_rejects_invalid_rules(ws):
     environ, root = ws
     assert operations.rule_save(environ, root, RULE)["data"]["status"] == "draft"
     assert [r["id"] for r in operations.rule_list(environ, root)["data"]["rules"]] == ["docs-accurate"]
-    for bad in ({**RULE, "id": "Bad Id"}, {**RULE, "steps": []}, {**RULE, "steps": [{"task": "x", "skill": "s"}] * 13}, {**RULE, "steps": [{"skill": "s"}]}, {**RULE, "severity": "x"}):
+    agent = RULE["agents"][0]
+    task = RULE["tasks"][0]
+    for bad in ({**RULE, "id": "Bad Id"}, {**RULE, "tasks": []}, {**RULE, "tasks": [task] * 13}, {**RULE, "tasks": [{**task, "title": ""}]}, {**RULE, "severity": "x"},
+                {**RULE, "agents": []}, {**RULE, "agents": [agent] * 2}, {**RULE, "agents": [{**agent, "role": ""}]}, {**RULE, "agents": [{**agent, "goal": ""}]},
+                {**RULE, "tasks": [{**task, "agent": "nobody"}]}, {**RULE, "applies_to": ["Bad Name!"]}, {**RULE, "applies_to": "python"}):
         assert code_of(lambda bad=bad: operations.rule_save(environ, root, bad)) == INVALID_INPUT
     assert code_of(lambda: operations.rule_save(environ, root + "-other", RULE)) == INVALID_INPUT
 
@@ -63,7 +70,7 @@ def test_approval_is_bound_to_the_exact_text(ws):
     approved(environ, root)
     assert operations.rule_list(environ, root)["data"]["rules"][0]["status"] == "approved"
     old = operations.rule_get(environ, root, RULE["id"])["data"]["hash"]
-    changed = {**RULE, "steps": RULE["steps"][:1]}
+    changed = {**RULE, "tasks": RULE["tasks"][:1]}
     assert operations.rule_save(environ, root, changed)["data"]["status"] == "draft"
     assert code_of(lambda: operations.rule_approve(environ, root, RULE["id"], old)) == INVALID_INPUT
     assert operations.rule_get(environ, root, RULE["id"])["data"]["status"] == "draft"
@@ -118,7 +125,8 @@ def test_hand_back_validates_and_closes_after_one_answer(ws):
     operations.rule_run_start(environ, operations.rule_run_plan(environ, root, [RULE["id"]], None, "claude")["data"]["plan_id"])
     run = operations.rule_run_next(environ, root)["data"]["run"]
     text = operations.rule_task(environ, run["run_id"])
-    assert "Compare with the code" in text and run["run_id"] in text
+    assert "Check each promise against the code" in text and "[as the Code checker]" in text and "Documentation reader" in text and run["run_id"] in text
+    assert "Reads READMEs for a living" in text and run["run_id"] in text
     for bad in ({"verdict": "maybe"}, {"verdict": "pass", "findings": [ANSWER["findings"][0]] * 51}, {"verdict": "pass", "score": 101},
                 {"verdict": "pass", "findings": [{"severity": "info", "title": "x" * 201}]}, "text"):
         assert code_of(lambda bad=bad: operations.rule_submit(environ, run["run_id"], bad)) == INVALID_INPUT
@@ -226,3 +234,55 @@ def test_the_cli_sets_the_profile_and_saves_a_rule_from_standard_input(ws, monke
     out = io.StringIO()
     assert main(["rule", "save", "--root", root, "--file", "-"], environ, out) == 0
     assert json.loads(out.getvalue())["data"]["status"] == "draft"
+
+
+# -- applicability and the monorepo map ----------------------------------------------------------------------------
+
+def tag(environ, names_to_techs):
+    """Give indexed projects technologies and manifests, as a scan would, so applicability and components can be read."""
+    connection = open_index(index_path(environ))
+    for name, techs in names_to_techs.items():
+        observation = connection.execute("SELECT o.observation_id FROM language_observations o JOIN checkouts c ON c.checkout_id = o.checkout_id WHERE c.path LIKE ?", ("%" + name,)).fetchone()[0]
+        for key, manifest, ecosystem in techs:
+            connection.execute("INSERT OR IGNORE INTO checkout_technologies (observation_id, key, scopes, manifests) VALUES (?, ?, '[]', ?)", (observation, key, json.dumps([manifest])))
+            connection.execute("INSERT OR IGNORE INTO checkout_components (observation_id, path, ecosystem, status) VALUES (?, ?, ?, 'parsed')", (observation, manifest, ecosystem))
+    connection.close()
+
+
+def test_a_rule_applies_only_to_matching_repositories(ws):
+    environ, root = ws
+    tag(environ, {"a": [("electron", "UI/package.json", "javascript")]})                      # a is an Electron repository; b is not
+    electron = {**RULE, "id": "electron-security", "applies_to": ["electron"]}
+    python_rule = {**RULE, "id": "python-style", "applies_to": ["python"]}                    # both repositories are Python (the scan language)
+    approved(environ, root, electron)
+    approved(environ, root, python_rule)
+    approved(environ, root)                                                                    # no applies_to: every repository
+    plan = operations.rule_run_plan(environ, root, ["electron-security", "python-style", RULE["id"]], None, "claude")["data"]
+    assert (plan["repositories"], plan["runs"], plan["not_applicable"]) == (2, 5, 1)           # electron only on a; python and the open rule on both
+    rows = operations.rule_results(environ, root)["data"]["results"]
+    assert len([r for r in rows if r["rule_id"] == "electron-security"]) == 1, "only the Electron repository has a row for the Electron rule"
+    assert len([r for r in rows if r["rule_id"] == RULE["id"]]) == 2
+    operations.rule_run_start(environ, plan["plan_id"])
+    seen_runs = {(r["rule_id"]) for r in operations.rule_run_list(environ, root)["data"]["runs"]}
+    assert seen_runs == {"electron-security", "python-style", RULE["id"]}
+
+
+def test_a_monorepo_task_maps_each_component_and_names_what_applies(ws):
+    environ, root = ws
+    tag(environ, {"a": [("electron", "UI/package.json", "javascript"), ("react", "UI/package.json", "javascript"), ("pydantic", "CLI/pyproject.toml", "python")]})
+    rule = {**RULE, "id": "ui-checks", "applies_to": ["electron"]}
+    approved(environ, root, rule)
+    plan = operations.rule_run_plan(environ, root, ["ui-checks"], None, "claude")["data"]
+    operations.rule_run_start(environ, plan["plan_id"])
+    run = operations.rule_run_next(environ, root)["data"]["run"]
+    text = operations.rule_task(environ, run["run_id"])
+    assert "UI: electron, react" in text and "CLI: pydantic" in text
+    assert "map the code base of each component separately" in text and "(electron)" in text
+
+
+def test_a_single_component_repository_gets_no_map(ws):
+    environ, root = ws
+    approved(environ, root)
+    operations.rule_run_start(environ, operations.rule_run_plan(environ, root, [RULE["id"]], None, "claude")["data"]["plan_id"])
+    text = operations.rule_task(environ, operations.rule_run_next(environ, root)["data"]["run"]["run_id"])
+    assert "several components" not in text

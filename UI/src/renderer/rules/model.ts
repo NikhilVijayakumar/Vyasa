@@ -1,12 +1,15 @@
 // Workspace rules in the renderer: the shapes the backend returns, the checks that mirror its limits (so the editor can say what is wrong
-// before saving), the one line typed to an agent, and the mapping of results onto the dashboard's rule rollup.
+// before saving), the lines typed to an agent, and the mapping of results onto the dashboard's rule rollup.
 import type { Rule as HealthRule, Verdict } from '../analysis/health';
 import type { Row } from '../analysis/rows';
 
 export type Severity = 'action' | 'attention' | 'info';
-export interface Step { task: string; skill: string }
+/** An agent persona of a rule's crew. */
+export interface Persona { id: string; role: string; goal: string; backstory: string }
+/** A task of the workflow, performed by one persona. */
+export interface Task { title: string; description: string; agent: string }
 export interface WorkspaceRule {
-  id: string; title: string; severity: Severity; filter: string; steps: Step[];
+  id: string; title: string; severity: Severity; applies_to: string[]; agents: Persona[]; tasks: Task[];
   hash?: string; status?: 'draft' | 'approved' | 'invalid'; approved_at?: string | null; message?: string;
 }
 export interface Finding { severity: Severity; title: string; location?: string; evidence?: string; recommendation?: string }
@@ -14,13 +17,24 @@ export interface RuleResult {
   rule_id: string; project_id: string; verdict: 'pass' | 'fail' | 'unknown'; score: number | null; findings: Finding[];
   source: 'agent'; rule_hash: string | null; submitted_at: string | null; agent: string | null; stale: boolean; outdated: boolean;
 }
-export interface Plan { plan_id: string; agent: string; rules: number; repositories: number; runs: number; skipped_fresh: number }
+export interface Plan { plan_id: string; agent: string; rules: number; repositories: number; runs: number; skipped_fresh: number; not_applicable: number }
 export interface RuleRun { run_id: string; kind: 'evaluate' | 'author'; rule_id: string | null; project_id: string | null; display_name?: string | null; agent: string; state: 'queued' | 'running' | 'submitted' | 'cancelled'; checkout_folder?: string | null; created_at?: string; submitted_at?: string | null }
 
-export const LIMITS = { id: 64, title: 120, filter: 300, task: 2000, skill: 100, steps: 12 };
+export const LIMITS = { id: 64, title: 120, role: 120, goal: 500, backstory: 1500, taskTitle: 120, taskDescription: 2000, agents: 6, tasks: 12, applies: 12, appliesEntry: 40 };
 export const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const APPLIES_PATTERN = /^[a-z0-9][a-z0-9+#._ -]*$/;
 
-export const blankRule = (): WorkspaceRule => ({ id: '', title: '', severity: 'attention', filter: '', steps: [{ task: '', skill: '' }] });
+/** Languages offered next to the detected technologies when choosing what a rule applies to. */
+export const LANGUAGE_CHOICES = ['python', 'typescript', 'javascript', 'rust', 'go', 'c++', 'c#', 'gdscript'];
+
+export const blankRule = (): WorkspaceRule => ({ id: '', title: '', severity: 'attention', applies_to: [], agents: [blankAgent([])], tasks: [{ title: '', description: '', agent: 'agent-1' }] });
+
+/** A new persona with an id that no other persona has; ids never change, the role is what people read. */
+export function blankAgent(existing: Persona[]): Persona {
+  let n = 1;
+  while (existing.some((a) => a.id === `agent-${n}`)) n += 1;
+  return { id: `agent-${n}`, role: '', goal: '', backstory: '' };
+}
 
 /** A readable id from a title: lowercase words joined by hyphens. */
 export const slug = (title: string): string => title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, LIMITS.id).replace(/-+$/, '');
@@ -30,25 +44,37 @@ export function ruleProblem(rule: WorkspaceRule): string {
   if (!rule.title.trim()) return 'Give the rule a title.';
   if (rule.title.trim().length > LIMITS.title) return `The title has at most ${LIMITS.title} characters.`;
   if (!rule.id || rule.id.length > LIMITS.id || !ID_PATTERN.test(rule.id)) return 'The id uses lowercase letters, digits and hyphens.';
-  if (rule.filter.length > LIMITS.filter) return `The filter has at most ${LIMITS.filter} characters.`;
-  if (rule.steps.length < 1 || rule.steps.length > LIMITS.steps) return `A rule has 1 to ${LIMITS.steps} steps.`;
-  for (const [i, step] of rule.steps.entries()) {
-    if (!step.task.trim()) return `Step ${i + 1} needs a task.`;
-    if (!step.skill.trim()) return `Step ${i + 1} needs a skill.`;
-    if (step.task.length > LIMITS.task || step.skill.length > LIMITS.skill) return `Step ${i + 1} is too long.`;
+  if (rule.applies_to.length > LIMITS.applies || rule.applies_to.some((a) => !APPLIES_PATTERN.test(a) || a.length > LIMITS.appliesEntry)) return 'Applies to: use technology or language names such as electron, python or c++.';
+  if (rule.agents.length < 1 || rule.agents.length > LIMITS.agents) return `A rule has 1 to ${LIMITS.agents} agents.`;
+  for (const [i, a] of rule.agents.entries()) {
+    if (!a.role.trim()) return `Agent ${i + 1} needs a role.`;
+    if (!a.goal.trim()) return `Agent ${i + 1} needs a goal.`;
+    if (a.role.length > LIMITS.role || a.goal.length > LIMITS.goal || a.backstory.length > LIMITS.backstory) return `Agent ${i + 1} is too long.`;
+  }
+  if (rule.tasks.length < 1 || rule.tasks.length > LIMITS.tasks) return `A rule has 1 to ${LIMITS.tasks} tasks.`;
+  for (const [i, t] of rule.tasks.entries()) {
+    if (!t.title.trim()) return `Task ${i + 1} needs a title.`;
+    if (!t.description.trim()) return `Task ${i + 1} needs a description.`;
+    if (!rule.agents.some((a) => a.id === t.agent)) return `Task ${i + 1} needs an agent.`;
+    if (t.title.length > LIMITS.taskTitle || t.description.length > LIMITS.taskDescription) return `Task ${i + 1} is too long.`;
   }
   return '';
 }
 
+/** The role of the agent that performs a task, for display. */
+export const roleOf = (rule: Pick<WorkspaceRule, 'agents'>, id: string): string => rule.agents.find((a) => a.id === id)?.role || id;
+
+const quote = (launcher: string): string => (launcher.includes(' ') || /[()&]/.test(launcher) ? `"${launcher}"` : launcher);
+
 /** The single line typed to an agent: it points at the Vyasa command line, which holds the task and takes the answer. */
 export function agentLine(launcher: string, runId: string, kind: 'evaluate' | 'author'): string {
-  const exe = launcher.includes(' ') || /[()&]/.test(launcher) ? `"${launcher}"` : launcher;
+  const exe = quote(launcher);
   const what = kind === 'author' ? 'draft the rule' : 'evaluate this repository';
   return `Run ${exe} rule task ${runId} to read your task, ${what} as it says, then hand your answer back with ${exe} rule submit ${runId} (JSON on standard input). Write no files in this folder.`;
 }
 
 export interface Coverage { repositories: number; judged: number; pass: number; fail: number; unknown: number; stale: number; outdated: number; notRun: number; applied: number | null }
-/** How far a rule has been verified: judged = submitted, not stale and not outdated; `applied` is the share of judged repositories that pass, or null when none is judged. */
+/** How far a rule has been verified: judged = submitted, not stale and not outdated; `applied` is the share of judged repositories that pass, or null when none is decided. */
 export function coverage(ruleId: string, results: RuleResult[]): Coverage {
   const mine = results.filter((r) => r.rule_id === ruleId);
   const judged = mine.filter((r) => r.submitted_at && !r.stale && !r.outdated);
@@ -61,11 +87,12 @@ export function coverage(ruleId: string, results: RuleResult[]): Coverage {
 
 /** One line (a pasted newline would submit early) that briefs an agent opened at the workspace folder to help define rules. */
 export function briefLine(launcher: string, root: string, profile: { focus: string; look_for: string }): string {
-  const exe = launcher.includes(' ') || /[()&]/.test(launcher) ? `"${launcher}"` : launcher;
+  const exe = quote(launcher);
   const one = (text: string): string => text.replace(/\s+/g, ' ').trim();
   const context = [profile.focus && `Focus of this workspace: ${one(profile.focus)}.`, profile.look_for && `What to look at, and why: ${one(profile.look_for)}.`].filter(Boolean).join(' ');
-  return `Help me define evaluation rules for the workspace at "${root}". ${context} Propose rules and for each an ordered workflow of steps (a task and the skill it follows), and discuss them with me. `
-    + `When I agree to one, save it as a draft by running ${exe} rule save --root "${root}" --file - with the rule as JSON on standard input (id, title, severity action|attention|info, filter, steps [{task, skill}]). `
+  return `Help me define evaluation rules for the workspace at "${root}". ${context} A rule is a small crew: which technologies it applies to (applies_to, for example electron or python), `
+    + 'agent personas (id, role, goal, backstory) and ordered tasks (title, description, the persona who performs it). Propose rules, discuss them with me, and note that a repository with several components is mapped component by component. '
+    + `When I agree to one, save it as a draft by running ${exe} rule save --root "${root}" --file - with the rule as JSON on standard input (id, title, severity action|attention|info, applies_to, agents, tasks). `
     + 'Never approve a rule: I approve in Vyasa. Write no files in this folder.';
 }
 
@@ -76,7 +103,8 @@ export const pickAgent = (agents: { id: string; installed: boolean }[], preferre
 const settled = (r: RuleResult | undefined): r is RuleResult => Boolean(r) && !r!.stale && !r!.outdated;
 const FOLLOW_UP = 'Open the Rules tab to read the findings.';
 
-/** An approved workspace rule as a dashboard rule: stale, outdated or never-run results count as unknown, never as a pass. */
+/** An approved workspace rule as a dashboard rule. The backend lists a result row only for repositories the rule applies to, so a repository with no row is
+ *  not applicable; stale, outdated or never-run results count as unknown, never as a pass. */
 export function toHealthRules(root: string, rules: WorkspaceRule[], results: RuleResult[]): HealthRule[] {
   return rules.filter((r) => r.status === 'approved').map((rule) => {
     const byProject = new Map(results.filter((x) => x.rule_id === rule.id).map((x) => [x.project_id, x]));
@@ -86,7 +114,7 @@ export function toHealthRules(root: string, rules: WorkspaceRule[], results: Rul
       evaluate: (row: Row): Verdict => {
         if (row.workspace !== root) return 'na';
         const r = found(row);
-        return !r || !r.submitted_at ? 'unknown' : !settled(r) ? 'unknown' : r.verdict;
+        return !r ? 'na' : !r.submitted_at ? 'unknown' : !settled(r) ? 'unknown' : r.verdict;
       },
       why: (row: Row, _ctx, verdict: Verdict): string => {
         const r = found(row);

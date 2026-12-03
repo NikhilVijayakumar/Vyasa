@@ -9,7 +9,7 @@ generated: { by: claude/sonnet-5.5, at: 2026-12-03T00:00:00Z }
 
 # Workspace Rules
 
-Some questions about a repository cannot be answered from indexed facts: is the documentation accurate, does the code follow the team's conventions, is the security posture acceptable. A **workspace rule** records such a question for one workspace: a title, a severity, which repositories it applies to, and a **workflow** of ordered steps. Each step names a task for the agent and the skill it follows.
+Some questions about a repository cannot be answered from indexed facts: is the documentation accurate, does the code follow the team's conventions, is the security posture acceptable. A **workspace rule** records such a question for one workspace: a title, a severity, which technologies or languages it applies to, and a **crew**. The crew is a few agent personas, each with a role, a goal and a backstory, and an ordered workflow of tasks, each with a title, a description and the persona who performs it. A rule is judged only for repositories it applies to; in a repository with several components, the agent first maps each component separately and applies the rule to the ones that match.
 
 A rule is written by a person, or drafted by a coding agent at the person's request. Either way it starts as a draft and has no effect until the person has **approved** exactly what they saw. Approval belongs to one version of the rule: any change to the rule or its workflow withdraws the approval, and the person approves again.
 
