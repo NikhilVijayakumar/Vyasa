@@ -1,6 +1,7 @@
 # Knowledge Update Log
 
 ## 2026-12-03
+* **Creation**: Added the draft decision [Scans, Writes, and Integrations Are Separate Explicit Actions](/decisions/explicit-operations-are-separate-actions.md); it supersedes [Refresh and Integration Tools Are Disabled by Default](/decisions/explicit-tools-disabled-by-default.md), which is deprecated because the refresh is an always-available explicit job.
 * **Creation**: Added the draft decisions [The Backend Runtime Is an AdharaSutra Application](/decisions/cli-runtime-on-adhara-sutra.md) and [Vyasa Exposes No MCP Server; the Command Line Is the Interface](/decisions/mcp-removed-cli-is-the-interface.md), and the technology concept [AdharaSutra and its Line Protocol](/technologies/adhara-sutra.md).
 * **Update**: [stdio-Only MCP Transport](/decisions/stdio-only-mcp-transport.md) is deprecated and superseded by the runtime decision.
 * **Update**: The interface architecture is now [CLI Interface](/architecture/cli-interface.md), formerly the MCP interface: actions replace tools, the transport is the line protocol, and a refresh is a managed job with progress and cooperative cancellation. Related views, security, synchronization, remote-repository and system-architecture concepts were reworded to match, and the MCP-titled path decision was renamed [Results Omit Local Paths by Default](/decisions/local-paths-omitted-by-default.md).

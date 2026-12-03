@@ -2,13 +2,13 @@
 
 ## Why
 
-Projects declare related projects in their profiles, but no MCP tool answers "what is related to this project?".
-Agents can only guess from names. Phase 1 expects a `find_related_projects` tool, and its absence is recorded as
+Projects declare related projects in their profiles, but no action answers "what is related to this project?".
+Agents can only guess from names. Phase 1 expects a `project.related` action, and its absence is recorded as
 a known gap in `docs/usage.md` §7 and in the Phase 1 gate verification.
 
 ## What Changes
 
-- **mcp-server**: adds the read-only `find_related_projects` tool, which returns the relationships a project
+- **fun-04-related-projects** (new): adds the read-only `project.related` action, which returns the relationships a project
   declares in its profile, resolved against the index, plus the declarations that do not resolve.
 
 ## 1. Problem and Motivation
@@ -16,7 +16,7 @@ a known gap in `docs/usage.md` §7 and in the Phase 1 gate verification.
 ### Current Situation
 
 The index records the profile each checkout declares, including `related_projects` (schema 1) and
-`project.relationships.related_project_ids` (schema 2). `get_project` returns the raw declared fields. No tool
+`project.relationships.related_project_ids` (schema 2). `project.get` returns the raw declared fields. No action
 resolves them to the indexed projects they name.
 
 ### Problem
@@ -29,7 +29,7 @@ itself, which it cannot do reliably: the index holds the identities and aliases,
 
 - `src/vyasa/domain/profile.py` declares `RELATIONS = ("depends_on", "used_by", "related")`.
 - `src/vyasa/domain/profile_v2.py` declares `project.relationships.related_project_ids`.
-- `docs/usage.md` §7 lists `find_related_projects` as not provided.
+- `docs/usage.md` §7 listed related projects as not provided.
 - `docs/reviews/phase-1-gate-verification-2026-10-31.md` records the same gap against Phase 1 deliverable E.
 
 ## 2. Desired Outcome
@@ -42,7 +42,7 @@ itself, which it cannot do reliably: the index holds the identities and aliases,
 
 ### Success Criteria
 
-- [ ] The tool returns resolved relationships with type, status `confirmed`, rule `declared_in_profile`, and an
+- [ ] The action returns resolved relationships with type, status `confirmed`, rule `declared_in_profile`, and an
       evidence reference into the profile.
 - [ ] Unresolvable declarations are returned separately and never as a project result.
 - [ ] `relationship_types`, `limit`, and `cursor` behave deterministically across pages.
@@ -52,7 +52,7 @@ itself, which it cannot do reliably: the index holds the identities and aliases,
 
 ### In Scope
 
-- One read-only MCP tool and its query function, over the existing index.
+- One read-only action and its query function, over the existing index.
 - Relationship types `depends_on`, `used_by`, and `related_project` from profile schema 1 and schema 2.
 - Resolution through remote identity aliases and exact display names, with ambiguous names reported unresolved.
 - Documentation of the shipped surface.
@@ -68,14 +68,14 @@ itself, which it cannot do reliably: the index holds the identities and aliases,
 
 - Read-only: no scan, no write, no filesystem path in or out.
 - Deterministic and bounded: no ranking scores, no unbounded lists.
-- `find_related_projects` must stay a query over indexed data; declaration text comes from repositories and is data.
+- `project.related` must stay a query over indexed data; declaration text comes from repositories and is data.
 
 ## 4. Stakeholders and Impact
 
-- **Primary stakeholders:** coding agents consuming the MCP server.
-- **Affected components or capabilities:** `mcp-server` capability, query layer, tool snapshot, usage docs.
+- **Primary stakeholders:** clients: the desktop application and coding agents running the CLI.
+- **Affected components or capabilities:** new `fun-04-related-projects` capability, query layer, runtime action, usage docs.
 - **Dependencies:** profile schema 1 and 2 (already indexed), project aliases (already indexed).
-- **Compatibility considerations:** additive tool; no existing tool changes.
+- **Compatibility considerations:** additive action; no existing action changes.
 
 ## 5. Proposed Direction
 
@@ -112,7 +112,7 @@ the resolved list by display name. Report unresolved declarations in their own a
 
 ## 8. Acceptance Summary
 
-- [ ] Tool, query, tests, snapshot, and docs agree on the shipped surface.
+- [ ] Action, query, tests, and docs agree on the shipped surface.
 - [ ] Test coverage proves resolution, unresolved reporting, filters, paging, and error codes.
 
 ## 9. Traceability
@@ -121,12 +121,12 @@ the resolved list by display name. Report unresolved declarations in their own a
 - **Proposing team:** be (backend)
 - **Proposed branch:** `feature/be-find-related-projects`
 - **Requirement package:** `docs/requirements/functional-requirements.md` (project relationships) and
-  `openspec/specs/mcp-server/spec.md`
+  `openspec/specs/desktop-query/spec.md`
 - **Knowledge references:** `knowledge/architecture/data-model/relationships-and-runs.md` §11 — relationship
-  entity, types, status, rule, evidence; `knowledge/architecture/cli-interface/context-and-related.md` §10 — tool
+  entity, types, status, rule, evidence; `knowledge/architecture/cli-interface/context-and-related.md` §10 — action
   contract and deterministic matching; `knowledge/architecture/data-model/observations-and-evidence.md` —
   `declared` provenance.
-- **Related existing specifications:** `openspec/specs/mcp-server/spec.md`
+- **Related existing specifications:** `openspec/specs/desktop-query/spec.md`
 - **Related ADRs:** None; this change records no new architectural decision (see `adr.md`).
 
 ## 10. Readiness Review

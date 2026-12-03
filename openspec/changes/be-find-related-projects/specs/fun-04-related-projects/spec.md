@@ -10,7 +10,7 @@ indexed project it names. Each result SHALL carry its relationship type, status 
 
 - **GIVEN** project "billing" declares `related_projects = [{ identity = "github.com/acme/ledger", relation = "depends_on" }]`
 - **AND** an indexed project has the alias `github.com/acme/ledger`
-- **WHEN** `find_related_projects` is called for "billing"
+- **WHEN** `project.related` is called for "billing"
 - **THEN** the result contains that project once with type `depends_on`, status `confirmed`, and rule `declared_in_profile`
 - **AND** its evidence names `profile.related_projects`
 
@@ -18,7 +18,7 @@ indexed project it names. Each result SHALL carry its relationship type, status 
 
 - **GIVEN** schema 1 profiles declare `depends_on`, `used_by`, and `related`
 - **AND** a schema 2 profile declares `project.relationships.related_project_ids`
-- **WHEN** `find_related_projects` is called
+- **WHEN** `project.related` is called
 - **THEN** `depends_on` and `used_by` are returned as declared
 - **AND** `related` and every schema 2 label are returned as `related_project`
 
@@ -26,19 +26,19 @@ indexed project it names. Each result SHALL carry its relationship type, status 
 
 - **GIVEN** project "billing" declares `project.relationships.related_project_ids = ["Ledger"]` in a schema 2 profile
 - **AND** an indexed project is displayed as `Ledger`
-- **WHEN** `find_related_projects` is called for "billing"
+- **WHEN** `project.related` is called for "billing"
 - **THEN** the result contains that project with type `related_project`
 
 #### Scenario: A project cannot be related to itself
 
 - **GIVEN** a profile declares a relationship whose target resolves to the queried project
-- **WHEN** `find_related_projects` is called
+- **WHEN** `project.related` is called
 - **THEN** that relationship is not returned
 
 #### Scenario: A project with no profile
 
 - **GIVEN** the project has no readable profile and no declared relationships
-- **WHEN** `find_related_projects` is called
+- **WHEN** `project.related` is called
 - **THEN** the result is a successful, empty relationship list
 
 ### Requirement: Unresolved declarations are reported, never fabricated
@@ -52,14 +52,14 @@ arbitrarily.
 
 - **GIVEN** a profile declares a relationship to `github.com/acme/absent`
 - **AND** no indexed project or alias has that value
-- **WHEN** `find_related_projects` is called
+- **WHEN** `project.related` is called
 - **THEN** the connection to `github.com/acme/absent` appears in `unresolved` with reason `not_indexed`
 - **AND** no relationship result is produced for it
 
 #### Scenario: A display name matches several projects
 
 - **GIVEN** a schema 2 label matches the display name of two indexed projects
-- **WHEN** `find_related_projects` is called
+- **WHEN** `project.related` is called
 - **THEN** the declaration is reported unresolved with reason `ambiguous`
 - **AND** neither project is returned as a relationship for that label
 
@@ -73,7 +73,7 @@ paginated and SHALL be ordered by identity, then relationship type.
 #### Scenario: Filtering by type
 
 - **GIVEN** a project declares `depends_on` and `related_project` relationships
-- **WHEN** `find_related_projects` is called with `relationship_types = ["depends_on"]`
+- **WHEN** `project.related` is called with `relationship_types = ["depends_on"]`
 - **THEN** only `depends_on` relationships are returned
 
 #### Scenario: The second page continues where the first stopped
@@ -89,27 +89,27 @@ paginated and SHALL be ordered by identity, then relationship type.
 - **WHEN** the result is produced
 - **THEN** `has_more` is false and `next_cursor` is null
 
-### Requirement: Failures are structured and the tool stays read-only
+### Requirement: Failures are structured and the action stays read-only
 
 The system SHALL return structured domain errors without a protocol error: an unknown project identifier is
 `PROJECT_NOT_FOUND`; an empty or non-string identifier, an unknown relationship type, a limit outside 1 to 100, and
-a cursor this server did not issue are `INVALID_INPUT` or `INVALID_CURSOR` and name the allowed values. The tool
+a cursor the backend did not issue are `INVALID_INPUT` or `INVALID_CURSOR` and name the allowed values. The action
 SHALL NOT scan, write, return a filesystem path, or execute repository content.
 
 #### Scenario: Unknown relationship type
 
 - **GIVEN** the server is running over an index
-- **WHEN** `find_related_projects` is called with `relationship_types = ["sibling"]`
+- **WHEN** `project.related` is called with `relationship_types = ["sibling"]`
 - **THEN** the result is an `INVALID_INPUT` error that lists `depends_on, used_by, related_project`
 
 #### Scenario: Unknown project identifier
 
 - **GIVEN** the server is running over an index
-- **WHEN** `find_related_projects` is called with an identifier no project has
+- **WHEN** `project.related` is called with an identifier no project has
 - **THEN** the result is a `PROJECT_NOT_FOUND` error
 
 #### Scenario: The index is untouched
 
 - **GIVEN** an existing index
-- **WHEN** `find_related_projects` is called
+- **WHEN** `project.related` is called
 - **THEN** the index bytes are unchanged

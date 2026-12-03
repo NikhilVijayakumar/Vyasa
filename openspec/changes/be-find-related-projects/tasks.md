@@ -1,5 +1,9 @@
 # Tasks: be-find-related-projects
 
+> Reworded after the MCP server was removed (`be-remove-mcp`). The change was implemented and verified as an MCP tool; the
+> evidence below is that record, and it names the tool, its tests and its snapshot as they were. The same scenarios now run
+> as action tests (`project.related` in `CLI/tests/test_runtime_queries.py`), and the query is served by the runtime action.
+
 All tasks require evidence before completion. Apply test-first development. Use disposable SQLite files and
 temporary workspace roots, never the developer's index. Knowledge references:
 `knowledge/architecture/data-model/relationships-and-runs.md` §11 and

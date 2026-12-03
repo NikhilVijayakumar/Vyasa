@@ -110,9 +110,7 @@ This action is operational rather than a routine query.
 
 ### 13.2 Availability
 
-The action should be disabled by default for clients that require strict query-only access. It may be enabled through local configuration.
-
-The server must make its availability and configured scope clear.
+The action is always available and is never started by a query: a client starts it only on the user's explicit request (see [Scans, Writes, and Integrations Are Separate Explicit Actions](/decisions/explicit-operations-are-separate-actions.md)). One scan runs at a time, and the result states the scope that was scanned.
 
 ### 13.3 Input Schema
 
