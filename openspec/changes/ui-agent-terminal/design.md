@@ -8,18 +8,17 @@ named channels only.
 ## Decisions
 
 - **Main process modules** in `UI/src/main/terminal/`: `pty.ts` (`TerminalService`: tabs, input, resize, kill tree,
-  bounded sizes), `agents.ts` (the fixed agent table: program, and the arguments for each mode), `processes.ts` (registry
+  bounded sizes), `agents.ts` (the fixed agent table: id, label, program name; no arguments), `processes.ts` (registry
   stored in `userData/processes.json`, status, start and stop built on `TerminalService`), `folder.ts` (resolve a
   checkout folder through `project.checkouts` and check it is an existing directory). The pseudo-terminal spawn function
   and the clock are injected, so the logic is tested without a real terminal.
-- **IPC** channels `terminal:launchers`, `terminal:start`, `terminal:input`, `terminal:resize`, `terminal:close`,
+- **IPC** channels `terminal:launchers`, `terminal:start` (agent id, project id, checkout id), `terminal:input`, `terminal:resize`, `terminal:close`,
   `process:list`, `process:save`, `process:remove`, `process:start`, `process:stop`; events `terminal:data`,
   `terminal:exit`, `process:status`. Each is added to the preload allowlist and takes plain ids and values.
-- **Agents**: `claude` (new: none; continue: `--continue`; resume: `--resume`), `codex` (new: none; continue:
-  `resume --last`; resume: `resume`), `opencode` (new: none; continue: `--continue`), `agy` (new only). A mode with no
-  entry is not offered. The table is data, so a new flag is a one-line change.
+- **Agents**: `claude`, `codex`, `opencode` and `agy`, each started with no arguments. Continuing or resuming a conversation
+  is the user typing the agent's own command in the session; Vyasa adds no mode. The table is data, so a new agent is one line.
 - **Folder**: only the backend reports checkout folders (`project.checkouts`, local data for the UI, never placed in
-  agent-facing text). The renderer sends `{ projectId, checkoutId }`; the main process looks the folder up and checks
+  agent-facing text). The renderer sends `{ agent, projectId, checkoutId }`; the main process looks the folder up and checks
   `statSync(...).isDirectory()` before spawning.
 - **Windows launch**: a `.cmd` or `.bat` is started through `ComSpec /d /c <file>`; an `.exe` directly; the working
   folder of a managed program is the folder of its file. Arguments are an array, never a shell string.
@@ -27,7 +26,7 @@ named channels only.
   the process group elsewhere; `pty.kill()` alone leaves children running.
 - **Quit**: `before-quit` is prevented once when programs run, a dialog offers Stop all or Cancel; sessions of agents are
   ended without asking.
-- **Renderer**: a `TerminalDock` at the bottom of the window (tabs, a bar offering agents and modes for the selected
+- **Renderer**: a `TerminalDock` at the bottom of the window (tabs, a bar offering the agents for the selected
   project, resize handle remembered in local storage), a `Processes` screen with the list, status chips and
   Start/Stop/Restart, and Settings entries to add and edit. Strings go through the existing localization.
 - **Packaging**: `node-pty` is a native module: it is rebuilt for Electron by `electron-builder install-app-deps` and
