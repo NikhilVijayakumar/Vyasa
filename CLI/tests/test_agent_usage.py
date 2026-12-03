@@ -282,3 +282,16 @@ def test_runtime_actions_and_cli_agree(indexed):
     out = io.StringIO()
     assert main(["usage", "query", "--group-by", "agent"], indexed, out, io.StringIO()) == 0
     assert json.loads(out.getvalue()) == queried["data"]
+
+
+def test_an_unreadable_source_is_skipped_without_failing(indexed, monkeypatch):
+    real = claude.read
+
+    def broken(path):
+        if path.name == "a.jsonl":
+            raise PermissionError(str(path))
+        return real(path)
+
+    monkeypatch.setitem(usage.READERS, "claude", type("R", (), {"sources": staticmethod(claude.sources), "read": staticmethod(broken)}))
+    by = {a["agent"]: a for a in operations.usage_refresh(indexed)["data"]["agents"]}
+    assert by["claude"]["sources_read"] == 1 and by["claude"]["records_skipped"] == 1

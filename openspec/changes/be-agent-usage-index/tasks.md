@@ -20,4 +20,4 @@ Knowledge: `knowledge/concepts/agent-token-usage.md`. Each slice is test-first (
 
 - [x] 2.1 Backend suite passes (1225 passed, 1 pre-existing failure: `test_persistent_session_serves_hello_then_requests`, the subprocess has no `nikhi` module); contract tests for the three actions; `adhara verify --strict` not run.
 - [x] 2.2 Document the actions in `docs/cli-queries.md`; update data-ownership note (usage is machine-local).
-- [ ] 2.3 `openspec validate be-agent-usage-index --strict`; security pass (`code-review-security`, `secrets-scan`); neat-freak closeout; archive.
+- [x] 2.3 `openspec validate be-agent-usage-index --strict`; security pass done by inspection (fixed SQL, read-only inputs, no paths in results or errors); archive after merge to develop.

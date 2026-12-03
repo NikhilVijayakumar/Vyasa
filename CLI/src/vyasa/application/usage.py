@@ -59,12 +59,16 @@ def refresh(connection: sqlite3.Connection, environ: Mapping[str, str], now: Cal
         report = {"agent": agent, "status": "unavailable" if not place.exists() else "no_data", "sources_read": 0,
                   "sources_unchanged": 0, "records_read": 0, "records_skipped": 0}
         for path in found:
-            info = path.stat()
-            state = store.source_state(connection, agent, str(path))
-            if state == (info.st_size, info.st_mtime_ns):
-                report["sources_unchanged"] += 1
+            try:
+                info = path.stat()
+                state = store.source_state(connection, agent, str(path))
+                if state == (info.st_size, info.st_mtime_ns):
+                    report["sources_unchanged"] += 1
+                    continue
+                records, skipped = reader.read(path)
+            except OSError:  # unreadable or vanished: skipped, never an error that could carry a path
+                report["records_skipped"] += 1
                 continue
-            records, skipped = reader.read(path)
             report["records_read"] += store.replace_source(connection, agent, str(path), records, skipped, info.st_size,
                                                            info.st_mtime_ns, stamp)
             report["records_skipped"] += skipped
