@@ -16,3 +16,4 @@
 * [Shared Vyasa Domain](shared-vyasa-domain.md) - Product principles shared by the backend and the desktop interface.
 * [Design System](design-system/) - Visual foundations, components, accessibility and localization of the desktop UI.
 * [Agent Token Usage](agent-token-usage.md) - Locally logged agent tokens and estimated cost, attributed to repositories by working folder.
+* [Repository Analysis Facts](repository-analysis-facts.md) - One flat evidence-backed row per project for judging workspace health; unknown is never a pass or a fail.

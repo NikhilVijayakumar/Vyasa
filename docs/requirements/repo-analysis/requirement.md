@@ -52,47 +52,39 @@ A repo's **health** is the share of applicable checks it passes (shown with its 
 
 Deliberately dropped: the "Technologies" and "Spec-driven" list pages (replaced by the tabs above; "Spec-driven" becomes the OpenSpec / OKF columns of Practices).
 
-## 3. Agent analyses
+## 3. Workspace rules (replaces generic agent analyses)
 
-Modelled on ChitraKathaSutra (operations → agent tasks → skills → commands → report):
+Owner's decisions (2026-12-03): analysis is driven by **rules chosen per workspace**, not by generic agent analyses; each rule that needs judgement has a **workflow of agent, task and skill** like ChitraKathaSutra; and **everything Vyasa generates stays in Vyasa's own data folder** (the `data` folder of the installation, `data_directory()`), never inside a workspace or repository, so nobody deletes it by accident.
 
-- **Analysis kind** (the operation): `security`, `code`, `documentation`, `ui`, `knowledge` (OKF and OpenSpec conformance). Each is a definition: id, title, when it applies (for example `ui` only when a UI technology is detected), ordered **agent tasks**, and the report schema.
-- **Agent task**: one step with its own detailed instruction, the **skill** it follows, and the facts it starts from (`project.context`).
-- **Skill**: `skills/analysis/<kind>/SKILL.md`, the detailed workflow and checks (the repo's skill convention, source of truth in Vyasa's `skills/`).
-- **Report cache**, written by the agent inside the analysed repository and **git-ignored without touching tracked files** (an entry in `.git/info/exclude`):
-  - `.vyasa/analysis/<kind>/PROMPT.md` — the rendered workflow for this run (written by Vyasa, from fixed templates)
-  - `.vyasa/analysis/<kind>/report.md` — the readable report
-  - `.vyasa/analysis/<kind>/findings.json` — `{kind, agent, run_at, repo_state, verdict, score, findings: [{id, severity, title, location, evidence, recommendation}]}`
-- Vyasa **indexes `findings.json`** on scan (bounded; untrusted data like the project report): counts by severity, run time, agent, and staleness against later git activity. This feeds Overview and the Agent analysis tab.
-- **Running** (owner's decision): from the Analysis area, choose a **repository or a whole workspace** (or the current filter), the **analysis kind(s)** and the **agent harness** (Claude Code, Codex, OpenCode, Antigravity: the installed ones). Vyasa opens the agent in the repo folder in a **terminal inside the Analysis tab** so the owner sees it, then types one short fixed line ("read and follow `.vyasa/analysis/<kind>/PROMPT.md`") and submits it. A workspace run is a **queue** (one repo at a time by default, cancellable, each repo its own terminal tab). The agent's own permission prompts stay visible and are never auto-approved by Vyasa.
-- Safety: the typed line, the prompt file and every path come from Vyasa's fixed templates and the backend, never from repository content or renderer input; the prompt tells the agent to write only under `.vyasa/analysis/` and nothing else. Token cost of runs appears in the Usage tab by repository.
-
-### Sample finding report (shape)
-
-```json
-{ "kind": "security", "agent": "claude", "run_at": "2026-12-03T10:00:00Z", "verdict": "attention", "score": 72,
-  "findings": [ { "id": "SEC-001", "severity": "high", "title": "Hard-coded token in config",
-                  "location": "config/settings.py:14", "evidence": "TOKEN = 'ghp_…' (redacted)",
-                  "recommendation": "Move to an environment variable and rotate the token." } ] }
-```
+- **Rule**: id, title, severity, what it applies to (a filter such as "has a UI technology"), and how it is checked:
+  - **facts rule**: evaluated by Vyasa from the indexed facts (section 2). The issue catalogue of section 2 is the starter set.
+  - **workflow rule**: judged by a coding agent following a workflow: ordered **agent tasks**, each with its detailed instruction and the **skill** it follows. Starter rules: security, code quality, documentation, UI, knowledge/OpenSpec conformance.
+- **Rule set per workspace**: a workspace enables the rules it wants, with optional severity and parameter overrides (for example the idle-days limit). Evaluating a workspace gives every repository a result per rule: `pass`, `fail` or `unknown`, with evidence; the dashboard rolls results up by rule, repository, technology and origin.
+- **Where things live** (all under the data folder):
+  - Rule definitions: OKF markdown (`type: Rule`, frontmatter plus the workflow text and skill instructions) under `<data>/rules/`, readable by people and models; a bundled starter pack is copied in on first use and can be edited.
+  - Results, runs and findings: SQLite (the index database), the cache; a readable OKF report per run under `<data>/analysis/`, rebuildable from the database.
+  - Nothing is written into a workspace or repository.
+- **Running a workflow rule**: from the Analysis area choose rule(s), a repository or a whole workspace (or the current filter) and the **agent harness** (Claude Code, Codex, OpenCode, Antigravity: the installed ones). Vyasa opens the agent in the repository folder in a terminal **inside the Analysis tab** and types one short fixed line that tells the agent to fetch its task and to hand back the result **through the Vyasa command line** (`vyasa rule task <run>` prints the workflow; `vyasa rule submit <run>` takes the findings), so the agent writes nothing in the repository. A workspace run is a queue, one repository at a time, cancellable. The agent's own permission prompts stay visible and are never auto-approved.
+- **Results contract** (submitted by the agent, stored by Vyasa): verdict (`pass`, `fail`, `unknown`), score, and findings `{id, severity, title, location, evidence, recommendation}`. Submissions are untrusted data: bounded, validated, tied to one run id.
+- A result is **stale** when the repository saw Git activity after the run.
 
 ## 4. Delivery (OpenSpec changes, in order)
 
 0. Done: removed the duplicate "Token usage" nav item (`e4f341c`).
-1. `be-repo-analysis-facts` — OKF/knowledge marker; git-activity detector; `analysis.repos` (one flat fact row per repo, paged); capability `repo_analysis`. The UI aggregates the rows with pure, tested functions (one source for chart, table and drill-down).
-2. `ui-analysis-dashboard` — the tabs Overview, Health, Technology, Origin, Practices, Activity, Workspace; Usage becomes a tab; Technologies and Spec-driven pages removed; shared filters.
-3. `be-agent-analysis` — kind registry, skills (security, code, documentation, ui, knowledge), prompt rendering, findings indexing, `analysis.findings`.
-4. `ui-agent-analysis` — Agent analysis tab: pick kind, agent harness and scope; embedded terminal; queue; reports and findings; roll-up to Overview.
-
-Changes 1–2 are useful alone and come first; 3–4 follow.
+1. `be-repo-analysis-facts` — knowledge/OKF marker; git-activity detector; `analysis.repos` (one flat fact row per repository, paged); capability `repo_analysis`.
+2. `ui-analysis-dashboard` — tabs Overview, Health, Technology, Origin, Practices, Activity, Workspace, Usage; Technologies and Spec-driven pages removed; shared filters. Health initially computed from the facts rows; becomes rule results after change 3.
+3. `be-workspace-rules` — rule format (OKF in the data folder), starter facts rules, per-workspace rule sets, evaluation and result storage, `rule.*` actions.
+4. `be-rule-workflows` — workflow rules: runs, `vyasa rule task|submit`, starter workflow rules and skills, OKF reports, staleness.
+5. `ui-workspace-rules` — rule management per workspace, rule results in the dashboard, Rules tab with runs and the in-tab terminal.
 
 ## 5. Open decisions (for the grill)
 
 | Decision | Recommended direction |
 |---|---|
-| Git activity source | `.git` reflog time of HEAD; no `git` execution on repositories |
-| Prompt delivery | `PROMPT.md` in the repo plus one typed line (avoids pasting long text into a terminal) |
-| Git-ignore | `.git/info/exclude` entry, never a tracked `.gitignore` edit |
-| Workspace run concurrency | one repo at a time; raise later |
-| Health score | share of applicable passed checks, equal weights, breakdown shown |
+| Git activity source | `.git` reflog times; no `git` execution on repositories |
+| Rule storage | OKF markdown in `<data>/rules/<workspace-key>/`; `workspace-key` is a short stable hash of the workspace root with the readable name in the file |
+| Results storage | SQLite tables in the index database (cache); OKF report per run in `<data>/analysis/`, rebuildable |
+| Agent hand-back | through `vyasa rule submit` (no writes in repositories); the typed line carries the launcher path |
+| Workspace run concurrency | one repository at a time; raise later |
+| Health score | share of applicable passed rules, equal weights, breakdown shown |
 | Branching | merge `feature/workspace-analysis-token-usage` to `develop` first, then one feature branch per change |
