@@ -14,7 +14,7 @@ from vyasa.domain.discovery import Candidate
 from vyasa.domain.file_composition import documentation_only
 from vyasa.domain.frameworks import ECOSYSTEMS, Dependency, FrameworkReport
 from vyasa.domain.languages import LanguageOutcome
-from vyasa.domain.markers import MARKERS
+from vyasa.domain.markers import MARKER_SINCE, MARKERS
 from vyasa.domain.profile import ABSENT, PROFILE_PATH, ProfileResult
 from vyasa.domain.index import (
     ACTIVE,
@@ -164,12 +164,13 @@ def _store_languages(connection: sqlite3.Connection, checkout_id: int, outcome: 
     counts = outcome.composition
     observation = connection.execute(
         "INSERT INTO language_observations (checkout_id, run_id, observed_at, status, stopped_by, types_version, reason, duration_ms,"
-        " code_files, documentation_files, other_files, markers_version, frameworks_version)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        " code_files, documentation_files, other_files, markers_version, frameworks_version, git_status, last_commit_at, last_activity_at)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (checkout_id, run_id, stamp, status, stopped, version, reason, round(outcome.seconds * 1000),
          *((counts.code, counts.documentation, counts.other) if counts and report else (None, None, None)),
          outcome.markers.rules_version if outcome.markers and report else None,
-         outcome.frameworks.registry_version if outcome.frameworks and report else None),
+         outcome.frameworks.registry_version if outcome.frameworks and report else None,
+         *((outcome.git.status, outcome.git.last_commit_at, outcome.git.last_activity_at) if outcome.git and report else (None, None, None))),
     ).lastrowid
     if report is not None and outcome.frameworks is not None:
         _store_frameworks(connection, observation, outcome.frameworks)
@@ -302,12 +303,12 @@ def checkout_markers(connection: sqlite3.Connection, checkout_id: int) -> dict:
         r["marker"]: r
         for r in connection.execute("SELECT marker, total, rules, paths FROM checkout_markers WHERE observation_id = ?", (row["observation_id"],))
     }
-    missing = "not_detected" if row["status"] == "complete" else "unknown"
     items = []
     for marker in MARKERS:
         hit = detected.get(marker)
         if hit is None:
-            items.append({"marker": marker, "state": missing})
+            known = row["status"] == "complete" and row["markers_version"] >= MARKER_SINCE.get(marker, 1)
+            items.append({"marker": marker, "state": "not_detected" if known else "unknown"})
             continue
         paths = json.loads(hit["paths"])
         items.append({"marker": marker, "state": "detected", "total": hit["total"], "rules": json.loads(hit["rules"]),

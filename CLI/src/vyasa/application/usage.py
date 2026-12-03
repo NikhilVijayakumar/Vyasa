@@ -131,6 +131,11 @@ def _check(value: object, name: str, allowed: tuple | None = None) -> None:
         raise IndexStoreError(INVALID_INPUT, f"{name} is not valid")
 
 
+def _migrated(connection: sqlite3.Connection) -> bool:
+    """A read never migrates the index: before the first refresh the usage tables may not exist yet, which reads as no usage."""
+    return connection.execute("PRAGMA user_version").fetchone()[0] >= 14
+
+
 def query(connection: sqlite3.Connection, *, group_by: object = None, limit: object = DEFAULT_LIMIT, cursor: object = None,
           **filters: object) -> dict:
     if group_by not in store.GROUPS:
@@ -157,6 +162,9 @@ def query(connection: sqlite3.Connection, *, group_by: object = None, limit: obj
                 raise ValueError()
         except (ValueError, TypeError, KeyError, binascii.Error):
             raise IndexStoreError(INVALID_CURSOR, "the cursor is not valid")
+    if not _migrated(connection):
+        return {"schema_version": queries.SCHEMA_VERSION, "data": {"groups": [], "page": {"limit": limit, "next_cursor": None, "has_more": False},
+                                                                  "refreshed_at": None, "cost_note": COST_NOTE}}
     project_filters = {k: v for k, v in filters.items() if k in PROJECT_FILTERS and v is not None}
     ids = _projects_matching(connection, project_filters) if project_filters else None
     where, args = _where({k: v for k, v in filters.items() if v is not None}, ids)
@@ -182,6 +190,10 @@ def query(connection: sqlite3.Connection, *, group_by: object = None, limit: obj
 
 
 def summary(connection: sqlite3.Connection) -> dict:
+    if not _migrated(connection):
+        zero = {"input": 0, "output": 0, "cache_read": 0, "cache_write": 0, "est_cost": None, "unpriced_tokens": 0, "total": 0, "sessions": 0}
+        return {"schema_version": queries.SCHEMA_VERSION, "data": {"totals": zero, "agents": [
+            {"agent": a, "status": "unavailable", "first_day": None, "last_day": None} for a in READERS], "refreshed_at": None, "cost_note": COST_NOTE}}
     rows = store.grouped(connection, "agent", ["1 = 1"], [])
     totals = _totals(rows)
     totals["sessions"] = connection.execute("SELECT COUNT(DISTINCT agent || '|' || session_id) FROM usage_facts").fetchone()[0]

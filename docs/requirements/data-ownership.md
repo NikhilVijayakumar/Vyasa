@@ -185,7 +185,7 @@ It owns:
 
 SQLite is not authoritative for project-maintained descriptions, human-managed portfolio fields, or the current state of an inaccessible remote repository.
 
-Agent token usage (`usage_facts`) is derived from this machine's coding-agent logs. It is machine-local: never part of a profile or report and never synchronized to Google Sheets.
+Agent token usage (`usage_facts`) is derived from this machine's coding-agent logs. It is machine-local: never part of a profile or report and never synchronized to Google Sheets. The same holds for repository analysis facts, including Git activity read from `.git/logs/HEAD`: they are derived from this machine's checkouts, stored only in Vyasa's data folder, and nothing is written into a repository.
 
 ### 4.5 Google Sheets Registry
 

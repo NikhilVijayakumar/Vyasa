@@ -82,6 +82,7 @@ def create_app(environ: Mapping[str, str] | None = None, name: str = "vyasa") ->
     action("workspace.set_name", lambda p: operations.workspace_set_name(env, p["root"], p["name"]), required=("root", "name"))
     action("project.set_activity", lambda p: operations.set_activity(env, p["project_id"], p["activity"]),
            required=("project_id", "activity"))
+    action("analysis.repos", lambda p: operations.analysis_repos(env, **p), operations.analysis.FILTERS + ("limit", "cursor"))
     action("usage.refresh", lambda p: operations.usage_refresh(env))
     action("usage.summary", lambda p: operations.usage_summary(env))
     action("usage.query", lambda p: operations.usage_query(env, **p), USAGE_FIELDS)

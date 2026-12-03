@@ -16,7 +16,7 @@ from typing import TextIO
 
 from vyasa import __version__
 from vyasa.adapters.sqlite.database import open_index
-from vyasa.application import operations, profile_context
+from vyasa.application import analysis, operations, profile_context
 from vyasa.application.operations import selected_root
 from vyasa.application import query as queries
 from vyasa.application.configuration.workspace import load_workspace_config, check_roots, data_directory
@@ -152,7 +152,7 @@ def indexed_query(args: argparse.Namespace, environ: Mapping[str, str], out: Tex
             out.write(json.dumps({"error": {"code": error.code, "message": str(error).split(": ", 1)[-1]}}) + "\n")
             return INDEX
     workspace = None
-    if args.operation == "workspaces" or (args.operation == "search" and args.workspace is not None):
+    if args.operation == "workspaces" or (args.operation in ("search", "analysis") and args.workspace is not None):
         try:
             config = load_workspace_config(None, environ)
             if isinstance(config, NotConfigured):
@@ -171,6 +171,8 @@ def indexed_query(args: argparse.Namespace, environ: Mapping[str, str], out: Tex
             result = operations.read(environ, queries.search_projects, query=args.query, technology=args.technology,
                                      limit=args.limit, cursor=args.cursor, workspace=workspace, activity=args.activity,
                                      sort_order=args.sort)
+        elif args.operation == "analysis":
+            result = operations.read(environ, analysis.list_repos, workspace=workspace, limit=args.limit, cursor=args.cursor)
         elif args.operation == "project":
             result = operations.get_project(environ, args.project_id)
         elif args.operation == "dependencies":
@@ -244,6 +246,10 @@ def main(argv: Sequence[str] | None = None, environ: Mapping[str, str] | None = 
     search_parser.add_argument("--workspace")
     search_parser.add_argument("--limit", type=int, default=20)
     search_parser.add_argument("--cursor")
+    analysis_parser = query_operations.add_parser("analysis", help="one fact row per project for workspace analysis")
+    analysis_parser.add_argument("--workspace")
+    analysis_parser.add_argument("--limit", type=int, default=200)
+    analysis_parser.add_argument("--cursor")
     for name in ("project", "dependencies", "context", "report"):
         operation = query_operations.add_parser(name)
         operation.add_argument("project_id")

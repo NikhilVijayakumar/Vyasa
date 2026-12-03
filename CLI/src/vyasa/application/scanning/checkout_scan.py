@@ -9,6 +9,7 @@ from collections.abc import Callable, Iterable
 from pathlib import Path
 
 from vyasa.adapters.filesystem.checkout_walk import walk_checkout
+from vyasa.adapters.filesystem.git_activity import read_activity
 from vyasa.adapters.filesystem.ignore_file import read_ignore_file
 from vyasa.domain.file_composition import (
     CODE,
@@ -55,4 +56,5 @@ def scan_checkout(
         languages=LanguageReport(found, declared, walked.stopped_by, evidence),
         markers=markers_of(walked.files, walked.directories, rules, walked.stopped_by) if rules else None,
         frameworks=detect_frameworks(root, walked.files, walked.stopped_by, frameworks) if frameworks else None,
+        git=read_activity(os.fspath(root)),
     )

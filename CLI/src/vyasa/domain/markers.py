@@ -16,7 +16,10 @@ OPENSPEC_CONFIG = "openspec_config"
 OPENSPEC_SPECS = "openspec_specs"
 OPENSPEC_CHANGES = "openspec_changes"
 TESTS = "tests"
-MARKERS = (README, DOCS, AGENT_INSTRUCTIONS, OPENSPEC_DIRECTORY, OPENSPEC_CONFIG, OPENSPEC_SPECS, OPENSPEC_CHANGES, TESTS)
+KNOWLEDGE = "knowledge"
+MARKERS = (README, DOCS, AGENT_INSTRUCTIONS, OPENSPEC_DIRECTORY, OPENSPEC_CONFIG, OPENSPEC_SPECS, OPENSPEC_CHANGES, TESTS, KNOWLEDGE)
+# The rules version that first knew a marker: an observation made under an older version cannot claim its absence.
+MARKER_SINCE = {KNOWLEDGE: 2}
 
 MAX_PATHS = 20
 ROOT_SCOPE = "root"
@@ -40,6 +43,8 @@ class MarkerRules:
     openspec_changes: str
     test_directories: frozenset[str]
     test_patterns: tuple[str, ...]
+    knowledge_directory: str = "knowledge"
+    knowledge_profile: str = "profile.json"
 
 
 @dataclass(frozen=True)
@@ -91,6 +96,8 @@ def markers_of(
             add(AGENT_INSTRUCTIONS, "agent_file", path, parent or ROOT_SCOPE)
         if parent.casefold() == rules.openspec_directory and folded in rules.openspec_config:
             add(OPENSPEC_CONFIG, "openspec_config_file", path)
+        if parent.casefold() == rules.knowledge_directory and folded == rules.knowledge_profile:
+            add(KNOWLEDGE, "knowledge_profile_file", path)
         for pattern in rules.test_patterns:
             if fnmatchcase(name, pattern):
                 add(TESTS, f"file_pattern:{pattern}", path)

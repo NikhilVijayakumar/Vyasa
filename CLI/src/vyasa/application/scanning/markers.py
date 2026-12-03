@@ -43,6 +43,9 @@ def load_marker_rules(path: Path | str) -> MarkerRules:
     readme, docs = _group(data, "readme", source), _group(data, "docs", source)
     agents, openspec = _group(data, "agent_instructions", source), _group(data, "openspec", source)
     tests = _group(data, "tests", source)
+    knowledge = data.get("knowledge", {"directory": "knowledge", "profile": "profile.json"})  # optional: older rule files predate it
+    if not isinstance(knowledge, dict):
+        raise MarkerRulesError(f"{source}: 'knowledge' must be an object")
     return MarkerRules(
         version=version,
         readme_names=frozenset(n.casefold() for n in _names(readme, "names", "readme.names", source)),
@@ -54,6 +57,8 @@ def load_marker_rules(path: Path | str) -> MarkerRules:
         openspec_changes=_name(openspec.get("changes"), "openspec.changes", source).casefold(),
         test_directories=frozenset(n.casefold() for n in _names(tests, "directories", "tests.directories", source)),
         test_patterns=tuple(_names(tests, "file_patterns", "tests.file_patterns", source)),
+        knowledge_directory=_name(knowledge.get("directory"), "knowledge.directory", source).casefold(),
+        knowledge_profile=_name(knowledge.get("profile"), "knowledge.profile", source).casefold(),
     )
 
 

@@ -295,3 +295,19 @@ def test_an_unreadable_source_is_skipped_without_failing(indexed, monkeypatch):
     monkeypatch.setitem(usage.READERS, "claude", type("R", (), {"sources": staticmethod(claude.sources), "read": staticmethod(broken)}))
     by = {a["agent"]: a for a in operations.usage_refresh(indexed)["data"]["agents"]}
     assert by["claude"]["sources_read"] == 1 and by["claude"]["records_skipped"] == 1
+
+
+def test_usage_reads_on_an_index_not_yet_migrated_for_usage_report_nothing(tmp_path):
+    import shutil
+
+    steps = tmp_path / "old"
+    steps.mkdir()
+    for file in sorted(Path(__file__).parents[1].joinpath("src/vyasa/adapters/sqlite/migrations").glob("*.sql")):
+        if int(file.name.split("_")[0]) <= 13:
+            shutil.copy(file, steps / file.name)
+    open_index(tmp_path / "i.sqlite3", migrations=steps).close()
+    reader = open_index(tmp_path / "i.sqlite3", read_only=True)
+    summary = usage.summary(reader)["data"]
+    assert summary["totals"]["total"] == 0 and summary["refreshed_at"] is None and {a["status"] for a in summary["agents"]} == {"unavailable"}
+    assert usage.query(reader, group_by="day")["data"]["groups"] == []
+    reader.close()

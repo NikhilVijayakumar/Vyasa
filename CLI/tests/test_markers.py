@@ -152,5 +152,22 @@ def test_report_carries_version_and_bound():
     assert markers_of([], [], RULES).complete
 
 
-def test_marker_names_are_the_eight():
-    assert len(MARKERS) == 8 and set(MARKERS) >= {"readme", "docs", "tests", "agent_instructions", "openspec_config"}
+def test_marker_names_are_the_nine():
+    assert len(MARKERS) == 9 and set(MARKERS) >= {"readme", "docs", "tests", "agent_instructions", "openspec_config", "knowledge"}
+
+
+# -- knowledge marker ---------------------------------------------------------------------------
+
+
+def test_knowledge_bundle_is_detected_only_with_a_root_profile():
+    found = {f.marker: f for f in markers_of(["knowledge/profile.json", "src/a.py"], ["knowledge"], RULES).found}
+    assert found["knowledge"].paths == (("knowledge/profile.json", None),) and found["knowledge"].rules == ("knowledge_profile_file",)
+    assert "knowledge" not in {f.marker for f in markers_of(["knowledge/notes.md"], ["knowledge"], RULES).found}
+    assert "knowledge" not in {f.marker for f in markers_of(["packages/app/knowledge/profile.json"], [], RULES).found}
+    assert "knowledge" in {f.marker for f in markers_of(["Knowledge/Profile.JSON"], [], RULES).found}
+
+
+def test_rules_files_without_a_knowledge_group_still_load(tmp_path):
+    rules = load_marker_rules(write(tmp_path, valid()))
+    assert (rules.knowledge_directory, rules.knowledge_profile) == ("knowledge", "profile.json")
+    assert RULES.version >= 2

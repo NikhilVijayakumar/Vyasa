@@ -15,6 +15,7 @@ from vyasa import __version__
 from vyasa.adapters.sqlite import reports
 from vyasa.adapters.sqlite.database import open_index
 from vyasa.application import profile_context
+from vyasa.application import analysis
 from vyasa.application import query as queries
 from vyasa.application import usage
 from vyasa.application.configuration.workspace import check_roots, data_directory, load_workspace_config
@@ -27,7 +28,7 @@ from vyasa.domain.profile import profile_guide as _profile_guide
 from vyasa.domain.report import report_template as _report_template
 from vyasa.domain.workspace_config import NotConfigured
 
-CAPABILITIES = {"project_scan": 1, "project_activity": 1, "workspace_add": 1, "inventory_sort": 1, "agent_usage": 1}
+CAPABILITIES = {"project_scan": 1, "project_activity": 1, "workspace_add": 1, "inventory_sort": 1, "agent_usage": 1, "repo_analysis": 1}
 NO_INDEX = "The index is not available. Run a scan first."
 
 
@@ -188,3 +189,13 @@ def usage_query(environ: Mapping[str, str], *, workspace: str | None = None, **f
             raise IndexStoreError(UNAVAILABLE, config.reason)
         workspace = str(selected_root(config, workspace))
     return read(environ, usage.query, workspace=workspace, **filters)
+
+
+def analysis_repos(environ: Mapping[str, str], *, workspace: str | None = None, **options: object) -> dict:
+    resolved = None
+    if workspace is not None:
+        config = load_workspace_config(None, environ)
+        if isinstance(config, NotConfigured):
+            raise IndexStoreError(UNAVAILABLE, config.reason)
+        resolved = str(selected_root(config, workspace))
+    return read(environ, analysis.list_repos, workspace=resolved, **options)

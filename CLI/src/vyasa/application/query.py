@@ -11,13 +11,14 @@ import binascii
 import json
 import sqlite3
 from collections.abc import Callable
+from typing import NamedTuple
 from datetime import datetime, timezone
 
 from vyasa.adapters.sqlite import dependencies, projects, reports, review
 from vyasa.application.indexing.store import freshness, latest_workspace_run
 from vyasa.application.scanning.file_composition import default_file_types
 from vyasa.application.scanning.frameworks import default_registry
-from vyasa.domain.markers import MARKERS
+from vyasa.domain.markers import MARKER_SINCE, MARKERS
 from vyasa.domain.report import NOT_ASSESSED, PRESENT, SECTIONS
 from vyasa.domain.index import (
     INVALID_CURSOR,
@@ -130,7 +131,18 @@ def _decode_relationship(cursor: str) -> tuple[str, str, str]:
     raise IndexStoreError(INVALID_CURSOR, "the cursor was not issued by this server")
 
 
-def search_projects(
+class ProjectFilter(NamedTuple):
+    """The validated project filters as SQL clauses over ``projects p`` (fixed strings, bound values)."""
+
+    where: list
+    args: list
+    labels: list | None
+    kinds: list | None
+    needle: str | None
+    activity_column: str
+
+
+def project_filter(
     connection: sqlite3.Connection,
     *,
     query: str | None = None,
@@ -147,17 +159,10 @@ def search_projects(
     technology: object = None,
     workspace: str | None = None,
     activity: str | None = None,
-    sort_order: str = "name",
-    limit: int = DEFAULT_LIMIT,
-    cursor: str | None = None,
-    now: Callable[[], datetime] = _utc_now,
-) -> dict:
+) -> ProjectFilter:
+    """Validate the project filters shared by project search and analysis, and build their clauses."""
     if query is not None and (not isinstance(query, str) or not 1 <= len(query) <= MAX_QUERY):
         raise IndexStoreError(INVALID_INPUT, f"query must be 1 to {MAX_QUERY} characters")
-    if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= MAX_LIMIT:
-        raise IndexStoreError(INVALID_INPUT, f"limit must be an integer from 1 to {MAX_LIMIT}")
-    if cursor is not None and not isinstance(cursor, str):
-        raise IndexStoreError(INVALID_INPUT, "cursor must be a string")
     states = _choices("state", state, PROJECT_STATES)
     providers = _choices("provider", provider, PROVIDERS)
     statuses = _choices("identity_status", identity_status, IDENTITY_STATUSES)
@@ -176,19 +181,6 @@ def search_projects(
     technologies = _technologies(technology)
     labels = _languages(language)
     kinds = _choices("language_status", language_status, LANGUAGE_STATUSES)
-    if sort_order not in ("name", "workspace", "technology", "workspace-technology"):
-        raise IndexStoreError(INVALID_INPUT, "invalid sort order")
-    after = _decode(cursor) if cursor and sort_order == "name" else None
-    sort_after = None
-    if cursor and sort_order != "name":
-        try:
-            parts = json.loads(base64.urlsafe_b64decode(cursor.encode()))
-            if not isinstance(parts, list) or len(parts) != 4 or parts[0] != sort_order or not all(isinstance(x, str) for x in parts):
-                raise ValueError()
-            sort_after = parts[1:]
-        except (ValueError, TypeError, binascii.Error):
-            raise IndexStoreError(INVALID_CURSOR, "the cursor does not match this sort order")
-
     if activity is not None and activity not in ("active", "inactive", "unknown"):
         raise IndexStoreError(INVALID_INPUT, "invalid activity")
     activity_column = "p.activity" if connection.execute("PRAGMA user_version").fetchone()[0] >= 13 else "NULL"
@@ -259,9 +251,9 @@ def search_projects(
         if marker_state == "not_detected":
             # absence is only known from a complete observation that was assessed for markers
             where.append("(" + " OR ".join(
-                current + " AND o.status = 'complete' AND o.markers_version IS NOT NULL AND NOT EXISTS"
+                current + f" AND o.status = 'complete' AND o.markers_version >= {MARKER_SINCE.get(name, 1)} AND NOT EXISTS"
                 " (SELECT 1 FROM checkout_markers m WHERE m.observation_id = o.observation_id AND m.marker = ?))"
-                for _ in wanted) + ")")
+                for name in wanted) + ")")
             args += wanted
         else:
             where.append(current + " AND EXISTS (SELECT 1 FROM checkout_markers m WHERE m.observation_id = o.observation_id"
@@ -276,6 +268,55 @@ def search_projects(
             f" AND t.key IN ({', '.join('?' * len(technologies))}))"
         )
         args += technologies
+    return ProjectFilter(where, args, labels, kinds, needle, activity_column)
+
+
+def search_projects(
+    connection: sqlite3.Connection,
+    *,
+    query: str | None = None,
+    state: object = None,
+    provider: object = None,
+    identity_status: object = None,
+    language: object = None,
+    language_status: object = None,
+    documentation_only: object = None,
+    has_code: object = None,
+    has_documentation: object = None,
+    marker: object = None,
+    marker_state: object = None,
+    technology: object = None,
+    workspace: str | None = None,
+    activity: str | None = None,
+    sort_order: str = "name",
+    limit: int = DEFAULT_LIMIT,
+    cursor: str | None = None,
+    now: Callable[[], datetime] = _utc_now,
+) -> dict:
+    if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= MAX_LIMIT:
+        raise IndexStoreError(INVALID_INPUT, f"limit must be an integer from 1 to {MAX_LIMIT}")
+    if cursor is not None and not isinstance(cursor, str):
+        raise IndexStoreError(INVALID_INPUT, "cursor must be a string")
+    if sort_order not in ("name", "workspace", "technology", "workspace-technology"):
+        raise IndexStoreError(INVALID_INPUT, "invalid sort order")
+    after = _decode(cursor) if cursor and sort_order == "name" else None
+    sort_after = None
+    if cursor and sort_order != "name":
+        try:
+            parts = json.loads(base64.urlsafe_b64decode(cursor.encode()))
+            if not isinstance(parts, list) or len(parts) != 4 or parts[0] != sort_order or not all(isinstance(x, str) for x in parts):
+                raise ValueError()
+            sort_after = parts[1:]
+        except (ValueError, TypeError, binascii.Error):
+            raise IndexStoreError(INVALID_CURSOR, "the cursor does not match this sort order")
+
+    f = project_filter(
+        connection, query=query, state=state, provider=provider, identity_status=identity_status, language=language,
+        language_status=language_status, documentation_only=documentation_only, has_code=has_code,
+        has_documentation=has_documentation, marker=marker, marker_state=marker_state, technology=technology,
+        workspace=workspace, activity=activity,
+    )
+    where, args, labels, kinds, needle, activity_column = f.where, f.args, f.labels, f.kinds, f.needle, f.activity_column
     workspace_key = "COALESCE((SELECT '0' || lower(MIN(c.root)) FROM checkouts c WHERE c.project_id = p.project_id), '1')"
     technology_key = ("COALESCE((SELECT '0' || MIN(t.key) FROM checkouts c JOIN language_observations o ON o.observation_id = "
                       "(SELECT MAX(observation_id) FROM language_observations WHERE checkout_id = c.checkout_id) "

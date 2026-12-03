@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "readme": {
     "names": ["README", "README.md", "README.rst", "README.txt", "README.adoc"]
   },
@@ -14,6 +14,10 @@
     "config": ["config.yaml", "config.yml"],
     "specs": "specs",
     "changes": "changes"
+  },
+  "knowledge": {
+    "directory": "knowledge",
+    "profile": "profile.json"
   },
   "tests": {
     "directories": ["tests", "test", "__tests__", "spec"],
