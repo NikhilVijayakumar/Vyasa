@@ -188,3 +188,12 @@ The run plan SHALL show how many repository and rule pairs are not applicable, a
 
 - **GIVEN** a plan of 14 runs with 30 pairs not applicable
 - **THEN** the confirmation shows both numbers
+
+### Requirement: Skipped results
+
+The app SHALL show a result an agent skipped as "Skipped: does not apply", SHALL leave it out of the repositories counted for the rule's verification, and SHALL treat it in the dashboard as not applicable.
+
+#### Scenario: Skipped
+
+- **GIVEN** a repository where the agent skipped the rule
+- **THEN** the Analysis detail shows it as skipped, counts it apart from judged repositories, and the dashboard shows the rule as not applicable there

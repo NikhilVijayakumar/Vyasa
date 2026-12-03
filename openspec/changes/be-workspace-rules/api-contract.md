@@ -22,7 +22,7 @@ All actions take a configured workspace `root`. Capability `workspace_rules: 1`.
 | `rule.run.cancel` | `vyasa rule cancel --root R` | `root` | `{cancelled}` | `INVALID_INPUT` |
 | `rule.run.list` | `vyasa rule runs --root R` | `root, limit (1 to 500, default 100)` | runs with state, rule, project, times | `INVALID_INPUT` |
 | `rule task` | `vyasa rule task RUN` | run id | text: rule, steps, folder, result contract; for `author` runs the description and the rule format | `INVALID_INPUT` |
-| `rule submit` | `vyasa rule submit RUN [--file F]` (stdin when no file) | JSON answer | `{run_id, state: submitted}` | `INVALID_INPUT`, `RUN_CLOSED` |
+| `rule submit` | `vyasa rule submit RUN [--file F]` (stdin when no file) | JSON answer; verdict `pass`, `fail`, `unknown` or `skipped` (the rule does not apply) | `{run_id, state: submitted}` | `INVALID_INPUT`, `RUN_CLOSED` |
 | `rule.results` | `vyasa rule results --root R [--rule I] [--project P]` | filters | rows `{rule_id, project_id, verdict, score, findings[], source:"agent", rule_hash, submitted_at, agent, stale, outdated}`; one row per approved rule and repository the rule applies to, `unknown` when never run | `INVALID_INPUT` |
 
 `rule save --file -` reads the rule from standard input (256 KiB at most). `rule task` and `rule submit` take only a run id. `rule task` for a run that is not `running` fails with `RUN_CLOSED`.

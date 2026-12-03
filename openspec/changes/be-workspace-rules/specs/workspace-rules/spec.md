@@ -214,3 +214,18 @@ The system SHALL accept `vyasa rule save --file -` with the rule as JSON on stan
 
 - **WHEN** a valid rule is piped to `vyasa rule save --root R --file -`
 - **THEN** it is saved as a draft
+
+### Requirement: The agent may skip a repository
+
+The system SHALL accept the verdict `skipped` from the agent when, after mapping the repository, nothing in it matches what the rule applies to; SHALL tell the agent of a rule with `applies_to` that it may do so; and SHALL treat a skipped result as the rule not applying there, neither judged nor a pass, fail or unknown.
+
+#### Scenario: Skip
+
+- **GIVEN** a rule for `electron` planned on a repository where the agent finds no Electron component
+- **WHEN** the agent submits the verdict `skipped` with a finding saying why
+- **THEN** the result is stored as `skipped` and the repository is not asked again until it or the rule changes
+
+#### Scenario: A rule for every repository
+
+- **GIVEN** a rule with an empty `applies_to`
+- **THEN** its task does not offer the skip

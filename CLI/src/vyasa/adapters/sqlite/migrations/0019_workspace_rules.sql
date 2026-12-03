@@ -36,7 +36,7 @@ CREATE INDEX rule_runs_by_rule ON rule_runs (root, rule_id, project_id);
 
 CREATE TABLE rule_results (
     run_id TEXT PRIMARY KEY REFERENCES rule_runs (run_id) ON DELETE CASCADE,
-    verdict TEXT NOT NULL CHECK (verdict IN ('pass', 'fail', 'unknown')),
+    verdict TEXT NOT NULL CHECK (verdict IN ('pass', 'fail', 'unknown', 'skipped')),
     score INTEGER CHECK (score BETWEEN 0 AND 100),
     findings TEXT NOT NULL
 );

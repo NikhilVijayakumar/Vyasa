@@ -126,7 +126,7 @@ const translations = { en: {
   'rules.nothingToRun': 'Every result is already fresh: nothing to run.', 'rules.confirm': 'Start runs',
   'rules.queue': 'Rules', 'rules.queueLeft': '{n} left', 'rules.cancelQueue': 'Cancel',
   'dash.tab.rules': 'Workspace rules', 'rules.tabHint': 'The detail analysis of this workspace\'s own rules: its brief, each rule with its workflow and how far an agent has verified it, and the findings per repository. Agent-made: a repository or rule that changed since is marked and counts as unknown.', 'rules.tabNone': 'This workspace has no rules yet. Add and approve one on its page.',
-  'rules.unsettled': 'Unknown or out of date', 'rules.results': 'Results', 'rules.repository': 'Repository', 'rules.verdict': 'Verdict', 'rules.notRun': 'Not run', 'rules.agentMade': 'Agent-made', 'rules.stale': 'Stale', 'rules.outdated': 'Rule changed',
+  'rules.unsettled': 'Unknown or out of date', 'rules.results': 'Results', 'rules.repository': 'Repository', 'rules.verdict': 'Verdict', 'rules.notRun': 'Not run', 'rules.skipped': 'Skipped: does not apply', 'rules.agentMade': 'Agent-made', 'rules.stale': 'Stale', 'rules.outdated': 'Rule changed',
   'rules.recentRuns': 'Recent runs', 'rules.draftRun': 'Draft a rule', 'rules.run.queued': 'queued', 'rules.run.running': 'running', 'rules.run.submitted': 'done', 'rules.run.cancelled': 'cancelled',
   'workspace.nameAction': 'Name workspace', 'workspace.nameTitle': 'Name workspace', 'workspace.nameLabel': 'Workspace name',
   'workspace.nameHelp': 'Names are stored locally. The workspace root remains unchanged.', 'workspace.save': 'Save name',

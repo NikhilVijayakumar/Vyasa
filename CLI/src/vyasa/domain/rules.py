@@ -11,7 +11,7 @@ RULE_NOT_APPROVED = "RULE_NOT_APPROVED"
 RUN_CLOSED = "RUN_CLOSED"
 
 SEVERITIES = ("action", "attention", "info")
-VERDICTS = ("pass", "fail", "unknown")
+VERDICTS = ("pass", "fail", "unknown", "skipped")  # skipped: the rule does not apply to this repository
 ID_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 MAX_ID, MAX_TITLE = 64, 120
 MAX_AGENTS, MAX_TASKS, MAX_APPLIES = 6, 12, 12

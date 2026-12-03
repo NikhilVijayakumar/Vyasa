@@ -44,7 +44,7 @@ export function RulesTab({ workspaces, names, refreshKey }: { workspaces: Worksp
   const verdictChip = (r: RuleResult): React.JSX.Element => {
     const unknown = !r.submitted_at;
     return <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
-      <Chip size="small" color={unknown ? 'default' : r.verdict === 'pass' ? 'success' : r.verdict === 'fail' ? 'error' : 'default'} label={unknown ? t['rules.notRun'] : t['dash.' + r.verdict]} />
+      <Chip size="small" color={unknown ? 'default' : r.verdict === 'pass' ? 'success' : r.verdict === 'fail' ? 'error' : 'default'} label={unknown ? t['rules.notRun'] : r.verdict === 'skipped' ? t['rules.skipped'] : t['dash.' + r.verdict]} />
       {!unknown && <Chip size="small" variant="outlined" label={t['rules.agentMade']} />}
       {r.stale && <Chip size="small" color="warning" variant="outlined" label={t['rules.stale']} />}
       {r.outdated && <Chip size="small" color="warning" variant="outlined" label={t['rules.outdated']} />}
@@ -90,6 +90,7 @@ export function RulesTab({ workspaces, names, refreshKey }: { workspaces: Worksp
           <Chip size="small" variant="outlined" label={`${t['dash.fail']}: ${c.fail}`} />
           {c.stale > 0 && <Chip size="small" color="warning" variant="outlined" label={`${t['rules.stale']}: ${c.stale}`} />}
           {c.outdated > 0 && <Chip size="small" color="warning" variant="outlined" label={`${t['rules.outdated']}: ${c.outdated}`} />}
+          {c.skipped > 0 && <Chip size="small" variant="outlined" label={`${t['rules.skipped']}: ${c.skipped}`} />}
           {c.notRun > 0 && <Chip size="small" variant="outlined" label={`${t['rules.notRun']}: ${c.notRun}`} />}
         </Stack> : <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{t['rules.draftNotRun']}</Typography>}
         <Collapse in={openFlow === rule.id} unmountOnExit><Box sx={{ mt: 2, maxWidth: 560 }}><WorkflowView agents={rule.agents} tasks={rule.tasks} title={`${t['rules.workflow']}: ${rule.title}`} /></Box></Collapse>

@@ -24,6 +24,8 @@
 
 - [x] 3.7 Rule detail screen (applies to, agents with role, goal and backstory, tasks with title, description and agent, workflow beside the form), a leaner rule list, applicability in the plan line and in the dashboard rollup; tests for the editor checks, persona ids and the rollup.
 
+- [x] 3.8 Skipped results shown, kept out of coverage and not applicable in the dashboard; tests.
+
 ## 4. Verification and closeout
 
 - [ ] 4.1 UI tests and typecheck pass (done); end-to-end test of draft, approve, plan, confirm, submit and a screenshot of the workflow view are NOT done: the e2e harness needs the rebuilt backend executable, which cannot be built here (AdharaSutra package missing).

@@ -14,7 +14,7 @@ export interface WorkspaceRule {
 }
 export interface Finding { severity: Severity; title: string; location?: string; evidence?: string; recommendation?: string }
 export interface RuleResult {
-  rule_id: string; project_id: string; verdict: 'pass' | 'fail' | 'unknown'; score: number | null; findings: Finding[];
+  rule_id: string; project_id: string; verdict: 'pass' | 'fail' | 'unknown' | 'skipped'; score: number | null; findings: Finding[];
   source: 'agent'; rule_hash: string | null; submitted_at: string | null; agent: string | null; stale: boolean; outdated: boolean;
 }
 export interface Plan { plan_id: string; agent: string; rules: number; repositories: number; runs: number; skipped_fresh: number; not_applicable: number }
@@ -73,14 +73,16 @@ export function agentLine(launcher: string, runId: string, kind: 'evaluate' | 'a
   return `Run ${exe} rule task ${runId} to read your task, ${what} as it says, then hand your answer back with ${exe} rule submit ${runId} (JSON on standard input). Write no files in this folder.`;
 }
 
-export interface Coverage { repositories: number; judged: number; pass: number; fail: number; unknown: number; stale: number; outdated: number; notRun: number; applied: number | null }
+export interface Coverage { repositories: number; skipped: number; judged: number; pass: number; fail: number; unknown: number; stale: number; outdated: number; notRun: number; applied: number | null }
 /** How far a rule has been verified: judged = submitted, not stale and not outdated; `applied` is the share of judged repositories that pass, or null when none is decided. */
 export function coverage(ruleId: string, results: RuleResult[]): Coverage {
-  const mine = results.filter((r) => r.rule_id === ruleId);
+  const all = results.filter((r) => r.rule_id === ruleId);
+  const skipped = all.filter((r) => r.submitted_at && r.verdict === 'skipped' && !r.outdated).length;   // an agent found the rule does not apply there
+  const mine = all.filter((r) => !(r.submitted_at && r.verdict === 'skipped' && !r.outdated));
   const judged = mine.filter((r) => r.submitted_at && !r.stale && !r.outdated);
   const count = (v: RuleResult['verdict']): number => judged.filter((r) => r.verdict === v).length;
   const decided = count('pass') + count('fail');
-  return { repositories: mine.length, judged: judged.length, pass: count('pass'), fail: count('fail'), unknown: count('unknown'),
+  return { repositories: mine.length, skipped, judged: judged.length, pass: count('pass'), fail: count('fail'), unknown: count('unknown'),
     stale: mine.filter((r) => r.submitted_at && r.stale).length, outdated: mine.filter((r) => r.submitted_at && r.outdated).length,
     notRun: mine.filter((r) => !r.submitted_at).length, applied: decided ? Math.round((count('pass') / decided) * 100) : null };
 }
@@ -114,7 +116,9 @@ export function toHealthRules(root: string, rules: WorkspaceRule[], results: Rul
       evaluate: (row: Row): Verdict => {
         if (row.workspace !== root) return 'na';
         const r = found(row);
-        return !r ? 'na' : !r.submitted_at ? 'unknown' : !settled(r) ? 'unknown' : r.verdict;
+        if (!r) return 'na';
+        if (r.submitted_at && r.verdict === 'skipped' && !r.outdated) return 'na';   // an agent found the rule does not apply to this repository
+        return !r.submitted_at ? 'unknown' : !settled(r) ? 'unknown' : (r.verdict as Verdict);
       },
       why: (row: Row, _ctx, verdict: Verdict): string => {
         const r = found(row);

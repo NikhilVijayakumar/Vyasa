@@ -286,3 +286,26 @@ def test_a_single_component_repository_gets_no_map(ws):
     operations.rule_run_start(environ, operations.rule_run_plan(environ, root, [RULE["id"]], None, "claude")["data"]["plan_id"])
     text = operations.rule_task(environ, operations.rule_run_next(environ, root)["data"]["run"]["run_id"])
     assert "several components" not in text
+
+
+# -- an agent can skip a repository the rule does not apply to ---------------------------------------------------
+
+def test_the_agent_may_skip_a_repository_the_rule_does_not_apply_to(ws):
+    environ, root = ws
+    rule = {**RULE, "id": "electron-only", "applies_to": ["python"]}                 # matches by language, so it is planned
+    approved(environ, root, rule)
+    operations.rule_run_start(environ, operations.rule_run_plan(environ, root, ["electron-only"], None, "claude")["data"]["plan_id"])
+    run = operations.rule_run_next(environ, root)["data"]["run"]
+    assert 'verdict "skipped"' in operations.rule_task(environ, run["run_id"])
+    operations.rule_submit(environ, run["run_id"], {"verdict": "skipped", "findings": [{"severity": "info", "title": "No Electron component found"}]})
+    row = next(r for r in operations.rule_results(environ, root)["data"]["results"] if r["project_id"] == run["project_id"])
+    assert (row["verdict"], row["stale"], row["outdated"]) == ("skipped", False, False)
+    plan = operations.rule_run_plan(environ, root, ["electron-only"], None, "claude")["data"]
+    assert plan["skipped_fresh"] == 1                                                  # a skip is a fresh result: not asked again until the repository or rule changes
+
+
+def test_a_rule_for_every_repository_does_not_offer_the_skip(ws):
+    environ, root = ws
+    approved(environ, root)
+    operations.rule_run_start(environ, operations.rule_run_plan(environ, root, [RULE["id"]], None, "claude")["data"]["plan_id"])
+    assert 'verdict "skipped"' not in operations.rule_task(environ, operations.rule_run_next(environ, root)["data"]["run"]["run_id"])
