@@ -442,6 +442,17 @@ def get_project_report(
     return _envelope(connection, data, now())
 
 
+def get_project_checkouts(connection: sqlite3.Connection, project_id: str, *, now: Callable[[], datetime] = _utc_now) -> dict:
+    """The checkouts of one project with their local path. The only query that returns a path: it exists for the desktop application."""
+    if not isinstance(project_id, str) or not project_id:
+        raise IndexStoreError(INVALID_INPUT, "project_id must be a non-empty string")
+    if connection.execute("SELECT 1 FROM projects WHERE project_id = ?", (project_id,)).fetchone() is None:
+        raise IndexStoreError(PROJECT_NOT_FOUND, "no project has that identifier")
+    rows = connection.execute("SELECT checkout_id, state, path FROM checkouts WHERE project_id = ? ORDER BY checkout_id", (project_id,))
+    data = {"project_id": project_id, "checkouts": [{"checkout_id": r["checkout_id"], "state": r["state"], "path": r["path"]} for r in rows]}
+    return _envelope(connection, data, now())
+
+
 def get_project_dependencies(connection: sqlite3.Connection, project_id: str, *, now: Callable[[], datetime] = _utc_now) -> dict:
     """Direct dependencies and dependents of one project from the current observations, with the coverage they rest on."""
     if not isinstance(project_id, str) or not project_id:

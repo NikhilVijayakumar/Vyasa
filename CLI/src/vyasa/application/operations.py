@@ -103,6 +103,10 @@ def get_project(environ: Mapping[str, str], project_id: str) -> dict:
     return read(environ, queries.get_project, project_id)
 
 
+def project_checkouts(environ: Mapping[str, str], project_id: str) -> dict:
+    return read(environ, queries.get_project_checkouts, project_id)
+
+
 def project_dependencies(environ: Mapping[str, str], project_id: str) -> dict:
     return read(environ, queries.get_project_dependencies, project_id)
 

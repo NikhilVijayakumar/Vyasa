@@ -329,3 +329,36 @@ def test_persistent_session_streams_scan_progress(tmp_path):
     proc.wait(timeout=60)
     assert [e["event"] for e in events] == ["scan.progress"] * 2
     assert all(e["job_id"] for e in events)
+
+
+def test_project_checkouts_returns_id_state_and_path(indexed):
+    home, project_id = indexed
+    response = call("project.checkouts", home, {"project_id": project_id})
+    assert response["success"]
+    data = response["data"]["data"]
+    assert data["project_id"] == project_id and data["checkouts"]
+    for checkout in data["checkouts"]:
+        assert set(checkout) == {"checkout_id", "state", "path"} and checkout["path"] and checkout["state"]
+    assert [c["checkout_id"] for c in data["checkouts"]] == sorted(c["checkout_id"] for c in data["checkouts"])
+
+
+def test_project_checkouts_errors(indexed):
+    home, _ = indexed
+    assert call("project.checkouts", home, {"project_id": "absent"})["error"]["code"] == "PROJECT_NOT_FOUND"
+    assert call("project.checkouts", home, {})["error"]["code"] == "ACTION_VALIDATION_FAILED"
+    assert call("project.checkouts", home, {"project_id": ""})["error"]["code"] == "INVALID_INPUT"
+
+
+def test_only_project_checkouts_returns_a_path(indexed):
+    home, project_id = indexed
+    path = call("project.checkouts", home, {"project_id": project_id})["data"]["data"]["checkouts"][0]["path"]
+    for action in ("project.get", "project.search", "project.context", "project.report", "project.dependencies", "project.related"):
+        response = call(action, home, {} if action == "project.search" else {"project_id": project_id})
+        assert response["success"] and path not in json.dumps(response["data"]), action
+
+
+def test_project_checkouts_leaves_the_index_unchanged(indexed):
+    home, project_id = indexed
+    before = (home / "index.sqlite3").read_bytes()
+    call("project.checkouts", home, {"project_id": project_id})
+    assert (home / "index.sqlite3").read_bytes() == before
