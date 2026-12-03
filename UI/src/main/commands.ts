@@ -29,6 +29,11 @@ const workspaceName = (input: unknown): Payload => {
   return { root, name };
 };
 
+const workspaceRoot = (input: unknown): Payload => {
+  const { root } = object(input, 'Invalid workspace request.');
+  return typeof root === 'string' && root && root.length <= 500 ? { root } : bad('Invalid workspace request.');
+};
+
 /** The activity window of one workspace: a whole number of days from 1 to 3650. */
 const activityDays = (input: unknown): Payload => {
   const { root, days } = object(input, 'Invalid activity window request.');
@@ -116,6 +121,7 @@ export const COMMANDS: Record<string, Command> = {
   'vyasa:checkouts': { action: 'project.checkouts', payload: projectId },
   'vyasa:dependencies': { action: 'project.dependencies', payload: projectId },
   'vyasa:activity': { action: 'project.set_activity', payload: activity },
+  'vyasa:workspace-remove': { action: 'workspace.remove', payload: workspaceRoot },
   'vyasa:workspace-name': { action: 'workspace.set_name', payload: workspaceName },
   'vyasa:workspace-activity-days': { action: 'workspace.set_activity_days', payload: activityDays },
   'analysis:repos': { action: 'analysis.repos', payload: analysisRepos },

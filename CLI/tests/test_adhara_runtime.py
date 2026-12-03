@@ -213,6 +213,15 @@ def test_workspace_add_registers_a_root_and_rejects_a_missing_one(tmp_path):
     assert not call("workspace.add", home, {"root": str(tmp_path / "does-not-exist")})["success"]
 
 
+def test_workspace_remove_drops_a_root_and_rejects_an_unknown_one(tmp_path):
+    home, roots = workspace_setup(tmp_path)
+    assert call("workspace.remove", home, {"root": str(roots[0])})["success"]
+    _, listed = cli(["query", "workspaces"], home)
+    assert len(listed["data"]["workspaces"]) == len(roots) - 1
+    assert not call("workspace.remove", home, {"root": str(tmp_path / "elsewhere")})["success"]
+    assert roots[0].exists()
+
+
 # --- scan job -------------------------------------------------------------------------------------------------
 
 

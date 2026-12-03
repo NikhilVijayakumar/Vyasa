@@ -96,6 +96,7 @@ const translations = { en: {
   'common.unknown': 'Unknown', 'common.back': 'Back', 'common.unavailable': 'Not available',
   'technology.help': 'Choose a supported technology to find matching projects across workspaces.',
   'workspace.help': 'Choose all workspaces or one configured root.', 'workspace.select': 'Workspace', 'workspace.all': 'All workspaces',
+  'workspace.remove': 'Remove workspace', 'workspace.removeTitle': 'Remove this workspace?', 'workspace.removeHelp': 'Vyasa stops tracking and scanning this folder. The folder and your files are not touched.',
   'workspace.nameAction': 'Name workspace', 'workspace.nameTitle': 'Name workspace', 'workspace.nameLabel': 'Workspace name',
   'workspace.nameHelp': 'Names are stored locally. The workspace root remains unchanged.', 'workspace.save': 'Save name',
   'workspace.add': 'Add workspace', 'activity.label': 'Activity', 'activity.all': 'All activity', 'activity.active': 'Active', 'activity.inactive': 'Inactive', 'activity.unknown': 'Not marked', 'activity.markActive': 'Mark active', 'activity.markInactive': 'Mark inactive', 'activity.unsupported': 'Update the Vyasa backend to manage repository activity and workspaces.',

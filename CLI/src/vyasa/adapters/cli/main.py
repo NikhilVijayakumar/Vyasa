@@ -214,6 +214,8 @@ def main(argv: Sequence[str] | None = None, environ: Mapping[str, str] | None = 
     workspace_commands = workspace_parser.add_subparsers(dest="workspace_operation", required=True)
     add_parser = workspace_commands.add_parser("add")
     add_parser.add_argument("--root", required=True)
+    remove_parser = workspace_commands.add_parser("remove", help="stop tracking a workspace root (the folder and its data are kept)")
+    remove_parser.add_argument("--root", required=True)
     days_parser = workspace_commands.add_parser("set-activity-days", help="set the activity window of a workspace, in days")
     days_parser.add_argument("--root", required=True)
     days_parser.add_argument("--days", required=True, type=int)
@@ -317,6 +319,13 @@ def main(argv: Sequence[str] | None = None, environ: Mapping[str, str] | None = 
         if args.workspace_operation == "add":
             try:
                 out.write(json.dumps(operations.workspace_add(os.environ if environ is None else environ, args.root)) + "\n")
+                return OK
+            except (IndexStoreError, ConfigError) as error:
+                out.write(json.dumps({"error": {"code": INVALID_INPUT, "message": str(error)}}) + "\n")
+                return INDEX
+        if args.workspace_operation == "remove":
+            try:
+                out.write(json.dumps(operations.workspace_remove(os.environ if environ is None else environ, args.root)) + "\n")
                 return OK
             except (IndexStoreError, ConfigError) as error:
                 out.write(json.dumps({"error": {"code": INVALID_INPUT, "message": str(error)}}) + "\n")

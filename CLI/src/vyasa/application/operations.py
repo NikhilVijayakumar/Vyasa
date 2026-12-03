@@ -19,7 +19,7 @@ from vyasa.application import analysis
 from vyasa.application import query as queries
 from vyasa.application import usage
 from vyasa.application.configuration.workspace import check_roots, data_directory, load_workspace_config
-from vyasa.application.configuration.workspace_add import add_workspace
+from vyasa.application.configuration.workspace_add import add_workspace, remove_workspace
 from vyasa.application.configuration.workspace_names import read_name, write_name
 from vyasa.application.configuration import workspace_settings
 from vyasa.application.indexing.store import index_path
@@ -29,7 +29,7 @@ from vyasa.domain.profile import profile_guide as _profile_guide
 from vyasa.domain.report import report_template as _report_template
 from vyasa.domain.workspace_config import NotConfigured
 
-CAPABILITIES = {"project_scan": 1, "project_activity": 1, "workspace_add": 1, "inventory_sort": 1, "agent_usage": 1, "repo_analysis": 1, "workspace_settings": 1}
+CAPABILITIES = {"project_scan": 1, "project_activity": 1, "workspace_add": 1, "workspace_remove": 1,"inventory_sort": 1, "agent_usage": 1, "repo_analysis": 1, "workspace_settings": 1}
 NO_INDEX = "The index is not available. Run a scan first."
 
 
@@ -176,6 +176,10 @@ def report_template(environ: Mapping[str, str]) -> dict:
 
 def workspace_add(environ: Mapping[str, str], root: str) -> dict:
     return _envelope({"root": add_workspace(environ, root)})
+
+
+def workspace_remove(environ: Mapping[str, str], root: str) -> dict:
+    return _envelope({"root": remove_workspace(environ, root)})
 
 
 def workspace_set_name(environ: Mapping[str, str], root: str, name: str) -> dict:

@@ -84,6 +84,8 @@ export function Desktop(): React.JSX.Element {
   const [projectScanOpen, setProjectScanOpen] = useState(false);
   const [projectScanSupported, setProjectScanSupported] = useState(false);
   const [projectScanResult, setProjectScanResult] = useState<ProjectScanResult | null>(null);
+  const [removeOpen, setRemoveOpen] = useState(false);
+  const [removeError, setRemoveError] = useState('');
   const [nameOpen, setNameOpen] = useState(false);
   const [nameInput, setNameInput] = useState('');
   const [nameError, setNameError] = useState('');
@@ -171,6 +173,13 @@ export function Desktop(): React.JSX.Element {
     setNameSaving(false);
     if (result.isSuccess) { setNameOpen(false); loadStatus(); }
     else setNameError(result.statusMessage || t['common.error']);
+  };
+  const removeWorkspace = async (): Promise<void> => {
+    const result = await ipc.invoke<Envelope<{ root: string }>>('vyasa:workspace-remove', { root: workspace });
+    if (result.isSuccess) {
+      setRemoveOpen(false); setWsDetail(false); setWorkspace(''); setSelected(null); setItems([]);
+      loadStatus(); setAnalysisRefresh((n) => n + 1);
+    } else setRemoveError(result.statusMessage || t['common.error']);
   };
   const openAdd = (): void => { setAddName(''); setAddPath(''); setAddError(''); setAddOpen(true); };
   const browseFolder = async (): Promise<void> => {
@@ -328,6 +337,7 @@ export function Desktop(): React.JSX.Element {
                   {current && <Chip size="small" color={current.status === 'accessible' ? 'success' : 'warning'} label={current.status} />}
                   <Button onClick={() => { setNameInput(current?.name || ''); setNameError(''); setNameOpen(true); }}>{t['workspace.nameAction']}</Button>
                   <Button variant="contained" onClick={() => { setScanWorkspace(workspace); setScanOpen(true); }}>{t['workspace.scanThis']}</Button>
+                  <Button color="error" disabled={!capabilities.workspace_remove} onClick={() => { setRemoveError(''); setRemoveOpen(true); }}>{t['workspace.remove']}</Button>
                 </Stack>
               </Stack>; })()}
               {capabilities.workspace_settings && <ActivityWindow root={workspace} days={workspaces.find((w) => w.root === workspace)?.activity_days ?? 14} onSaved={() => { loadStatus(); setAnalysisRefresh((n) => n + 1); }} />}
@@ -384,7 +394,11 @@ export function Desktop(): React.JSX.Element {
       <DialogActions><Button disabled={addSaving} onClick={() => setAddOpen(false)}>{t['index.cancel']}</Button>
         <Button variant="contained" disabled={addSaving || !addPath.trim()} onClick={() => { void addWorkspace(); }}>{t['workspace.add']}</Button></DialogActions>
     </Dialog>
-    <Dialog open={scanOpen} onClose={() => setScanOpen(false)}><DialogTitle>{t['index.refresh']}</DialogTitle>
+    <Dialog open={removeOpen} onClose={() => setRemoveOpen(false)}><DialogTitle>{t['workspace.removeTitle']}</DialogTitle>
+      <DialogContent><DialogContentText>{t['workspace.removeHelp']}</DialogContentText>{removeError && <Alert severity="error" sx={{ mt: 2 }}>{removeError}</Alert>}</DialogContent>
+      <DialogActions><Button onClick={() => setRemoveOpen(false)}>{t['index.cancel']}</Button><Button color="error" variant="contained" onClick={() => { void removeWorkspace(); }}>{t['workspace.remove']}</Button></DialogActions>
+    </Dialog>
+    <Dialog open={scanOpen}onClose={() => setScanOpen(false)}><DialogTitle>{t['index.refresh']}</DialogTitle>
       <DialogContent><DialogContentText>{t['index.confirm']}</DialogContentText><TextField select fullWidth sx={{ mt: 2 }} label={t['workspace.select']} value={scanWorkspace} onChange={(e) => setScanWorkspace(e.target.value)}>
         <MenuItem value="">{t['workspace.all']}</MenuItem>
         {(workspaceState.data?.data.workspaces || []).map((item) => <MenuItem key={item.root} value={item.root}>{workspaceLabel(item)}</MenuItem>)}
