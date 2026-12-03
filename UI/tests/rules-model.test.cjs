@@ -1,0 +1,46 @@
+const assert = require('node:assert/strict');
+const load = require('./bundle.cjs');
+const m = load('src/renderer/rules/model.ts');
+
+const good = { id: 'docs-accurate', title: 'Docs match', severity: 'attention', filter: '', steps: [{ task: 'Read', skill: 'documentation' }] };
+assert.equal(m.ruleProblem(good), '');
+assert.match(m.ruleProblem({ ...good, title: ' ' }), /title/);
+assert.match(m.ruleProblem({ ...good, id: 'Bad Id' }), /id/);
+assert.match(m.ruleProblem({ ...good, steps: [] }), /1 to 12/);
+assert.match(m.ruleProblem({ ...good, steps: Array(13).fill(good.steps[0]) }), /1 to 12/);
+assert.match(m.ruleProblem({ ...good, steps: [{ task: '', skill: 's' }] }), /Step 1 needs a task/);
+assert.match(m.ruleProblem({ ...good, steps: [{ task: 't', skill: '' }] }), /Step 1 needs a skill/);
+assert.equal(m.slug('  Docs: match the CODE!  '), 'docs-match-the-code');
+assert.equal(m.slug('x'.repeat(100)).length, 64);
+
+assert.equal(m.agentLine('C:/x/vyasa.exe', 'abc', 'evaluate').includes('rule task abc'), true);
+assert.match(m.agentLine('C:/Program Files/v.exe', 'abc', 'author'), /"C:\/Program Files\/v\.exe" rule submit abc/);
+
+const rule = { ...good, status: 'approved' };
+const res = (over) => ({ rule_id: 'docs-accurate', project_id: 'p1', verdict: 'fail', score: 10, findings: [{ severity: 'info', title: 'Stale README' }], source: 'agent', rule_hash: 'h', submitted_at: '2026-12-01T00:00:00Z', agent: 'claude', stale: false, outdated: false, ...over });
+const [hr] = m.toHealthRules('C:/ws', [rule, { ...good, id: 'draft', status: 'draft' }], [res()]);
+assert.equal(m.toHealthRules('C:/ws', [{ ...good, status: 'draft' }], []).length, 0, 'drafts are not rules in the dashboard');
+const row = (over) => ({ project_id: 'p1', workspace: 'C:/ws', ...over });
+assert.equal(hr.evaluate(row(), {}), 'fail');
+assert.equal(hr.why(row(), {}, 'fail'), 'Stale README');
+assert.equal(hr.evaluate(row({ workspace: 'D:/other' }), {}), 'na');
+assert.equal(hr.evaluate(row({ project_id: 'p2' }), {}), 'unknown', 'never run is unknown, not a pass');
+for (const over of [{ stale: true }, { outdated: true }]) {
+  const [x] = m.toHealthRules('C:/ws', [rule], [res({ verdict: 'pass', ...over })]);
+  assert.equal(x.evaluate(row(), {}), 'unknown', 'a stale or outdated pass is not a pass');
+}
+const [never] = m.toHealthRules('C:/ws', [rule], [res({ verdict: 'unknown', submitted_at: null })]);
+assert.match(never.why(row(), {}, 'unknown'), /not evaluated/);
+// the dashboard rolls a workspace rule up like a built-in one, and an unrun repository is unknown, not a pass
+const health = load('src/renderer/analysis/health.ts');
+const base = { project_id: 'p1', display_name: 'one', state: 'active', activity: 'active', activity_mark: null, activity_source: 'evidence', activity_days: 14, last_change_at: null, identity_status: 'ok', has_open_candidates: false, workspace: 'C:/ws', provider: 'github', host: null, organization: 'o', repo_name: 'one', primary_language: 'Python', components: [], checkouts_active: 1,
+  counts: { code: 10, documentation: 5, other: 1, status: 'complete' }, languages: [], technologies: [], markers: {}, last_commit_at: null, last_activity_at: null, git_status: 'observed', has_report: false, has_profile: false };
+const rows = [base, { ...base, project_id: 'p2', display_name: 'two' }];
+const ctx = health.makeContext(new Date('2026-12-10T00:00:00Z'), []);
+const summary = health.summarize(rows, ctx, [hr]);
+const mine = summary.perRule.find((s) => s.rule.id === hr.id);
+assert.deepEqual([mine.fail, mine.pass, mine.unknown], [1, 0, 1]);
+assert.deepEqual(mine.failIds, ['p1']);
+assert.equal(summary.why('p1', hr.id), 'Stale README');
+assert.equal(health.summarize(rows, ctx).perRule.length, health.RULES.length, 'no extra rules, no change');
+console.log('rules model ok');

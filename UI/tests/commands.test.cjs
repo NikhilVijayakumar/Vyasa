@@ -7,7 +7,7 @@ assert.deepEqual(Object.fromEntries(Object.entries(COMMANDS).map(([c, v]) => [c,
   'vyasa:version': 'backend.version', 'vyasa:capabilities': 'backend.capabilities', 'vyasa:status': 'index.status',
   'vyasa:workspaces': 'workspace.list', 'vyasa:technologies': 'technology.list', 'vyasa:search': 'project.search',
   'vyasa:project': 'project.get', 'vyasa:context': 'project.context', 'vyasa:report': 'project.report',
-  'vyasa:checkouts': 'project.checkouts', 'vyasa:dependencies': 'project.dependencies', 'vyasa:activity': 'project.set_activity', 'vyasa:workspace-name': 'workspace.set_name', 'vyasa:workspace-remove': 'workspace.remove', 'vyasa:workspace-activity-days': 'workspace.set_activity_days',
+  'vyasa:checkouts': 'project.checkouts', 'vyasa:dependencies': 'project.dependencies', 'vyasa:activity': 'project.set_activity', 'vyasa:workspace-name': 'workspace.set_name', 'vyasa:workspace-remove': 'workspace.remove', 'vyasa:rule-list': 'rule.list', 'vyasa:rule-get': 'rule.get', 'vyasa:rule-save': 'rule.save', 'vyasa:rule-delete': 'rule.delete', 'vyasa:rule-approve': 'rule.approve', 'vyasa:rule-author': 'rule.author.start', 'vyasa:rule-plan': 'rule.run.plan', 'vyasa:rule-start': 'rule.run.start', 'vyasa:rule-next': 'rule.run.next', 'vyasa:rule-cancel': 'rule.run.cancel', 'vyasa:rule-runs': 'rule.run.list', 'vyasa:rule-results': 'rule.results', 'vyasa:workspace-activity-days': 'workspace.set_activity_days',
   'analysis:repos': 'analysis.repos', 'usage:refresh': 'usage.refresh', 'usage:summary': 'usage.summary', 'usage:query': 'usage.query'
 });
 const refused = (fn) => assert.throws(fn, BadRequest);
@@ -74,3 +74,20 @@ assert.deepEqual(scanPayload(undefined), {});
 assert.deepEqual(scanPayload('C:/w'), { workspace: 'C:/w' });
 for (const bad of ['', null, 5, 'x'.repeat(501)]) refused(() => scanPayload(bad));
 console.log('command allowlist checks passed');
+
+// workspace rules: validated payloads, nothing but the named fields reaches the backend
+const R = (c) => COMMANDS['vyasa:rule-' + c];
+assert.equal(R('list').action, 'rule.list');
+assert.deepEqual(R('list').payload({ root: 'C:/w', extra: 1 }), {});
+assert.deepEqual(R('get').payload({ root: 'C:/w', id: 'docs' }), { id: 'docs' });
+assert.deepEqual(R('approve').payload({ root: 'C:/w', id: 'docs', hash: 'abc' }), { id: 'docs', hash: 'abc' });
+assert.deepEqual(R('plan').payload({ root: 'C:/w', rule_ids: ['a'], agent: 'claude' }), { rule_ids: ['a'], agent: 'claude' });
+assert.deepEqual(R('plan').payload({ root: 'C:/w', rule_ids: ['a'], agent: 'claude', project_ids: ['p1'] }), { rule_ids: ['a'], agent: 'claude', project_ids: ['p1'] });
+assert.deepEqual(R('runs').payload({ root: 'C:/w' }), { limit: 100 });
+assert.deepEqual(R('author').payload({ root: 'C:/w', description: 'check docs', agent: 'codex' }), { description: 'check docs', agent: 'codex' });
+assert.deepEqual(COMMANDS['vyasa:rule-start'].payload({ plan_id: 'abc' }), { plan_id: 'abc' });
+for (const [c, bad] of [['list', null], ['list', {}], ['list', { root: '' }], ['get', { root: 'C:/w' }], ['get', { root: 'C:/w', id: 'x'.repeat(65) }], ['approve', { root: 'C:/w', id: 'a' }],
+  ['save', { root: 'C:/w', rule: 'text' }], ['save', { root: 'C:/w', rule: [] }], ['plan', { root: 'C:/w', rule_ids: [], agent: 'claude' }], ['plan', { root: 'C:/w', rule_ids: ['a'], agent: 'Bad Agent' }],
+  ['plan', { root: 'C:/w', rule_ids: ['a'], agent: 'claude', project_ids: [] }], ['author', { root: 'C:/w', description: '' }], ['author', { root: 'C:/w', description: 'x'.repeat(2001) }],
+  ['runs', { root: 'C:/w', limit: 0 }], ['runs', { root: 'C:/w', limit: 501 }]]) refused(() => R(c).payload(bad));
+refused(() => COMMANDS['vyasa:rule-start'].payload({}));

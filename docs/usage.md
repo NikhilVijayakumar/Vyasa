@@ -134,6 +134,17 @@ In the desktop application, **Analysis** shows the whole workspace from several 
 
 If a banner says some facts are not read yet, scan: git activity and the knowledge check appear after the first scan with this version. Nothing leaves your machine, and cost is an estimate, not billing. The backend side is in `docs/cli-queries.md`.
 
+## 6b. Workspace rules judged by an agent
+
+Besides the fixed health rules, each workspace can have **rules of its own** that need judgement (for example "the documentation matches the code"). Open a workspace; the **Workspace rules** panel is under its name.
+
+1. **Write or draft a rule.** *New rule* opens the editor: a title, a severity, optional text on which repositories it is for, and 1 to 12 ordered **steps**, each a task for the agent and the skill it follows. The **Workflow** beside the form draws the steps as a flow. Or choose *Draft with an agent*, describe what to check, and the agent opens in a terminal, drafts it and hands it back as a draft.
+2. **Approve it.** A rule has no effect until you press **Approve**, which names the version you are approving (the first characters of its hash). Any change to the rule, by you or by anything else, makes it a draft again; approve the new version.
+3. **Run it.** *Run rules* shows what would run (rules × repositories, the agent, how many are skipped because their result is still fresh) and **nothing starts until you confirm**. The agent then opens in each repository's folder in turn, in the Work screen, with its own permission prompts visible. It reads its task and hands its answer back through the Vyasa command line, so it writes nothing in the repository. The header shows the queue and **Cancel**.
+4. **Read the results.** Analysis has a **Workspace rules** tab (verdict per repository with the agent's findings, and recent runs), and an approved rule also appears in **Health** next to the fixed ones. Results are advice **made by an agent** and are never marked verified. A result is **stale** when the repository has had commits since, and **outdated** when the rule changed since; both count as unknown, as does a repository never run.
+
+Rules, approvals and results stay on this machine, in Vyasa's data folder, never in a workspace or repository. Repository content is read by the agent you choose and sent to its model. The command line side is in `docs/cli-queries.md`.
+
 ## 7. What is not provided yet
 
 - Google Sheets synchronization and GitHub or Bitbucket discovery (later phases).

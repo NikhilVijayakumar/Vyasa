@@ -5,6 +5,8 @@ import { AgentBar, TerminalPanel, on, type Checkout } from './terminal';
 import { AnalysisShell } from './analysis/AnalysisShell';
 import { ProjectFilterFields } from './analysis/filter-fields';
 import { ActivityWindow } from './analysis/ActivityWindow';
+import { RulesPanel } from './rules/RulesPanel';
+import { useRuleQueue } from './rules/queue';
 import { DataTable, ThemeToggle, useLanguage, useTheme } from '@nikhilvijayakumar/prati';
 import {
   Alert, AppBar, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent,
@@ -81,7 +83,8 @@ export function Desktop(): React.JSX.Element {
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const searchRequest = useRef(0);
   const [scanOpen, setScanOpen] = useState(false);
-  const [analysisRefresh, setAnalysisRefresh] = useState(0);   // bumped after a scan so the open Analysis area reloads its facts
+  const [analysisRefresh, setAnalysisRefresh] = useState(0);
+  const ruleQueue = useRuleQueue(() => setAnalysisRefresh((n) => n + 1));   // bumped after a scan so the open Analysis area reloads its facts
   const [scanProgress, setScanProgress] = useState<{ roots_done: number; roots_total: number } | null>(null);
   const [projectScanOpen, setProjectScanOpen] = useState(false);
   const [projectScanSupported, setProjectScanSupported] = useState(false);
@@ -293,7 +296,10 @@ export function Desktop(): React.JSX.Element {
     <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
       <AppBar position="static" color="transparent" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
         <Toolbar><Typography variant="body2" color="text.secondary">{t['app.tagline']}</Typography>
-          <Box sx={{ flex: 1 }} /><Chip size="small" label={statusState.data?.meta?.freshness || t['common.unknown']} /><ThemeToggle themeContext={themeContext} />
+          <Box sx={{ flex: 1 }} />{ruleQueue.state && <Stack direction="row" spacing={1} alignItems="center" sx={{ mr: 2 }} role="status">
+            <Chip size="small" color="primary" label={`${t['rules.queue']}: ${ruleQueue.state.message}${ruleQueue.state.left ? ` · ${t['rules.queueLeft'].replace('{n}', String(ruleQueue.state.left))}` : ''}`} />
+            {ruleQueue.state.label && <Button size="small" color="error" onClick={ruleQueue.cancel}>{t['rules.cancelQueue']}</Button>}
+          </Stack>}<Chip size="small" label={statusState.data?.meta?.freshness || t['common.unknown']} /><ThemeToggle themeContext={themeContext} />
         </Toolbar>
       </AppBar>
       <Box component="main" sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 3, display: page === 'work' ? 'none' : 'block' }}>
@@ -349,6 +355,7 @@ export function Desktop(): React.JSX.Element {
               </Stack>; })()}
               {capabilities.workspace_settings && <ActivityWindow root={workspace} days={workspaces.find((w) => w.root === workspace)?.activity_days ?? 14} onSaved={() => { loadStatus(); setAnalysisRefresh((n) => n + 1); }} />}
             </Paper>
+            {capabilities.workspace_rules && <RulesPanel root={workspace} queue={{ startQueue: ruleQueue.startQueue, watchAuthor: ruleQueue.watchAuthor, busy: ruleQueue.state !== null }} onChanged={() => setAnalysisRefresh((n) => n + 1)} />}
             <Paper variant="outlined" sx={{ p: 2 }}>
               <Typography variant="h6">{t['workspace.projects']}</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{t['workspace.projectsHint']}</Typography>

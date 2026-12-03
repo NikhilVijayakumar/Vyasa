@@ -11,9 +11,12 @@ import { NO_FILTERS, filterPayload, isEmpty, loadSaved, type Filters } from './m
 import { loadRows, type Invoke, type Loaded } from './rows';
 import { ActivityTab, GroupsTab, HealthTab, LocalOnly, ORIGIN_MODES, OverviewTab, PracticesTab, StackTab, WORKSPACE_MODES } from './tabs';
 import { UsageTab } from './UsageTab';
+import { RulesTab } from '../rules/RulesTab';
+import { toHealthRules, type RuleResult, type WorkspaceRule } from '../rules/model';
 
 const ipc = new IpcService();
-const TABS = ['overview', 'health', 'stack', 'origin', 'practices', 'activity', 'workspace', 'usage'] as const;
+const BASE_TABS = ['overview', 'health', 'stack', 'origin', 'practices', 'activity', 'workspace', 'usage'] as const;
+type TabId = typeof BASE_TABS[number] | 'rules';
 
 /** The Analysis area: one filter panel, one set of fact rows, and the perspectives over them. */
 export function AnalysisShell({ capabilities, workspaces, technologies, technologiesDisabled, onScan, refreshKey }: {
@@ -31,8 +34,19 @@ export function AnalysisShell({ capabilities, workspaces, technologies, technolo
   const drillRef = useRef<HTMLDivElement>(null);
   const known = Object.keys(capabilities).length > 0;
   const facts = Boolean(capabilities.repo_analysis);
-  const id = TABS[tab];
-  const needsRows = id !== 'usage';
+  const TABS: readonly TabId[] = capabilities.workspace_rules ? [...BASE_TABS.slice(0, 7), 'rules', 'usage'] : BASE_TABS;
+  const id = TABS[tab] ?? 'overview';
+  const [workspaceRules, setWorkspaceRules] = useState<ReturnType<typeof toHealthRules>>([]);
+  useEffect(() => {
+    if (!capabilities.workspace_rules) { setWorkspaceRules([]); return; }
+    let live = true;
+    void Promise.all(workspaces.map(async (w) => {
+      const [list, found] = await Promise.all([ipc.invoke<{ data: { rules: WorkspaceRule[] } }>('vyasa:rule-list', { root: w.root }), ipc.invoke<{ data: { results: RuleResult[] } }>('vyasa:rule-results', { root: w.root })]);
+      return toHealthRules(w.root, list.data?.data?.rules ?? [], found.data?.data?.results ?? []);
+    })).then((all) => { if (live) setWorkspaceRules(all.flat()); });
+    return () => { live = false; };
+  }, [capabilities.workspace_rules, workspaces, refreshKey]);
+  const needsRows = id !== 'usage' && id !== 'rules';
   const key = JSON.stringify([filterPayload(filters), refreshKey, retry, facts]);
 
   useEffect(() => {
@@ -48,7 +62,7 @@ export function AnalysisShell({ capabilities, workspaces, technologies, technolo
   const rows = loaded?.rows ?? [];
   const meta = useMemo(() => new Map<string, Meta>(technologies.map((x) => [x.key, { key: x.key, name: x.name, category: x.category, stack: x.stack }])), [technologies]);
   const context = useMemo(() => makeContext(loaded?.now ?? new Date(), technologies), [loaded, technologies]);
-  const summary = useMemo(() => summarize(rows, context), [loaded, context]);
+  const summary = useMemo(() => summarize(rows, context, workspaceRules), [loaded, context, workspaceRules]);
   const ctx: Ctx = useMemo(() => ({
     rows, byId: new Map(rows.map((r) => [r.project_id, r])), summary, now: context.now, meta, isUi: (row) => isUi(row, context), stackKnown: stackKnown(meta),
     open: (title, ids, ruleId) => { setDrill({ title, ids, ruleId }); setTimeout(() => drillRef.current?.scrollIntoView?.({ block: 'nearest' }), 0); },
@@ -64,6 +78,7 @@ export function AnalysisShell({ capabilities, workspaces, technologies, technolo
     if (loaded.error && !rows.length) return <Alert severity="error" action={<Button color="inherit" onClick={() => setRetry((n) => n + 1)}>{t['common.retry']}</Button>}>{loaded.error}</Alert>;
     if (!rows.length) return <Stack spacing={1} alignItems="flex-start"><Typography color="text.secondary">{isEmpty(filters) ? t['dash.noRepos'] : t['dash.noMatch']}</Typography>{!isEmpty(filters) && <Button onClick={() => setFilters(NO_FILTERS)}>{t['analysis.clear']}</Button>}</Stack>;
     switch (id) {
+      case 'rules': return null;
       case 'overview': return <OverviewTab ctx={ctx} usageEnabled={Boolean(capabilities.agent_usage)} openUsage={() => setTab(TABS.indexOf('usage'))} />;
       case 'health': return <HealthTab ctx={ctx} />;
       case 'stack': return <StackTab ctx={ctx} />;
@@ -84,6 +99,6 @@ export function AnalysisShell({ capabilities, workspaces, technologies, technolo
     {needsRows && loaded?.error && rows.length > 0 && <Alert severity="error">{loaded.error}</Alert>}
     <Tabs value={tab} onChange={(_e, v: number) => { setTab(v); setDrill(null); }} variant="scrollable" aria-label={t['nav.analysis']}>{TABS.map((x) => <Tab key={x} label={t['dash.tab.' + x]} />)}</Tabs>
     <div ref={drillRef}>{needsRows && drill && <DrillList title={drill.title} ids={drill.ids} ruleId={drill.ruleId} ctx={ctx} onClose={() => setDrill(null)} />}</div>
-    {id === 'usage' ? <UsageTab filters={filters} capabilities={capabilities} workspaces={workspaces} technologies={technologies} onClearFilters={() => setFilters(NO_FILTERS)} /> : body()}
+    {id === 'rules' ? <RulesTab workspaces={workspaces} names={new Map(rows.map((r) => [r.project_id, r.display_name]))} refreshKey={refreshKey} /> : id === 'usage' ? <UsageTab filters={filters} capabilities={capabilities} workspaces={workspaces} technologies={technologies} onClearFilters={() => setFilters(NO_FILTERS)} /> : body()}
   </Stack>;
 }

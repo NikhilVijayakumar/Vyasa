@@ -41,6 +41,31 @@ const activityDays = (input: unknown): Payload => {
   return { root, days };
 };
 
+/** Workspace rules: every request names a workspace root; the backend validates the rest. */
+const ruleText = (value: unknown, max: number): value is string => typeof value === 'string' && value.length > 0 && value.length <= max;
+const ruleRequest = (message: string, build: (o: Record<string, unknown>) => Payload | null) => (input: unknown): Payload => {
+  const o = object(input, message);
+  return ruleText(o.root, 500) ? (build(o) ?? bad(message)) : bad(message);
+};
+const ruleIds = (value: unknown): value is string[] => Array.isArray(value) && value.length > 0 && value.length <= 50 && value.every((v) => ruleText(v, 64));
+const AGENT_ID = /^[a-z0-9_-]{1,40}$/;
+const RULE_COMMANDS: Record<string, Command> = {
+  'vyasa:rule-list': { action: 'rule.list', payload: ruleRequest('Invalid rules request.', () => ({})) },
+  'vyasa:rule-get': { action: 'rule.get', payload: ruleRequest('Invalid rule request.', (o) => (ruleText(o.id, 64) ? { id: o.id } : null)) },
+  'vyasa:rule-save': { action: 'rule.save', payload: ruleRequest('Invalid rule.', (o) => (o.rule && typeof o.rule === 'object' && !Array.isArray(o.rule) ? { rule: o.rule } : null)) },
+  'vyasa:rule-delete': { action: 'rule.delete', payload: ruleRequest('Invalid rule request.', (o) => (ruleText(o.id, 64) ? { id: o.id } : null)) },
+  'vyasa:rule-approve': { action: 'rule.approve', payload: ruleRequest('Invalid approval request.', (o) => (ruleText(o.id, 64) && ruleText(o.hash, 128) ? { id: o.id, hash: o.hash } : null)) },
+  'vyasa:rule-author': { action: 'rule.author.start', payload: ruleRequest('Describe the rule in 1 to 2000 characters.', (o) => (ruleText(o.description, 2000) && (o.agent === undefined || (typeof o.agent === 'string' && AGENT_ID.test(o.agent))) ? { description: o.description, ...(o.agent ? { agent: o.agent } : {}) } : null)) },
+  'vyasa:rule-plan': { action: 'rule.run.plan', payload: ruleRequest('Invalid run plan.', (o) => (ruleIds(o.rule_ids) && typeof o.agent === 'string' && AGENT_ID.test(o.agent)
+    && (o.project_ids === undefined || (Array.isArray(o.project_ids) && o.project_ids.length > 0 && o.project_ids.length <= 5000 && o.project_ids.every((v) => ruleText(v, 200))))
+    ? { rule_ids: o.rule_ids, agent: o.agent, ...(o.project_ids ? { project_ids: o.project_ids } : {}) } : null)) },
+  'vyasa:rule-start': { action: 'rule.run.start', payload: (input) => { const { plan_id } = object(input, 'Invalid plan.'); return ruleText(plan_id, 64) ? { plan_id } : bad('Invalid plan.'); } },
+  'vyasa:rule-next': { action: 'rule.run.next', payload: ruleRequest('Invalid request.', () => ({})) },
+  'vyasa:rule-cancel': { action: 'rule.run.cancel', payload: ruleRequest('Invalid request.', () => ({})) },
+  'vyasa:rule-runs': { action: 'rule.run.list', payload: ruleRequest('Invalid request.', (o) => (o.limit === undefined ? { limit: 100 } : Number.isInteger(o.limit) && (o.limit as number) >= 1 && (o.limit as number) <= 500 ? { limit: o.limit } : null)) },
+  'vyasa:rule-results': { action: 'rule.results', payload: ruleRequest('Invalid request.', () => ({})) }
+};
+
 /** Where a project came from. The backend cannot tell GitHub Enterprise from another self-hosted server: both are 'other'. */
 const ORIGINS = ['github', 'gitlab', 'bitbucket', 'other', 'local'];
 
@@ -127,5 +152,6 @@ export const COMMANDS: Record<string, Command> = {
   'analysis:repos': { action: 'analysis.repos', payload: analysisRepos },
   'usage:refresh': { action: 'usage.refresh', payload: none },
   'usage:summary': { action: 'usage.summary', payload: none },
-  'usage:query': { action: 'usage.query', payload: usageQuery }
+  'usage:query': { action: 'usage.query', payload: usageQuery },
+  ...RULE_COMMANDS
 };

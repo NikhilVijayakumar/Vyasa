@@ -93,14 +93,14 @@ export const RULES: Rule[] = [
 ];
 
 export type Results = Record<string, Verdict>;
-export function evaluate(row: Row, ctx: Context): Results {
-  return Object.fromEntries(RULES.map((rule) => [rule.id, rule.evaluate(row, ctx)]));
+export function evaluate(row: Row, ctx: Context, rules: Rule[] = RULES): Results {
+  return Object.fromEntries(rules.map((rule) => [rule.id, rule.evaluate(row, ctx)]));
 }
 
 /** Share of passed rules among the known, applicable action and attention rules, as a whole percent; null when none is known. */
-export function score(results: Results): { percent: number | null; passed: number; failed: number; failing: string[] } {
+export function score(results: Results, rules: Rule[] = RULES): { percent: number | null; passed: number; failed: number; failing: string[] } {
   let passed = 0; const failing: string[] = [];
-  for (const rule of RULES) {
+  for (const rule of rules) {
     if (rule.severity === 'info') continue;
     const v = results[rule.id];
     if (v === 'pass') passed++; else if (v === 'fail') failing.push(rule.id);
@@ -117,22 +117,24 @@ export interface Summary {
   why: (projectId: string, ruleId: string) => string;
 }
 
-export function summarize(rows: Row[], ctx: Context): Summary {
+/** `extra` are rules added to the fixed ones (a workspace's own rules): they are rolled up and scored like the others. */
+export function summarize(rows: Row[], ctx: Context, extra: Rule[] = []): Summary {
+  const all = [...RULES, ...extra];
   const results = new Map<string, Results>(); const scores = new Map<string, number | null>(); const byId = new Map(rows.map((r) => [r.project_id, r]));
-  const perRule: RuleSummary[] = RULES.map((rule) => ({ rule, fail: 0, pass: 0, unknown: 0, na: 0, failIds: [], unknownIds: [] }));
+  const perRule: RuleSummary[] = all.map((rule) => ({ rule, fail: 0, pass: 0, unknown: 0, na: 0, failIds: [], unknownIds: [] }));
   const needsAction: string[] = [];
   for (const row of rows) {
-    const r = evaluate(row, ctx);
-    results.set(row.project_id, r); scores.set(row.project_id, score(r).percent);
+    const r = evaluate(row, ctx, all);
+    results.set(row.project_id, r); scores.set(row.project_id, score(r, all).percent);
     perRule.forEach((s) => {
       const v = r[s.rule.id];
       if (v === 'fail') { s.fail++; s.failIds.push(row.project_id); } else if (v === 'pass') s.pass++; else if (v === 'unknown') { s.unknown++; s.unknownIds.push(row.project_id); } else s.na++;
     });
-    if (RULES.some((rule) => rule.severity === 'action' && r[rule.id] === 'fail')) needsAction.push(row.project_id);
+    if (all.some((rule) => rule.severity === 'action' && r[rule.id] === 'fail')) needsAction.push(row.project_id);
   }
   const values = [...scores.values()].filter((v): v is number => v !== null);
   const why = (projectId: string, ruleId: string): string => {
-    const row = byId.get(projectId); const rule = RULES.find((x) => x.id === ruleId); const verdict = results.get(projectId)?.[ruleId];
+    const row = byId.get(projectId); const rule = all.find((x) => x.id === ruleId); const verdict = results.get(projectId)?.[ruleId];
     return row && rule && (verdict === 'fail' || verdict === 'unknown') ? rule.why(row, ctx, verdict) : '';
   };
   return { perRule, results, scores, needsAction, averageHealth: values.length ? Math.round(values.reduce((a, b) => a + b, 0) / values.length) : null, why };
