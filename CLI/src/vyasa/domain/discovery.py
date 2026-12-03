@@ -38,9 +38,13 @@ DISCOVERY_EXCLUSIONS: frozenset[str] = frozenset(
 
 # A directory holding one of these files is a project even without Git. Names compare case-insensitively.
 DISCOVERY_MARKERS: frozenset[str] = frozenset(
-    {"pyproject.toml", "requirements.txt", "setup.py", "package.json", "cargo.toml", "go.mod"}
+    {"pyproject.toml", "requirements.txt", "setup.py", "package.json", "cargo.toml", "go.mod", "project.godot", "pom.xml",
+     "build.gradle", "build.gradle.kts", "gemfile", "composer.json", "pubspec.yaml", "package.swift"}
 )
-DISCOVERY_MARKER_SUFFIXES: tuple[str, ...] = (".uproject",)
+DISCOVERY_MARKER_SUFFIXES: tuple[str, ...] = (".uproject", ".sln")
+# A Unity project: these two folders and the version file inside the second. Recorded as the version file path.
+UNITY_FOLDERS: tuple[str, str] = ("assets", "projectsettings")
+UNITY_VERSION_FILE = "ProjectSettings/ProjectVersion.txt"
 
 
 @dataclass(frozen=True)

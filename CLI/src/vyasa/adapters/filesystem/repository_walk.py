@@ -29,6 +29,8 @@ from vyasa.domain.discovery import (
     KIND_SUBMODULE,
     MALFORMED,
     SKIPPED_BY_POLICY,
+    UNITY_FOLDERS,
+    UNITY_VERSION_FILE,
     Candidate,
     DiscoveryOptions,
 )
@@ -87,11 +89,19 @@ def classify_git_entry(directory: str, markers: tuple[str, ...] = (), limits: Re
     )
 
 
-def _markers(filenames: list[str], options: DiscoveryOptions) -> tuple[str, ...]:
+def _markers(filenames: list[str], options: DiscoveryOptions, dirpath: str = "", dirnames: list[str] = ()) -> tuple[str, ...]:
     names = {name.casefold() for name in options.markers}
-    return tuple(
-        sorted(f for f in filenames if f.casefold() in names or f.casefold().endswith(options.marker_suffixes))
-    )
+    found = [f for f in filenames if f.casefold() in names or f.casefold().endswith(options.marker_suffixes)]
+    unity = _unity(dirpath, dirnames)
+    return tuple(sorted([*found, *([unity] if unity else [])]))
+
+
+def _unity(dirpath: str, dirnames: list[str]) -> str | None:
+    """The Unity version file when both Unity folders are here and the file exists: names plus one existence check, nothing is opened."""
+    lowered = {name.casefold(): name for name in dirnames}
+    if not all(folder in lowered for folder in UNITY_FOLDERS):
+        return None
+    return UNITY_VERSION_FILE if os.path.isfile(os.path.join(dirpath, lowered[UNITY_FOLDERS[1]], "ProjectVersion.txt")) else None
 
 
 def _child_git(dirpath: str, dirnames: list[str], excluded: set[str]) -> str | None:
@@ -126,7 +136,7 @@ def find_repositories(root: Path | str, options: DiscoveryOptions) -> Findings:
 
     for dirpath, dirnames, filenames in os.walk(top, topdown=True, onerror=unreadable, followlinks=False):
         inherited = active.pop(dirpath, ())
-        markers = _markers(filenames, options)
+        markers = _markers(filenames, options, dirpath, dirnames)
         found: Candidate | None = None
         if GIT in dirnames or GIT in filenames:
             found = classify_git_entry(dirpath, markers, options.report_limits)

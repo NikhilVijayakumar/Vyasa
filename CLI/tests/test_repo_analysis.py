@@ -230,3 +230,23 @@ def test_the_new_markers_are_in_the_row(db):
     store(db, make_run([fact("ui", markers=("e2e_tests", "ui_mockups"))]))
     r = rows(db)["ui"]
     assert r["markers"]["e2e_tests"] is True and r["markers"]["ui_mockups"] is True
+
+
+def test_engine_projects_without_git_are_discovered_scanned_and_recognised(tmp_path):
+    """Godot, Unity and Unreal folders with no Git reach the facts, with their engine detected."""
+    from vyasa.adapters.cli.main import main
+
+    root, home = tmp_path / "ws", tmp_path / "home"
+    for name, files in {"game": ["project.godot", "player.gd"], "sim": ["Assets/a.txt", "ProjectSettings/ProjectVersion.txt"], "shooter": ["Tantra.uproject", "Source/a.cpp"], "notes": ["README.md"]}.items():
+        for f in files:
+            (root / name / f).parent.mkdir(parents=True, exist_ok=True)
+            (root / name / f).write_text("x")
+    home.mkdir()
+    (home / "config.toml").write_text(f'[workspace]\nroots = ["{root.as_posix()}"]\n')
+    env = {"VYASA_HOME": str(home)}
+    assert main(["scan"], env, io.StringIO(), io.StringIO()) == 0
+    got = {r["display_name"]: r for r in operations.analysis_repos(env)["data"]["repos"]}
+    assert set(got) == {"game", "sim", "shooter"}                               # a folder with only a README is not a project
+    assert [got[n]["technologies"] for n in ("game", "sim", "shooter")] == [["godot"], ["unity"], ["unreal"]]
+    assert "GDScript" in got["game"]["languages"] and got["game"]["primary_language"] == "GDScript"
+    assert all(r["git_status"] == "none" and r["provider"] == "none" for r in got.values())
