@@ -16,7 +16,7 @@ from typing import TextIO
 
 from vyasa import __version__
 from vyasa.adapters.sqlite.database import open_index
-from vyasa.application import operations, profile_context
+from vyasa.application import analysis, operations, profile_context
 from vyasa.application.operations import selected_root
 from vyasa.application import query as queries
 from vyasa.application.configuration.workspace import load_workspace_config, check_roots, data_directory
@@ -152,7 +152,7 @@ def indexed_query(args: argparse.Namespace, environ: Mapping[str, str], out: Tex
             out.write(json.dumps({"error": {"code": error.code, "message": str(error).split(": ", 1)[-1]}}) + "\n")
             return INDEX
     workspace = None
-    if args.operation == "workspaces" or (args.operation == "search" and args.workspace is not None):
+    if args.operation == "workspaces" or (args.operation in ("search", "analysis") and args.workspace is not None):
         try:
             config = load_workspace_config(None, environ)
             if isinstance(config, NotConfigured):
@@ -171,6 +171,8 @@ def indexed_query(args: argparse.Namespace, environ: Mapping[str, str], out: Tex
             result = operations.read(environ, queries.search_projects, query=args.query, technology=args.technology,
                                      limit=args.limit, cursor=args.cursor, workspace=workspace, activity=args.activity,
                                      sort_order=args.sort)
+        elif args.operation == "analysis":
+            result = operations.read(environ, analysis.list_repos, workspace=workspace, limit=args.limit, cursor=args.cursor)
         elif args.operation == "project":
             result = operations.get_project(environ, args.project_id)
         elif args.operation == "dependencies":
@@ -212,6 +214,11 @@ def main(argv: Sequence[str] | None = None, environ: Mapping[str, str] | None = 
     workspace_commands = workspace_parser.add_subparsers(dest="workspace_operation", required=True)
     add_parser = workspace_commands.add_parser("add")
     add_parser.add_argument("--root", required=True)
+    remove_parser = workspace_commands.add_parser("remove", help="stop tracking a workspace root (the folder and its data are kept)")
+    remove_parser.add_argument("--root", required=True)
+    days_parser = workspace_commands.add_parser("set-activity-days", help="set the activity window of a workspace, in days")
+    days_parser.add_argument("--root", required=True)
+    days_parser.add_argument("--days", required=True, type=int)
     set_name_parser = workspace_commands.add_parser("set-name")
     set_name_parser.add_argument("--root", required=True)
     set_name_parser.add_argument("--name", required=True)
@@ -220,6 +227,15 @@ def main(argv: Sequence[str] | None = None, environ: Mapping[str, str] | None = 
     activity_parser = project_ops.add_parser("set-activity")
     activity_parser.add_argument("--project", required=True)
     activity_parser.add_argument("--activity", required=True)
+    usage_parser = commands.add_parser("usage", help="agent token usage from local logs")
+    usage_ops = usage_parser.add_subparsers(dest="usage_operation", required=True)
+    usage_ops.add_parser("refresh", help="read the agent logs into the index")
+    usage_ops.add_parser("summary", help="totals, per-agent status and last refresh")
+    usage_query = usage_ops.add_parser("query", help="group usage")
+    usage_query.add_argument("--group-by", required=True)
+    for flag in ("from", "to", "agent", "workspace", "cursor"):
+        usage_query.add_argument("--" + flag)
+    usage_query.add_argument("--limit", type=int, default=50)
     query_parser = commands.add_parser("query", help="query the existing index as JSON without scanning")
     query_operations = query_parser.add_subparsers(dest="operation", required=True)
     query_operations.add_parser("version", help="report the installed backend version")
@@ -235,6 +251,10 @@ def main(argv: Sequence[str] | None = None, environ: Mapping[str, str] | None = 
     search_parser.add_argument("--workspace")
     search_parser.add_argument("--limit", type=int, default=20)
     search_parser.add_argument("--cursor")
+    analysis_parser = query_operations.add_parser("analysis", help="one fact row per project for workspace analysis")
+    analysis_parser.add_argument("--workspace")
+    analysis_parser.add_argument("--limit", type=int, default=200)
+    analysis_parser.add_argument("--cursor")
     for name in ("project", "dependencies", "context", "report"):
         operation = query_operations.add_parser(name)
         operation.add_argument("project_id")
@@ -279,6 +299,22 @@ def main(argv: Sequence[str] | None = None, environ: Mapping[str, str] | None = 
         except IndexStoreError as error:
             out.write(json.dumps({"error": {"code": error.code, "message": str(error)}}) + "\n")
             return INDEX
+    if args.command == "usage":
+        env = os.environ if environ is None else environ
+        try:
+            if args.usage_operation == "refresh":
+                result = operations.usage_refresh(env)
+            elif args.usage_operation == "summary":
+                result = operations.usage_summary(env)
+            else:
+                result = operations.usage_query(env, group_by=args.group_by, limit=args.limit, cursor=args.cursor,
+                                                workspace=args.workspace, **{"from": args.__dict__["from"], "to": args.to, "agent": args.agent})
+            out.write(json.dumps(result) + chr(10))
+            return OK
+        except (IndexStoreError, ConfigError) as error:
+            code = error.code if isinstance(error, IndexStoreError) else INVALID_INPUT
+            out.write(json.dumps({"error": {"code": code, "message": str(error).split(": ", 1)[-1]}}) + chr(10))
+            return INDEX
     if args.command == "workspace":
         if args.workspace_operation == "add":
             try:
@@ -286,6 +322,20 @@ def main(argv: Sequence[str] | None = None, environ: Mapping[str, str] | None = 
                 return OK
             except (IndexStoreError, ConfigError) as error:
                 out.write(json.dumps({"error": {"code": INVALID_INPUT, "message": str(error)}}) + "\n")
+                return INDEX
+        if args.workspace_operation == "remove":
+            try:
+                out.write(json.dumps(operations.workspace_remove(os.environ if environ is None else environ, args.root)) + "\n")
+                return OK
+            except (IndexStoreError, ConfigError) as error:
+                out.write(json.dumps({"error": {"code": INVALID_INPUT, "message": str(error)}}) + "\n")
+                return INDEX
+        if args.workspace_operation == "set-activity-days":
+            try:
+                out.write(json.dumps(operations.workspace_set_activity_days(os.environ if environ is None else environ, args.root, args.days)) + chr(10))
+                return OK
+            except (IndexStoreError, ConfigError) as error:
+                out.write(json.dumps({"error": {"code": error.code if isinstance(error, IndexStoreError) else INVALID_INPUT, "message": str(error).split(": ", 1)[-1]}}) + chr(10))
                 return INDEX
         return name_workspace(args.root, args.name, os.environ if environ is None else environ, out)
     if args.command == "profile-context":

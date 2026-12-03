@@ -822,3 +822,36 @@ def test_config_files_are_opened_but_nothing_else_beyond_pointers(tmp_path, monk
     monkeypatch.setattr(builtins, "open", recording)
     run(tmp_path)
     assert sorted(opened) == [".git", "config"]
+
+
+# -- more project markers (Godot, Unity, Java, Ruby, PHP, Dart, Swift, .NET) -------------------
+
+NEW_MARKERS = ["project.godot", "pom.xml", "build.gradle", "build.gradle.kts", "Gemfile", "composer.json", "pubspec.yaml", "Package.swift", "App.sln", "X.SLN"]
+
+
+@pytest.mark.parametrize("manifest", NEW_MARKERS)
+def test_the_newer_manifests_make_a_project_without_git(tmp_path, manifest):
+    touch(tmp_path, f"proj/{manifest}")
+    result = run(tmp_path)
+    assert kinds(result) == {"proj": "project"} and result.repositories[0].markers == (manifest,) and result.repositories[0].git is None
+
+
+def test_a_godot_project_is_listed_and_a_nested_manifest_is_not_a_second_project(tmp_path):
+    touch(tmp_path, "game/project.godot", "game/player.gd", "game/tools/package.json")
+    assert kinds(run(tmp_path)) == {"game": "project"}
+
+
+def test_a_unity_project_needs_its_folders_and_version_file(tmp_path):
+    touch(tmp_path, "unity/Assets/Scene.unity", "unity/ProjectSettings/ProjectVersion.txt", "folders/Assets/a.txt", "folders/ProjectSettings/b.txt", "lonely/ProjectSettings/ProjectVersion.txt")
+    result = run(tmp_path)
+    assert kinds(result) == {"unity": "project"} and result.repositories[0].markers == ("ProjectSettings/ProjectVersion.txt",)
+
+
+def test_unity_folder_names_are_matched_without_case(tmp_path):
+    touch(tmp_path, "u/assets/a.txt", "u/projectsettings/ProjectVersion.txt")
+    assert kinds(run(tmp_path)) == {"u": "project"}
+
+
+def test_compiler_and_build_files_that_live_in_vendored_code_are_not_markers(tmp_path):
+    touch(tmp_path, "lib/CMakeLists.txt", "lib/Makefile", "app/App.csproj")
+    assert run(tmp_path).repositories == ()

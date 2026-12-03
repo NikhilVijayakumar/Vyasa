@@ -23,6 +23,7 @@ class WalkResult:
     stopped_by: str | None
     files: tuple[str, ...] = ()  # the same files as ``names``, as relative POSIX paths
     directories: tuple[str, ...] = ()  # relative POSIX paths of directories found
+    newest: float | None = None  # newest file modification time (epoch seconds), times in the future ignored
 
 
 def walk_checkout(
@@ -46,6 +47,8 @@ def walk_checkout(
     directories: list[str] = []
     entries = 0
     cause: str | None = None
+    newest: float | None = None
+    ceiling = time.time() + 86_400  # a modification time more than a day ahead is a clock error, not activity
 
     def first(reason: str) -> None:
         nonlocal cause
@@ -81,10 +84,16 @@ def walk_checkout(
                 break
             names.append(name)
             files.append(prefix + name)
+            try:
+                changed = os.lstat(os.path.join(dirpath, name)).st_mtime  # lstat: a link is not followed
+            except OSError:
+                changed = None
+            if changed is not None and changed <= ceiling and (newest is None or changed > newest):
+                newest = changed
         entries += len(kept)
         if over or entries > limits.max_entries:
             first("entries")
             break
         directories.extend(prefix + name for name in listed)
 
-    return WalkResult(names=tuple(names), stopped_by=cause, files=tuple(files), directories=tuple(directories))
+    return WalkResult(names=tuple(names), stopped_by=cause, files=tuple(files), directories=tuple(directories), newest=newest)

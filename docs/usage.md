@@ -121,6 +121,19 @@ Safety rules the scan applies to both files: text only, size-capped, never read 
 
 To refresh after the repository changes, have the agent update the files, commit, and run `vyasa scan` again.
 
+## 6a. Analysis of the whole workspace
+
+In the desktop application, **Analysis** shows the whole workspace from several angles. The **Filters** button (closed by default) narrows every tab; **Save** keeps the filters on this machine, **Clear** removes them. Click any figure, bar or count to see the repositories behind it.
+
+- **Overview**: repositories, activity marks, how many need action, average health, the most frequent issues, adoption of README, documentation, tests, end-to-end tests, agent instructions, OpenSpec, a knowledge bundle and UI mockups, the stack, origin and recent agent usage. Every tile has a hint.
+- **Health**: fixed rules per repository. Select anywhere on a rule's row to see the repositories that fail it and, for each, why (for example "no commit or file change for 214 days (window 14)" or "no tests folder or test files found"); the unknown count lists those that could not be judged yet. Needs-action rules: empty repository, missing checkout, identity to review, incomplete scan. Attention rules: code without documentation or tests, no README, no agent instructions, local only, marked active but idle, marked inactive but recently active, both measured against the workspace's activity window. Info rules (they never lower health): documentation only, no OpenSpec, no knowledge bundle, no end-to-end tests, UI without mockups. A rule is *unknown*, never failed, when its facts are not known. Health is the share of passed rules among the known needs-action and attention rules.
+- **Stack**: the framework or engine each repository is built on (Electron, FastAPI, React, Godot, Unreal, ...), falling back to its main language; separate views for libraries and tools and for languages. A monorepo is one repository whose stack is the union of its components.
+- **Origin** (provider, host, organization, local only), **Practices** (a matrix; UI mockups apply only to repositories with a UI), **Activity** and **Workspace**.
+- **Activity** is decided by evidence, not by marking: a repository is *active* when its newest git commit or file change is within the **activity window** of its workspace, *inactive* when older, and *unknown* when nothing is recorded. The window is set per workspace on the workspace page (default **14 days**, 1 to 3650). Your own Active or Inactive mark on a project is an **override** that always wins; the Activity tab lists your marks next to what the evidence says and lets you clear them one by one or all at once. File times can move when a repository is pulled or restored, which is why every list says what decided the answer ("last commit 3 days ago", "last file change 20 days ago (window 14)").
+- **Usage**: tokens and an estimated cost of Claude Code, Codex and OpenCode per repository, agent, model, day and workspace. **Refresh usage** reads the agents' local logs. Usage in a folder that is not an indexed repository is *unmapped*. Antigravity is not read yet.
+
+If a banner says some facts are not read yet, scan: git activity and the knowledge check appear after the first scan with this version. Nothing leaves your machine, and cost is an estimate, not billing. The backend side is in `docs/cli-queries.md`.
+
 ## 7. What is not provided yet
 
 - Google Sheets synchronization and GitHub or Bitbucket discovery (later phases).

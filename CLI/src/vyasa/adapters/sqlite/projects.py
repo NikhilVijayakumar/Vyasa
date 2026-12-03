@@ -14,7 +14,7 @@ from vyasa.domain.discovery import Candidate
 from vyasa.domain.file_composition import documentation_only
 from vyasa.domain.frameworks import ECOSYSTEMS, Dependency, FrameworkReport
 from vyasa.domain.languages import LanguageOutcome
-from vyasa.domain.markers import MARKERS
+from vyasa.domain.markers import MARKER_SINCE, MARKERS
 from vyasa.domain.profile import ABSENT, PROFILE_PATH, ProfileResult
 from vyasa.domain.index import (
     ACTIVE,
@@ -164,12 +164,15 @@ def _store_languages(connection: sqlite3.Connection, checkout_id: int, outcome: 
     counts = outcome.composition
     observation = connection.execute(
         "INSERT INTO language_observations (checkout_id, run_id, observed_at, status, stopped_by, types_version, reason, duration_ms,"
-        " code_files, documentation_files, other_files, markers_version, frameworks_version)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        " code_files, documentation_files, other_files, markers_version, frameworks_version, git_status, last_commit_at, last_activity_at,"
+        " last_change_at)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (checkout_id, run_id, stamp, status, stopped, version, reason, round(outcome.seconds * 1000),
          *((counts.code, counts.documentation, counts.other) if counts and report else (None, None, None)),
          outcome.markers.rules_version if outcome.markers and report else None,
-         outcome.frameworks.registry_version if outcome.frameworks and report else None),
+         outcome.frameworks.registry_version if outcome.frameworks and report else None,
+         *((outcome.git.status, outcome.git.last_commit_at, outcome.git.last_activity_at) if outcome.git and report else (None, None, None)),
+         outcome.changed_at if report else None),
     ).lastrowid
     if report is not None and outcome.frameworks is not None:
         _store_frameworks(connection, observation, outcome.frameworks)
@@ -240,12 +243,16 @@ def _store_frameworks(connection: sqlite3.Connection, observation: int, found: F
             [(observation, manifest.path, d.name, d.constraint, d.scope) for d in unique.values()],
         )
     connection.executemany(
-        "INSERT INTO checkout_technologies (observation_id, key, scopes, manifests) VALUES (?, ?, ?, ?)",
-        [(observation, t.key, json.dumps(list(t.scopes)), json.dumps(list(t.manifests))) for t in found.technologies],
+        "INSERT INTO checkout_technologies (observation_id, key, scopes, manifests, detected_by) VALUES (?, ?, ?, ?, ?)",
+        [(observation, t.key, json.dumps(list(t.scopes)), json.dumps(list(t.manifests)), t.detected_by) for t in found.technologies],
     )
     connection.executemany(
         "INSERT INTO checkout_nested_manifests (observation_id, ecosystem, count) VALUES (?, ?, ?)",
         [(observation, ecosystem, count) for ecosystem, count in found.nested],
+    )
+    connection.executemany(
+        "INSERT INTO checkout_components (observation_id, path, ecosystem, status, reason) VALUES (?, ?, ?, ?, ?)",
+        [(observation, c.path, c.ecosystem, c.status, c.reason) for c in found.components],
     )
 
 
@@ -281,12 +288,19 @@ def checkout_frameworks(connection: sqlite3.Connection, checkout_id: int) -> dic
         {"ecosystem": e, "state": "detected" if manifests[e] else missing, "manifests": manifests[e], "nested_not_parsed": nested.get(e, 0)}
         for e in ECOSYSTEMS
     ]
+    # A read never migrates: an index below schema 16 has no detection source, and everything in it came from dependencies.
+    source = "detected_by" if connection.execute("PRAGMA user_version").fetchone()[0] >= 16 else "'dependency' AS detected_by"
     technologies = [
-        {"key": t["key"], "scopes": json.loads(t["scopes"]), "manifests": json.loads(t["manifests"])}
-        for t in connection.execute("SELECT key, scopes, manifests FROM checkout_technologies WHERE observation_id = ? ORDER BY key", (observation,))
+        {"key": t["key"], "scopes": json.loads(t["scopes"]), "manifests": json.loads(t["manifests"]), "detected_by": t["detected_by"]}
+        for t in connection.execute(f"SELECT key, scopes, manifests, {source} FROM checkout_technologies WHERE observation_id = ? ORDER BY key", (observation,))
     ]
+    # A read never migrates: an index below schema 17 has no component table.
+    components = [
+        {"path": c["path"], "ecosystem": c["ecosystem"], "status": c["status"], "reason": c["reason"]}
+        for c in connection.execute("SELECT path, ecosystem, status, reason FROM checkout_components WHERE observation_id = ? ORDER BY path", (observation,))
+    ] if connection.execute("PRAGMA user_version").fetchone()[0] >= 17 else []
     return {"status": row["status"], "registry_version": row["frameworks_version"], "stopped_by": row["stopped_by"],
-            "observed_at": row["observed_at"], "ecosystems": ecosystems, "technologies": technologies}
+            "observed_at": row["observed_at"], "ecosystems": ecosystems, "technologies": technologies, "components": components}
 
 
 def checkout_markers(connection: sqlite3.Connection, checkout_id: int) -> dict:
@@ -302,12 +316,12 @@ def checkout_markers(connection: sqlite3.Connection, checkout_id: int) -> dict:
         r["marker"]: r
         for r in connection.execute("SELECT marker, total, rules, paths FROM checkout_markers WHERE observation_id = ?", (row["observation_id"],))
     }
-    missing = "not_detected" if row["status"] == "complete" else "unknown"
     items = []
     for marker in MARKERS:
         hit = detected.get(marker)
         if hit is None:
-            items.append({"marker": marker, "state": missing})
+            known = row["status"] == "complete" and row["markers_version"] >= MARKER_SINCE.get(marker, 1)
+            items.append({"marker": marker, "state": "not_detected" if known else "unknown"})
             continue
         paths = json.loads(hit["paths"])
         items.append({"marker": marker, "state": "detected", "total": hit["total"], "rules": json.loads(hit["rules"]),

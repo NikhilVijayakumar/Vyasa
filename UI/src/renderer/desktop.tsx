@@ -2,25 +2,26 @@ import React, { useEffect, useRef, useState } from 'react';
 import { IpcService, useDataState, StateType } from '@nikhilvijayakumar/astra';
 import { Apps } from './apps';
 import { AgentBar, TerminalPanel, on, type Checkout } from './terminal';
+import { AnalysisShell } from './analysis/AnalysisShell';
+import { ProjectFilterFields } from './analysis/filter-fields';
+import { ActivityWindow } from './analysis/ActivityWindow';
 import { DataTable, ThemeToggle, useLanguage, useTheme } from '@nikhilvijayakumar/prati';
 import {
   Alert, AppBar, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent,
   DialogContentText, DialogTitle, Divider, List, ListItemButton, ListItemText, Paper,
-  Stack, Tab, Tabs, TextField, Toolbar, Typography, MenuItem, ListSubheader, Card, CardActionArea, CardContent
+  Stack, Tab, Tabs, TextField, Toolbar, Typography, MenuItem, Card, CardActionArea, CardContent
 } from '@mui/material';
 
 declare const __APP_VERSION__: string;
 interface Envelope<T> { schema_version: string; data: T; meta?: { freshness?: string } }
 interface ProjectSummary { project_id: string; display_name: string; state: string; activity?: string; languages: string[] }
 interface SearchResult { projects: ProjectSummary[]; page: { next_cursor?: string | null; has_more?: boolean } }
-interface ProjectDetail { project_id: string; display_name: string; state: string; activity?: string; checkouts: unknown[]; profile?: unknown; identity?: unknown; review_candidates?: unknown[] }
+interface ProjectDetail { project_id: string; display_name: string; state: string; activity?: string; activity_mark?: string | null; checkouts: unknown[]; profile?: unknown; identity?: unknown; review_candidates?: unknown[] }
 interface ScanResult { status: string; output: string; warning: string }
 interface ProjectScanResult { project_id: string; run_id: string; status: 'completed' | 'partial' | 'failed'; checkouts: { checkout_id: number; status: string; reason: string | null }[] }
-interface Workspace { root: string; status: string; name?: string | null }
-interface Technology { key: string; name: string; category: string; ecosystem: string }
+interface Workspace { root: string; status: string; name?: string | null; activity_days?: number }
+interface Technology { key: string; name: string; category: string; ecosystem: string; stack?: boolean }
 const ipc = new IpcService();
-/** Where a project came from. The backend cannot tell GitHub Enterprise from another self-hosted server: both are 'other'. */
-const ORIGINS: [string, string][] = [['github', 'GitHub'], ['gitlab', 'GitLab'], ['bitbucket', 'Bitbucket'], ['other', 'Other (GitHub Enterprise, self-hosted)'], ['local', 'Local (no hosted remote)']];
 interface ElectronBridge { electronAPI: { on: (event: string, listener: (data: unknown) => void) => () => void } }
 
 // A response for a previous selection must never overwrite the current project's state.
@@ -63,7 +64,7 @@ function DataBlock({ title, data }: { title: string; data: unknown }): React.JSX
 export function Desktop(): React.JSX.Element {
   const { literal: t } = useLanguage();
   const themeContext = useTheme();
-  const [page, setPage] = useState<'workspaces' | 'work' | 'apps' | 'technologies' | 'spec' | 'tokens' | 'settings'>('workspaces');
+  const [page, setPage] = useState<'workspaces' | 'work' | 'apps' | 'analysis' | 'settings'>('workspaces');
   const [query, setQuery] = useState('');
   const [technology, setTechnology] = useState('');
   const [workspace, setWorkspace] = useState('');
@@ -78,10 +79,13 @@ export function Desktop(): React.JSX.Element {
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const searchRequest = useRef(0);
   const [scanOpen, setScanOpen] = useState(false);
+  const [analysisRefresh, setAnalysisRefresh] = useState(0);   // bumped after a scan so the open Analysis area reloads its facts
   const [scanProgress, setScanProgress] = useState<{ roots_done: number; roots_total: number } | null>(null);
   const [projectScanOpen, setProjectScanOpen] = useState(false);
   const [projectScanSupported, setProjectScanSupported] = useState(false);
   const [projectScanResult, setProjectScanResult] = useState<ProjectScanResult | null>(null);
+  const [removeOpen, setRemoveOpen] = useState(false);
+  const [removeError, setRemoveError] = useState('');
   const [nameOpen, setNameOpen] = useState(false);
   const [nameInput, setNameInput] = useState('');
   const [nameError, setNameError] = useState('');
@@ -125,7 +129,7 @@ export function Desktop(): React.JSX.Element {
     void executeSearch(async () => {
       const result = await ipc.invoke<Envelope<SearchResult>>('vyasa:search', {
         query: query.trim() || undefined, technology: technology.trim() || undefined,
-        workspace: workspace || undefined, activity: activity || undefined, sort: sort || undefined, marker: page === 'spec' ? 'openspec_directory' : undefined, provider: origin || undefined, has_code: code ? code === 'yes' : undefined, has_documentation: docs ? docs === 'yes' : undefined, cursor
+        workspace: workspace || undefined, activity: activity || undefined, sort: sort || undefined, provider: origin || undefined, has_code: code ? code === 'yes' : undefined, has_documentation: docs ? docs === 'yes' : undefined, cursor
       });
       if (request === searchRequest.current && result.isSuccess && result.data) {
         const data = result.data.data;
@@ -148,10 +152,10 @@ export function Desktop(): React.JSX.Element {
     setProjectScanOpen(false);
   }, [selected]);
   useEffect(() => {
-    if (scanState.isSuccess && scanState.data) { setScanResult(scanState.data); loadStatus(); setItems([]); search(); }
+    if (scanState.isSuccess && scanState.data) { setScanResult(scanState.data); loadStatus(); setItems([]); search(); setAnalysisRefresh((n) => n + 1); }
   }, [scanState]);
   useEffect(() => {
-    if (projectScanState.isSuccess && projectScanState.data) { setProjectScanResult(projectScanState.data); loadStatus(); setItems([]); search(); }
+    if (projectScanState.isSuccess && projectScanState.data) { setProjectScanResult(projectScanState.data); loadStatus(); setItems([]); search(); setAnalysisRefresh((n) => n + 1); }
   }, [projectScanState]);
 
   const submitSearch = (): void => { setItems([]); setSelected(null); setNextCursor(null); search(); };
@@ -169,6 +173,13 @@ export function Desktop(): React.JSX.Element {
     setNameSaving(false);
     if (result.isSuccess) { setNameOpen(false); loadStatus(); }
     else setNameError(result.statusMessage || t['common.error']);
+  };
+  const removeWorkspace = async (): Promise<void> => {
+    const result = await ipc.invoke<Envelope<{ root: string }>>('vyasa:workspace-remove', { root: workspace });
+    if (result.isSuccess) {
+      setRemoveOpen(false); setWsDetail(false); setWorkspace(''); setSelected(null); setItems([]);
+      loadStatus(); setAnalysisRefresh((n) => n + 1);
+    } else setRemoveError(result.statusMessage || t['common.error']);
   };
   const openAdd = (): void => { setAddName(''); setAddPath(''); setAddError(''); setAddOpen(true); };
   const browseFolder = async (): Promise<void> => {
@@ -198,55 +209,29 @@ export function Desktop(): React.JSX.Element {
 
   const noIndex = (message?: string): boolean => /not available|run a scan|no configuration file/i.test(message || '');
   const workspaces = workspaceState.data?.data?.workspaces || [];
-  const pageTitle: Record<string, string> = { workspaces: 'nav.workspaces', work: 'nav.work', apps: 'nav.apps', technologies: 'nav.technologies', spec: 'nav.spec', tokens: 'nav.tokens', settings: 'nav.settings' };
+  const pageTitle: Record<string, string> = { workspaces: 'nav.workspaces', work: 'nav.work', apps: 'nav.apps', analysis: 'nav.analysis', settings: 'nav.settings' };
   // Any new terminal session (an agent from a project, or an app from Apps) moves the window to Work, where it runs.
   useEffect(() => on('terminal:opened', () => setPage('work')), []);
   const agentScope = selected && detail ? { projectId: selected, label: detail.display_name, checkouts: checkoutsState.data?.data?.checkouts || [] } : null;
   const NavItem = ({ id, indent }: { id: typeof page; indent?: boolean }): React.JSX.Element =>
     <ListItemButton selected={page === id} onClick={() => setPage(id)} sx={{ borderRadius: 1, pl: indent ? 4 : 2 }}><ListItemText primary={t['nav.' + id]} /></ListItemButton>;
 
-  const workspaceSelect = <TextField select size="small" label={t['workspace.select']} value={workspace} onChange={(e) => setWorkspace(e.target.value)} fullWidth>
-    <MenuItem value="">{t['workspace.all']}</MenuItem>
-    {workspaces.map((item) => <MenuItem key={item.root} value={item.root}>{workspaceLabel(item)}</MenuItem>)}
-  </TextField>;
   const projectItems = <>
     {searchState.state === StateType.LOADING && <CircularProgress size={22} sx={{ mt: 2 }} aria-label={t['common.loading']} />}
     {searchState.isError && !noIndex(searchState.statusMessage) && <Alert severity="error" sx={{ mt: 2 }}>{searchState.statusMessage}</Alert>}
     {searchState.isError && noIndex(searchState.statusMessage) && <Typography sx={{ mt: 2 }} color="text.secondary">{t['projects.noData']}</Typography>}
-    {!searchState.isError && searchState.isSuccess && !items.length && <Typography sx={{ mt: 2 }} color="text.secondary">{t[page === 'spec' ? 'spec.empty' : 'projects.empty']}</Typography>}
+    {!searchState.isError && searchState.isSuccess && !items.length && <Typography sx={{ mt: 2 }} color="text.secondary">{t['projects.empty']}</Typography>}
     <List>{items.map((p) => <ListItemButton key={p.project_id} selected={p.project_id === selected} onClick={() => setSelected(p.project_id)}>
       <ListItemText primary={p.display_name} secondary={[p.activity ? t['activity.' + p.activity] : p.state, ...(p.languages || [])].join(' · ')} />
     </ListItemButton>)}</List>
     {nextCursor && <Button onClick={() => search(nextCursor)}>{t['projects.more']}</Button>}
   </>;
   const filtersFor = (withWorkspace: boolean): React.JSX.Element => <Stack component="form" spacing={1.5} onSubmit={(e: React.FormEvent) => { e.preventDefault(); submitSearch(); }}>
-    {withWorkspace && workspaceSelect}
-    <TextField size="small" label={t['projects.search']} value={query} onChange={(e) => setQuery(e.target.value)} fullWidth />
-    <TextField select size="small" label={t['projects.technology']} value={technology} onChange={(e) => setTechnology(e.target.value)} fullWidth disabled={technologyState.isError || technologyState.state === StateType.LOADING}>
-      <MenuItem value="">{t['projects.allTechnologies']}</MenuItem>
-      {(technologyState.data?.data.technologies || []).map((item) => <MenuItem key={item.key} value={item.key}>{item.name} ({item.ecosystem})</MenuItem>)}
-    </TextField>
-    <TextField select size="small" label={t['activity.label']} value={activity} onChange={(e) => setActivity(e.target.value)} fullWidth disabled={!capabilities.project_activity}>
-      <MenuItem value="">{t['activity.all']}</MenuItem>
-      {['active', 'inactive', 'unknown'].map((value) => <MenuItem key={value} value={value}>{t['activity.' + value]}</MenuItem>)}
-    </TextField>
-    <TextField select size="small" label={t['origin.label']} value={origin} onChange={(e) => setOrigin(e.target.value)} fullWidth>
-      <MenuItem value="">{t['origin.all']}</MenuItem>
-      {ORIGINS.map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
-    </TextField>
-    <TextField select size="small" label={t['code.label']} value={code} onChange={(e) => setCode(e.target.value)} fullWidth>
-      <MenuItem value="">{t['code.all']}</MenuItem>
-      <MenuItem value="yes">{t['code.yes']}</MenuItem>
-      <MenuItem value="no">{t['code.no']}</MenuItem>
-    </TextField>
-    <TextField select size="small" label={t['docs.label']} value={docs} onChange={(e) => setDocs(e.target.value)} fullWidth>
-      <MenuItem value="">{t['docs.all']}</MenuItem>
-      <MenuItem value="yes">{t['docs.yes']}</MenuItem>
-      <MenuItem value="no">{t['docs.no']}</MenuItem>
-    </TextField>
+    <ProjectFilterFields withWorkspace={withWorkspace} values={{ workspace, query, technology, activity, origin, code, docs }} workspaces={workspaces} technologies={technologyState.data?.data.technologies || []}
+      technologiesDisabled={technologyState.isError || technologyState.state === StateType.LOADING} activityEnabled={Boolean(capabilities.project_activity)}
+      onChange={(p) => { if (p.workspace !== undefined) setWorkspace(p.workspace); if (p.query !== undefined) setQuery(p.query); if (p.technology !== undefined) setTechnology(p.technology); if (p.activity !== undefined) setActivity(p.activity); if (p.origin !== undefined) setOrigin(p.origin); if (p.code !== undefined) setCode(p.code); if (p.docs !== undefined) setDocs(p.docs); }} />
     <Button type="submit" variant="outlined">{t['projects.apply']}</Button>
   </Stack>;
-  const filters = filtersFor(true);
   const detailPanel = (
       <Paper component="section" aria-label={t['project.details']} variant="outlined" sx={{ p: 3, minWidth: 0 }}>
         {!selected && <Typography color="text.secondary">{t['project.choose']}</Typography>}
@@ -256,6 +241,7 @@ export function Desktop(): React.JSX.Element {
           <Typography variant="h5">{detail.display_name}</Typography>
           {agentScope && <AgentBar scope={agentScope} />}
           {capabilities.project_activity && <Button onClick={() => { void markActivity(detail.activity === 'active' ? 'inactive' : 'active'); }}>{detail.activity === 'active' ? t['activity.markInactive'] : t['activity.markActive']}</Button>}
+          {capabilities.project_activity && detail.activity_mark && <Button onClick={() => { void markActivity('auto'); }}>{t['dash.clearOverride']}</Button>}
           <Button variant="outlined" disabled={!projectScanSupported} onClick={() => setProjectScanOpen(true)}>{t['project.scan']}</Button>
           {!projectScanSupported && <Typography variant="body2" color="text.secondary">{t['scan.unsupported']}</Typography>}
           {projectScanResult?.project_id === selected && <Alert severity={projectScanResult.status === 'completed' ? 'success' : projectScanResult.status === 'partial' ? 'warning' : 'error'}>
@@ -288,11 +274,6 @@ export function Desktop(): React.JSX.Element {
         </Stack>}
       </Paper>
   );
-  const browser = <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'minmax(260px, 330px) minmax(0,1fr)' }, gap: 2 }}>
-    <Paper variant="outlined" sx={{ p: 2 }}>{filters}{projectItems}</Paper>
-    {detailPanel}
-  </Box>;
-
   return <Box sx={{ height: '100vh', display: 'flex', bgcolor: 'background.default' }}>
     <Paper square elevation={0} component="nav" sx={{ width: 220, flexShrink: 0, borderRight: 1, borderColor: 'divider', p: 2, overflowY: 'auto' }}>
       <Typography variant="h6" sx={{ px: 1, py: 2, fontWeight: 700 }}>{t['app.title']}</Typography>
@@ -300,10 +281,7 @@ export function Desktop(): React.JSX.Element {
         <NavItem id="apps" />
         <NavItem id="workspaces" />
         <NavItem id="work" />
-        <ListSubheader disableSticky sx={{ bgcolor: 'transparent', lineHeight: 2.2, mt: 1 }}>{t['nav.analysis']}</ListSubheader>
-        <NavItem id="technologies" indent />
-        <NavItem id="spec" indent />
-        <NavItem id="tokens" indent />
+        <NavItem id="analysis" />
         <Divider sx={{ my: 1 }} />
         <NavItem id="settings" />
       </List>
@@ -359,8 +337,10 @@ export function Desktop(): React.JSX.Element {
                   {current && <Chip size="small" color={current.status === 'accessible' ? 'success' : 'warning'} label={current.status} />}
                   <Button onClick={() => { setNameInput(current?.name || ''); setNameError(''); setNameOpen(true); }}>{t['workspace.nameAction']}</Button>
                   <Button variant="contained" onClick={() => { setScanWorkspace(workspace); setScanOpen(true); }}>{t['workspace.scanThis']}</Button>
+                  <Button color="error" disabled={!capabilities.workspace_remove} onClick={() => { setRemoveError(''); setRemoveOpen(true); }}>{t['workspace.remove']}</Button>
                 </Stack>
               </Stack>; })()}
+              {capabilities.workspace_settings && <ActivityWindow root={workspace} days={workspaces.find((w) => w.root === workspace)?.activity_days ?? 14} onSaved={() => { loadStatus(); setAnalysisRefresh((n) => n + 1); }} />}
             </Paper>
             <Paper variant="outlined" sx={{ p: 2 }}>
               <Typography variant="h6">{t['workspace.projects']}</Typography>
@@ -372,9 +352,7 @@ export function Desktop(): React.JSX.Element {
             </Paper>
           </Stack>)}
           {page === 'apps' && <Apps />}
-          {page === 'technologies' && browser}
-          {page === 'spec' && browser}
-          {page === 'tokens' && <Alert severity="info">{t['tokens.none']}</Alert>}
+          {page === 'analysis' && <AnalysisShell capabilities={capabilities} workspaces={workspaces} technologies={technologyState.data?.data.technologies || []} technologiesDisabled={technologyState.isError || technologyState.state === StateType.LOADING} refreshKey={analysisRefresh} onScan={() => { setScanWorkspace(''); setScanOpen(true); }} />}
           {page === 'settings' && <Paper variant="outlined" sx={{ p: 3 }}>
             <Typography variant="h5" gutterBottom>{t['settings.title']}</Typography>
             <Typography color="text.secondary">{t['settings.description']}</Typography>
@@ -416,7 +394,11 @@ export function Desktop(): React.JSX.Element {
       <DialogActions><Button disabled={addSaving} onClick={() => setAddOpen(false)}>{t['index.cancel']}</Button>
         <Button variant="contained" disabled={addSaving || !addPath.trim()} onClick={() => { void addWorkspace(); }}>{t['workspace.add']}</Button></DialogActions>
     </Dialog>
-    <Dialog open={scanOpen} onClose={() => setScanOpen(false)}><DialogTitle>{t['index.refresh']}</DialogTitle>
+    <Dialog open={removeOpen} onClose={() => setRemoveOpen(false)}><DialogTitle>{t['workspace.removeTitle']}</DialogTitle>
+      <DialogContent><DialogContentText>{t['workspace.removeHelp']}</DialogContentText>{removeError && <Alert severity="error" sx={{ mt: 2 }}>{removeError}</Alert>}</DialogContent>
+      <DialogActions><Button onClick={() => setRemoveOpen(false)}>{t['index.cancel']}</Button><Button color="error" variant="contained" onClick={() => { void removeWorkspace(); }}>{t['workspace.remove']}</Button></DialogActions>
+    </Dialog>
+    <Dialog open={scanOpen}onClose={() => setScanOpen(false)}><DialogTitle>{t['index.refresh']}</DialogTitle>
       <DialogContent><DialogContentText>{t['index.confirm']}</DialogContentText><TextField select fullWidth sx={{ mt: 2 }} label={t['workspace.select']} value={scanWorkspace} onChange={(e) => setScanWorkspace(e.target.value)}>
         <MenuItem value="">{t['workspace.all']}</MenuItem>
         {(workspaceState.data?.data.workspaces || []).map((item) => <MenuItem key={item.root} value={item.root}>{workspaceLabel(item)}</MenuItem>)}

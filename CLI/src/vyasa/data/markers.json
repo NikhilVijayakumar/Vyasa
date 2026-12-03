@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 3,
   "readme": {
     "names": ["README", "README.md", "README.rst", "README.txt", "README.adoc"]
   },
@@ -14,6 +14,18 @@
     "config": ["config.yaml", "config.yml"],
     "specs": "specs",
     "changes": "changes"
+  },
+  "e2e_tests": {
+    "directories": ["e2e", "end-to-end", "e2e-tests", "cypress", "playwright"],
+    "file_patterns": ["*.e2e.*", "*.e2e-spec.*", "*_e2e.py", "test_e2e*.py", "playwright.config.*", "cypress.config.*", "wdio.conf.*"]
+  },
+  "ui_mockups": {
+    "directories": ["mockups", "mockup", "wireframes", "wireframe", "prototypes"],
+    "file_patterns": ["*.fig", "*.sketch", "*.xd"]
+  },
+  "knowledge": {
+    "directory": "knowledge",
+    "profile": "profile.json"
   },
   "tests": {
     "directories": ["tests", "test", "__tests__", "spec"],

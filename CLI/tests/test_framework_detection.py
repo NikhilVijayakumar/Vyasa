@@ -64,24 +64,26 @@ def test_setup_py_and_unsupported_files_are_never_opened(tmp_path):
     assert opened == ["package.json"]
 
 
-def test_nested_manifests_are_counted_and_not_read(tmp_path):
+def test_manifests_outside_the_component_limits_are_counted_and_not_read(tmp_path):
     opened = []
 
     def reader(root, name, limit):
         opened.append(name)
         return ManifestRead("{}", "read")
 
-    report = detect(tmp_path, ["a/package.json", "b/package.json", "c/d/package.json", "svc/go.mod", "x/requirements-dev.txt"], reader=reader)
-    assert opened == [] and report.manifests == () and report.technologies == ()
+    paths = ["tests/a/package.json", "vendor/b/package.json", "w/x/y/z/package.json", "docs/svc/go.mod", "fixtures/x/requirements-dev.txt"]
+    report = detect(tmp_path, paths, reader=reader)
+    assert opened == [] and report.manifests == () and report.components == () and report.technologies == ()
     assert dict(report.nested) == {"javascript": 3, "go": 1, "python": 1}
 
 
-def test_workspace_flag_without_expanding_members(tmp_path):
+def test_component_manifests_are_read_for_technologies_and_a_root_workspace_is_still_flagged(tmp_path):
     root = tree(tmp_path, {"package.json": '{"workspaces": ["packages/*"], "dependencies": {"react": "1"}}', "packages/a/package.json": '{"dependencies": {"vue": "1"}}'})
     report = detect(root, ["package.json", "packages/a/package.json"])
     assert by_path(report)["package.json"].workspace is True
-    assert {t.key for t in report.technologies} == {"react"}
-    assert dict(report.nested) == {"javascript": 1}
+    assert [m.path for m in report.manifests] == ["package.json"]                       # the repository's own manifests
+    assert {t.key for t in report.technologies} == {"react", "vue"}                      # the stack is the union of its components
+    assert [(c.path, c.status) for c in report.components] == [("packages/a/package.json", "parsed")] and dict(report.nested) == {}
 
 
 def test_status_and_reason_per_manifest(tmp_path):

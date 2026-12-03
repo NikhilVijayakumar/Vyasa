@@ -285,7 +285,7 @@ def test_manifest_evidence(reader):
 def test_technologies_carry_registry_names(reader):
     (f,) = frameworks(reader, "api")
     fastapi = next(t for t in f["technologies"] if t["key"] == "fastapi")
-    assert fastapi == {"key": "fastapi", "name": "FastAPI", "category": "web-framework", "scopes": ["runtime"], "manifests": ["pyproject.toml"]}
+    assert fastapi == {"key": "fastapi", "name": "FastAPI", "category": "web-framework", "scopes": ["runtime"], "manifests": ["pyproject.toml"], "detected_by": "dependency"}
 
 
 def test_malformed_manifest_is_detected_and_claims_nothing(reader):

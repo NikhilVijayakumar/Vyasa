@@ -43,7 +43,24 @@ def load_marker_rules(path: Path | str) -> MarkerRules:
     readme, docs = _group(data, "readme", source), _group(data, "docs", source)
     agents, openspec = _group(data, "agent_instructions", source), _group(data, "openspec", source)
     tests = _group(data, "tests", source)
+    knowledge = data.get("knowledge", {"directory": "knowledge", "profile": "profile.json"})  # optional: older rule files predate it
+    if not isinstance(knowledge, dict):
+        raise MarkerRulesError(f"{source}: 'knowledge' must be an object")
+    e2e = data.get("e2e_tests", {})
+    mockups = data.get("ui_mockups", {})
+    if not isinstance(e2e, dict) or not isinstance(mockups, dict):
+        raise MarkerRulesError(f"{source}: 'e2e_tests' and 'ui_mockups' must be objects")
+    extra = {}
+    if "directories" in e2e:
+        extra["e2e_directories"] = frozenset(n.casefold() for n in _names(e2e, "directories", "e2e_tests.directories", source))
+    if "file_patterns" in e2e:
+        extra["e2e_patterns"] = tuple(_names(e2e, "file_patterns", "e2e_tests.file_patterns", source))
+    if "directories" in mockups:
+        extra["mockup_directories"] = frozenset(n.casefold() for n in _names(mockups, "directories", "ui_mockups.directories", source))
+    if "file_patterns" in mockups:
+        extra["mockup_patterns"] = tuple(_names(mockups, "file_patterns", "ui_mockups.file_patterns", source))
     return MarkerRules(
+        **extra,
         version=version,
         readme_names=frozenset(n.casefold() for n in _names(readme, "names", "readme.names", source)),
         docs_directories=frozenset(n.casefold() for n in _names(docs, "directories", "docs.directories", source)),
@@ -54,6 +71,8 @@ def load_marker_rules(path: Path | str) -> MarkerRules:
         openspec_changes=_name(openspec.get("changes"), "openspec.changes", source).casefold(),
         test_directories=frozenset(n.casefold() for n in _names(tests, "directories", "tests.directories", source)),
         test_patterns=tuple(_names(tests, "file_patterns", "tests.file_patterns", source)),
+        knowledge_directory=_name(knowledge.get("directory"), "knowledge.directory", source).casefold(),
+        knowledge_profile=_name(knowledge.get("profile"), "knowledge.profile", source).casefold(),
     )
 
 

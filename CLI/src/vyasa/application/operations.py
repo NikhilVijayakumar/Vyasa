@@ -15,10 +15,13 @@ from vyasa import __version__
 from vyasa.adapters.sqlite import reports
 from vyasa.adapters.sqlite.database import open_index
 from vyasa.application import profile_context
+from vyasa.application import analysis
 from vyasa.application import query as queries
+from vyasa.application import usage
 from vyasa.application.configuration.workspace import check_roots, data_directory, load_workspace_config
-from vyasa.application.configuration.workspace_add import add_workspace
+from vyasa.application.configuration.workspace_add import add_workspace, remove_workspace
 from vyasa.application.configuration.workspace_names import read_name, write_name
+from vyasa.application.configuration import workspace_settings
 from vyasa.application.indexing.store import index_path
 from vyasa.application.scanning.frameworks import default_registry
 from vyasa.domain.index import INTERNAL_ERROR, INVALID_INPUT, UNAVAILABLE, IndexStoreError
@@ -26,7 +29,7 @@ from vyasa.domain.profile import profile_guide as _profile_guide
 from vyasa.domain.report import report_template as _report_template
 from vyasa.domain.workspace_config import NotConfigured
 
-CAPABILITIES = {"project_scan": 1, "project_activity": 1, "workspace_add": 1, "inventory_sort": 1}
+CAPABILITIES = {"project_scan": 1, "project_activity": 1, "workspace_add": 1, "workspace_remove": 1,"inventory_sort": 1, "agent_usage": 1, "repo_analysis": 1, "workspace_settings": 1}
 NO_INDEX = "The index is not available. Run a scan first."
 
 
@@ -57,7 +60,8 @@ def capabilities() -> dict:
 def technologies() -> dict:
     try:
         registry = default_registry()
-        entries = [{"key": e.key, "name": e.name, "category": e.category, "ecosystem": e.ecosystem}
+        entries = [{"key": e.key, "name": e.name, "category": e.category, "ecosystem": e.ecosystem, "stack": e.stack,
+                    "detected_by": [*(["dependency"] if e.dependencies else []), *(["file"] if e.files else [])]}
                    for e in sorted(registry.entries, key=lambda e: (e.name.casefold(), e.key))]
     except Exception:  # noqa: BLE001 - avoid exposing internal paths
         raise IndexStoreError(INTERNAL_ERROR, "The technology catalog is unavailable.") from None
@@ -68,9 +72,40 @@ def workspaces(environ: Mapping[str, str]) -> dict:
     config = load_workspace_config(None, environ)
     if isinstance(config, NotConfigured):
         raise IndexStoreError(UNAVAILABLE, config.reason)
+    days = _activity_days(environ)
     return _envelope({"workspaces": [
-        {"root": str(item.root), "status": item.status, "name": read_name(data_directory(environ), item.root)}
+        {"root": str(item.root), "status": item.status, "name": read_name(data_directory(environ), item.root),
+         "activity_days": days.get(str(item.root), workspace_settings.DEFAULT_ACTIVITY_DAYS)}
         for item in check_roots(config)]})
+
+
+def _activity_days(environ: Mapping[str, str]) -> dict[str, int]:
+    """The stored activity windows. Listing workspaces works without an index, and never migrates one."""
+    path = index_path(environ)
+    if not path.is_file():
+        return {}
+    try:
+        connection = open_index(path, read_only=True)
+        try:
+            return workspace_settings.read_all(connection)
+        finally:
+            connection.close()
+    except (IndexStoreError, OSError):
+        return {}
+
+
+def workspace_set_activity_days(environ: Mapping[str, str], root: str, days: object) -> dict:
+    config = load_workspace_config(None, environ)
+    if isinstance(config, NotConfigured):
+        raise IndexStoreError(UNAVAILABLE, config.reason)
+    configured = selected_root(config, root)
+    workspace_settings.validate_days(days)
+    connection = open_index(index_path(environ))  # a setting may be made before the first scan: the index is created and migrated
+    try:
+        value = workspace_settings.write_days(connection, str(configured), days)
+    finally:
+        connection.close()
+    return _envelope({"root": str(configured), "activity_days": value})
 
 
 def read(environ: Mapping[str, str], function: Callable[..., Any], *args: object, **kwargs: object) -> Any:
@@ -143,6 +178,10 @@ def workspace_add(environ: Mapping[str, str], root: str) -> dict:
     return _envelope({"root": add_workspace(environ, root)})
 
 
+def workspace_remove(environ: Mapping[str, str], root: str) -> dict:
+    return _envelope({"root": remove_workspace(environ, root)})
+
+
 def workspace_set_name(environ: Mapping[str, str], root: str, name: str) -> dict:
     config = load_workspace_config(None, environ)
     if isinstance(config, NotConfigured):
@@ -153,13 +192,47 @@ def workspace_set_name(environ: Mapping[str, str], root: str, name: str) -> dict
 
 def set_activity(environ: Mapping[str, str], project_id: str, activity: str) -> dict:
     path = index_path(environ)
-    if activity not in ("active", "inactive") or not project_id or not path.is_file():
+    if activity not in ("active", "inactive", "auto") or not project_id or not path.is_file():
         raise IndexStoreError(INVALID_INPUT, "Invalid activity request or unavailable index.")
     connection = open_index(path)
     try:
-        changed = connection.execute("UPDATE projects SET activity = ? WHERE project_id = ?", (activity, project_id)).rowcount
+        changed = connection.execute("UPDATE projects SET activity = ? WHERE project_id = ?", (None if activity == "auto" else activity, project_id)).rowcount
     finally:
         connection.close()
     if not changed:
         raise IndexStoreError(INVALID_INPUT, "Project not found.")
     return _envelope({"project_id": project_id, "activity": activity})
+
+
+def usage_refresh(environ: Mapping[str, str]) -> dict:
+    path = index_path(environ)
+    if not path.is_file():
+        raise IndexStoreError(UNAVAILABLE, NO_INDEX)
+    connection = open_index(path)
+    try:
+        return usage.refresh(connection, environ)
+    finally:
+        connection.close()
+
+
+def usage_summary(environ: Mapping[str, str]) -> dict:
+    return read(environ, usage.summary)
+
+
+def usage_query(environ: Mapping[str, str], *, workspace: str | None = None, **filters: object) -> dict:
+    if workspace is not None:
+        config = load_workspace_config(None, environ)
+        if isinstance(config, NotConfigured):
+            raise IndexStoreError(UNAVAILABLE, config.reason)
+        workspace = str(selected_root(config, workspace))
+    return read(environ, usage.query, workspace=workspace, **filters)
+
+
+def analysis_repos(environ: Mapping[str, str], *, workspace: str | None = None, **options: object) -> dict:
+    resolved = None
+    if workspace is not None:
+        config = load_workspace_config(None, environ)
+        if isinstance(config, NotConfigured):
+            raise IndexStoreError(UNAVAILABLE, config.reason)
+        resolved = str(selected_root(config, workspace))
+    return read(environ, analysis.list_repos, workspace=resolved, **options)

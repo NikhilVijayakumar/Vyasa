@@ -14,5 +14,7 @@ def test_catalog_matches_registry_without_index(tmp_path):
     assert data["registry_version"] == registry.version
     assert {entry["key"] for entry in data["technologies"]} == set(registry.keys())
     assert data["technologies"] == sorted(data["technologies"], key=lambda e: (e["name"].casefold(), e["key"]))
-    assert all(set(entry) == {"key", "name", "category", "ecosystem"} for entry in data["technologies"])
+    assert all(set(entry) == {"key", "name", "category", "ecosystem", "stack", "detected_by"} for entry in data["technologies"])
+    by = {e["key"]: e for e in data["technologies"]}
+    assert by["fastapi"]["stack"] is True and by["pydantic"]["stack"] is False and by["godot"]["detected_by"] == ["file"] and by["react"]["detected_by"] == ["dependency"]
     assert not (tmp_path / "index.sqlite3").exists()

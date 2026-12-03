@@ -11,6 +11,7 @@ from dataclasses import dataclass
 
 from vyasa.domain.file_composition import Evidence, FileComposition, FileTypes, extension
 from vyasa.domain.frameworks import FrameworkReport
+from vyasa.domain.git_activity import GitActivity
 from vyasa.domain.markers import MarkerReport
 
 
@@ -45,6 +46,8 @@ class CheckoutScan:
     languages: LanguageReport
     markers: MarkerReport | None = None
     frameworks: FrameworkReport | None = None
+    git: GitActivity | None = None
+    changed_at: str | None = None  # the newest file modification time, ISO UTC
 
 
 @dataclass(frozen=True)
@@ -57,6 +60,8 @@ class LanguageOutcome:
     composition: FileComposition | None = None
     markers: MarkerReport | None = None
     frameworks: FrameworkReport | None = None
+    git: GitActivity | None = None
+    changed_at: str | None = None
 
 
 DETECTION_ERROR = "detection_error"

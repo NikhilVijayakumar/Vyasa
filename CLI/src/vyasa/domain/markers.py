@@ -16,7 +16,13 @@ OPENSPEC_CONFIG = "openspec_config"
 OPENSPEC_SPECS = "openspec_specs"
 OPENSPEC_CHANGES = "openspec_changes"
 TESTS = "tests"
-MARKERS = (README, DOCS, AGENT_INSTRUCTIONS, OPENSPEC_DIRECTORY, OPENSPEC_CONFIG, OPENSPEC_SPECS, OPENSPEC_CHANGES, TESTS)
+KNOWLEDGE = "knowledge"
+E2E_TESTS = "e2e_tests"
+UI_MOCKUPS = "ui_mockups"
+MARKERS = (README, DOCS, AGENT_INSTRUCTIONS, OPENSPEC_DIRECTORY, OPENSPEC_CONFIG, OPENSPEC_SPECS, OPENSPEC_CHANGES, TESTS, KNOWLEDGE,
+           E2E_TESTS, UI_MOCKUPS)
+# The rules version that first knew a marker: an observation made under an older version cannot claim its absence.
+MARKER_SINCE = {KNOWLEDGE: 2, E2E_TESTS: 3, UI_MOCKUPS: 3}
 
 MAX_PATHS = 20
 ROOT_SCOPE = "root"
@@ -40,6 +46,12 @@ class MarkerRules:
     openspec_changes: str
     test_directories: frozenset[str]
     test_patterns: tuple[str, ...]
+    knowledge_directory: str = "knowledge"
+    knowledge_profile: str = "profile.json"
+    e2e_directories: frozenset[str] = frozenset({"e2e", "end-to-end", "e2e-tests", "cypress", "playwright"})
+    e2e_patterns: tuple[str, ...] = ("*.e2e.*", "*.e2e-spec.*", "*_e2e.py", "test_e2e*.py", "playwright.config.*", "cypress.config.*", "wdio.conf.*")
+    mockup_directories: frozenset[str] = frozenset({"mockups", "mockup", "wireframes", "wireframe", "prototypes"})
+    mockup_patterns: tuple[str, ...] = ("*.fig", "*.sketch", "*.xd")
 
 
 @dataclass(frozen=True)
@@ -91,9 +103,17 @@ def markers_of(
             add(AGENT_INSTRUCTIONS, "agent_file", path, parent or ROOT_SCOPE)
         if parent.casefold() == rules.openspec_directory and folded in rules.openspec_config:
             add(OPENSPEC_CONFIG, "openspec_config_file", path)
+        if parent.casefold() == rules.knowledge_directory and folded == rules.knowledge_profile:
+            add(KNOWLEDGE, "knowledge_profile_file", path)
         for pattern in rules.test_patterns:
             if fnmatchcase(name, pattern):
                 add(TESTS, f"file_pattern:{pattern}", path)
+        for pattern in rules.e2e_patterns:
+            if fnmatchcase(folded, pattern.casefold()):
+                add(E2E_TESTS, f"e2e_file_pattern:{pattern}", path)
+        for pattern in rules.mockup_patterns:
+            if fnmatchcase(folded, pattern.casefold()):
+                add(UI_MOCKUPS, f"mockup_file_pattern:{pattern}", path)
     for path in directories:
         parent, name = _split(path)
         folded = name.casefold()
@@ -103,6 +123,10 @@ def markers_of(
             add(OPENSPEC_DIRECTORY, "openspec_directory", path)
         if folded in rules.test_directories:
             add(TESTS, "test_directory", path)
+        if folded in rules.e2e_directories:
+            add(E2E_TESTS, "e2e_directory", path)
+        if folded in rules.mockup_directories:
+            add(UI_MOCKUPS, "mockup_directory", path)
     # specs and changes are entries (files or directories) directly inside the OpenSpec directory
     for path in (*files, *directories):
         parent, name = _split(path)

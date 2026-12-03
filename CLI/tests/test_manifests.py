@@ -256,12 +256,15 @@ def write(tmp_path, data):
     return path
 
 
+CATEGORIES = {"web-framework": {"stack": True}, "game-engine": {"stack": True}, "testing": {"stack": False}}
+
+
 def entry(key="fastapi", ecosystem="python", dependencies=("fastapi",)):
     return {"key": key, "name": key.title(), "category": "web-framework", "ecosystem": ecosystem, "dependencies": list(dependencies)}
 
 
 def test_valid_registry(tmp_path):
-    registry = load_registry(write(tmp_path, {"version": 3, "technologies": [entry()], "ubiquitous": ["fastapi"]}))
+    registry = load_registry(write(tmp_path, {"version": 3, "categories": CATEGORIES, "technologies": [entry()], "ubiquitous": ["fastapi"]}))
     assert registry.version == 3 and registry.keys() == ("fastapi",) and registry.ubiquitous == {"fastapi"}
     assert registry.key_for("python", "fastapi") == "fastapi" and registry.key_for("rust", "fastapi") is None
 
@@ -285,9 +288,17 @@ def test_shipped_registry_is_valid_and_sized():
     (lambda d: d["technologies"][0].update(key="Has Space"), "key"),
     (lambda d: d.update(ubiquitous=["nope"]), "ubiquitous"),
     (lambda d: d.update(technologies="x"), "technologies"),
+    (lambda d: d.pop("categories"), "categories"),
+    (lambda d: d["categories"].update({"web-framework": {"stack": "yes"}}), "categories"),
+    (lambda d: d["technologies"][0].update(category="undeclared"), "undeclared"),
+    (lambda d: d["technologies"].append(entry("godot", ecosystem="project", dependencies=())), "files"),
+    (lambda d: d["technologies"].append({**entry("godot", ecosystem="project", dependencies=()), "files": ["a/*.x"]}), "files"),
+    (lambda d: d["technologies"].append({**entry("godot", ecosystem="project", dependencies=()), "files": ["../x"]}), "files"),
+    (lambda d: d["technologies"].append({**entry("godot", ecosystem="project", dependencies=("x",)), "files": ["project.godot"]}), "project entry"),
+    (lambda d: d["technologies"][0].update(dependencies=[]), "dependencies"),
 ])
 def test_malformed_registry_is_rejected_naming_the_field(tmp_path, mutate, match):
-    data = {"version": 1, "technologies": [entry()], "ubiquitous": []}
+    data = {"version": 1, "categories": json.loads(json.dumps(CATEGORIES)), "technologies": [entry()], "ubiquitous": []}
     mutate(data)
     with pytest.raises(RegistryError, match=match):
         load_registry(write(tmp_path, data))
@@ -376,3 +387,107 @@ def test_json_dependency_flood_is_capped_too():
     text = json.dumps({"dependencies": {f"p{i}": "1" for i in range(MAX_PARSED + 10)}})
     parsed = parse_manifest("package.json", text)
     assert len(parsed.dependencies) == MAX_PARSED and parsed.skipped == 10
+
+
+# --- stack and project files ---
+
+def test_shipped_catalogue_flags_stack_and_tools():
+    flags = {e.key: e.stack for e in REGISTRY.entries}
+    assert all(flags[k] for k in ("fastapi", "react", "electron", "godot", "unreal", "unity", "bevy", "pygame", "tauri", "react-native"))
+    assert not any(flags[k] for k in ("pydantic", "pytest", "vite", "playwright", "cypress", "selenium", "pandas", "tokio"))
+    assert REGISTRY.version >= 2 and {e.key for e in REGISTRY.file_entries()} == {"godot", "unreal", "unity"}
+
+
+def test_new_dependency_entries_are_recognised():
+    for ecosystem, name, key in [("javascript", "electron", "electron"), ("javascript", "@tauri-apps/api", "tauri"), ("python", "PySide6", "pyside"),
+                                 ("python", "pyqt6", "pyqt"), ("javascript", "react-native", "react-native"), ("python", "streamlit", "streamlit"),
+                                 ("python", "gradio", "gradio"), ("javascript", "@playwright/test", "playwright"), ("javascript", "cypress", "cypress"),
+                                 ("python", "selenium", "selenium"), ("rust", "bevy", "bevy"), ("python", "pygame-ce", "pygame")]:
+        assert REGISTRY.key_for(ecosystem, name) == key, (ecosystem, name)
+
+
+def found(files):
+    from vyasa.application.scanning.frameworks import technologies_of_files
+    return {t.key: t for t in technologies_of_files(files, REGISTRY)}
+
+
+def test_project_files_are_recognised_at_the_root_only():
+    got = found(["project.godot", "src/a.gd"])
+    assert set(got) == {"godot"} and got["godot"].detected_by == "file" and got["godot"].manifests == ("project.godot",)
+    assert set(found(["Tantra.uproject", "Source/x.cpp"])) == {"unreal"}
+    assert set(found(["TANTRA.UPROJECT"])) == {"unreal"}                       # names are matched without case
+    assert set(found(["ProjectSettings/ProjectVersion.txt"])) == {"unity"}
+    assert found(["sub/project.godot"]) == {} and found(["sub/App.uproject"]) == {} and found(["Other/ProjectSettings/ProjectVersion.txt"]) == {}
+    assert found(["notes.txt", "project.godot.bak", "x.uprojectx"]) == {}      # content and near names do not count
+
+
+def test_a_technology_found_both_ways_keeps_the_dependency_evidence_and_gains_the_file():
+    from vyasa.application.scanning.frameworks import merge_technologies
+    from vyasa.domain.frameworks import TechnologyFound
+    merged = merge_technologies((TechnologyFound("godot", ("runtime",), ("package.json",), "dependency"),), (TechnologyFound("godot", (), ("project.godot",), "file"), TechnologyFound("unity", (), ("ProjectSettings/ProjectVersion.txt",), "file")))
+    assert [(t.key, t.detected_by, t.manifests) for t in merged] == [("godot", "dependency", ("package.json", "project.godot")), ("unity", "file", ("ProjectSettings/ProjectVersion.txt",))]
+
+
+def test_frameworks_detection_reports_file_technologies_without_opening_them(tmp_path):
+    from vyasa.application.scanning.frameworks import detect_frameworks
+    (tmp_path / "project.godot").write_text("[application]\nconfig/name=\"x\"\n")
+    report = detect_frameworks(tmp_path, ["project.godot", "README.md"], None, REGISTRY, reader=lambda *a, **k: (_ for _ in ()).throw(AssertionError("opened")))
+    assert [(t.key, t.detected_by) for t in report.technologies] == [("godot", "file")] and report.registry_version == REGISTRY.version
+
+
+def test_migration_16_keeps_rows_and_adds_the_source_column(tmp_path):
+    import shutil
+    from pathlib import Path
+
+    from test_local_index import LATEST, T0, make_run, repo, store
+    from vyasa.adapters.sqlite.database import open_index
+
+    steps = tmp_path / "old"
+    steps.mkdir()
+    for file in sorted(Path(__file__).parents[1].joinpath("src/vyasa/adapters/sqlite/migrations").glob("*.sql")):
+        if int(file.name.split("_")[0]) <= 15:
+            shutil.copy(file, steps / file.name)
+    old = open_index(tmp_path / "i.sqlite3", migrations=steps)
+    store(old, make_run([repo("a")]))
+    old.execute("INSERT INTO language_observations (checkout_id, run_id, observed_at, status, types_version, markers_version)"
+                " SELECT checkout_id, last_run_id, ?, 'complete', 2, 2 FROM checkouts", (T0.isoformat(),))
+    old.execute("INSERT INTO checkout_markers (observation_id, marker, total, rules, paths) VALUES (1, 'tests', 2, '[\"r\"]', '[]')")
+    old.execute("INSERT INTO checkout_technologies (observation_id, key, scopes, manifests) VALUES (1, 'react', '[]', '[\"package.json\"]')")
+    old.close()
+    new = open_index(tmp_path / "i.sqlite3")
+    assert new.execute("PRAGMA user_version").fetchone()[0] == LATEST >= 16
+    assert [tuple(r) for r in new.execute("SELECT marker, total FROM checkout_markers")] == [("tests", 2)]
+    assert [tuple(r) for r in new.execute("SELECT key, detected_by FROM checkout_technologies")] == [("react", "dependency")]
+    for marker in ("e2e_tests", "ui_mockups"):
+        new.execute("INSERT INTO checkout_markers (observation_id, marker, total, rules, paths) VALUES (1, ?, 1, '[]', '[]')", (marker,))
+    with pytest.raises(Exception):
+        new.execute("INSERT INTO checkout_technologies (observation_id, key, scopes, manifests, detected_by) VALUES (1, 'x', '[]', '[]', 'guess')")
+    new.close()
+
+
+def test_a_scanned_godot_project_is_stored_and_read_back_as_found_by_file(tmp_path):
+    from test_local_index import make_run, repo, store
+    from vyasa.adapters.sqlite import projects
+    from vyasa.adapters.sqlite.database import open_index
+    from vyasa.application.scanning.checkout_scan import scan_checkout
+    from vyasa.application.scanning.file_composition import default_file_types
+    from vyasa.application.scanning.markers import default_marker_rules
+    from dataclasses import replace
+    from vyasa.domain.languages import LanguageOutcome
+
+    game = tmp_path / "game"
+    (game / "e2e").mkdir(parents=True)
+    (game / "project.godot").write_text("x")
+    (game / "player.gd").write_text("extends Node")
+    (game / "mockups").mkdir()
+    scan = scan_checkout(game, default_file_types(), rules=default_marker_rules(), frameworks=REGISTRY)
+    assert [t.key for t in scan.frameworks.technologies] == ["godot"] and ("GDScript", 1) in scan.languages.files_detected
+    db = open_index(tmp_path / "i.sqlite3")
+    outcome = LanguageOutcome(scan.languages, composition=scan.composition, markers=scan.markers, frameworks=scan.frameworks)
+    store(db, make_run([replace(repo("game"), languages=outcome)]))
+    checkout = db.execute("SELECT checkout_id FROM checkouts").fetchone()[0]
+    (tech,) = projects.checkout_frameworks(db, checkout)["technologies"]
+    assert (tech["key"], tech["detected_by"], tech["manifests"]) == ("godot", "file", ["project.godot"])
+    states = {i["marker"]: i["state"] for i in projects.checkout_markers(db, checkout)["items"]}
+    assert states["e2e_tests"] == "detected" and states["ui_mockups"] == "detected" and states["knowledge"] == "not_detected"
+    db.close()

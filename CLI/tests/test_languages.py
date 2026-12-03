@@ -147,7 +147,7 @@ def test_complete_makes_absence_true(tmp_path):
 
 def test_evidence_is_present(tmp_path):
     report = detect(tree(tmp_path, "a.py"), exclusions=["zeta", "alpha"])
-    assert report.evidence.types_version == 2
+    assert report.evidence.types_version == 3
     assert report.evidence.exclusions == ("alpha", "zeta")
 
 

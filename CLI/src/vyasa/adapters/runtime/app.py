@@ -19,6 +19,7 @@ from vyasa.domain.workspace_config import ConfigError
 
 SEARCH_FIELDS = ("query", "state", "provider", "identity_status", "language", "language_status", "documentation_only",
                  "has_code", "has_documentation", "marker", "marker_state", "technology", "workspace", "activity", "sort", "limit", "cursor")
+USAGE_FIELDS = operations.usage.QUERY_FIELDS
 RELATED_FIELDS = ("relationship_types", "limit", "cursor")
 
 
@@ -78,9 +79,15 @@ def create_app(environ: Mapping[str, str] | None = None, name: str = "vyasa") ->
            lambda p: operations.related_projects(env, p["project_id"], **{k: v for k, v in p.items() if k != "project_id"}),
            RELATED_FIELDS, ("project_id",))
     action("workspace.add", lambda p: operations.workspace_add(env, p["root"]), required=("root",))
+    action("workspace.remove", lambda p: operations.workspace_remove(env, p["root"]), required=("root",))
     action("workspace.set_name", lambda p: operations.workspace_set_name(env, p["root"], p["name"]), required=("root", "name"))
+    action("workspace.set_activity_days", lambda p: operations.workspace_set_activity_days(env, p["root"], p["days"]), required=("root", "days"))
     action("project.set_activity", lambda p: operations.set_activity(env, p["project_id"], p["activity"]),
            required=("project_id", "activity"))
+    action("analysis.repos", lambda p: operations.analysis_repos(env, **p), operations.analysis.FILTERS + ("limit", "cursor"))
+    action("usage.refresh", lambda p: operations.usage_refresh(env))
+    action("usage.summary", lambda p: operations.usage_summary(env))
+    action("usage.query", lambda p: operations.usage_query(env, **p), USAGE_FIELDS)
     action("profile.guide", lambda p: operations.profile_guide())
     action("report.template", lambda p: operations.report_template(env))
 

@@ -238,7 +238,7 @@ def states(m):
 def test_complete_observation_states_every_marker(reader):
     (m,) = markers(reader, "app")
     assert (m["status"], m["rules_version"], m["stopped_by"]) == ("complete", VERSION, None)
-    assert len(m["items"]) == 8 and states(m)["readme"] == states(m)["tests"] == "detected"
+    assert len(m["items"]) == 11 and states(m)["readme"] == states(m)["tests"] == "detected"
     assert states(m)["docs"] == "not_detected"
 
 
@@ -293,3 +293,43 @@ def test_queries_do_not_touch_the_filesystem(reader, monkeypatch):
     monkeypatch.setattr(os, "walk", boom)
     search(reader, marker="tests")
     details(reader, "app")
+
+
+def test_knowledge_absence_is_unknown_for_an_observation_made_under_older_rules(db):
+    from vyasa.domain.markers import MARKER_SINCE
+    store(db, make_run([marked("old", found("tests", "t"))]))
+    db.execute("UPDATE language_observations SET markers_version = 1")  # as if scanned before the marker existed
+    states_ = states(markers(db, "old")[0])
+    assert states_["knowledge"] == "unknown" and states_["docs"] == "not_detected" and MARKER_SINCE["knowledge"] == 2
+    assert "old" not in names(search(db, marker=["knowledge"], marker_state="not_detected"))
+
+
+def test_migration_15_keeps_marker_rows_and_allows_knowledge(tmp_path):
+    steps = tmp_path / "old"
+    steps.mkdir()
+    for file in sorted(Path(__file__).parents[1].joinpath("src/vyasa/adapters/sqlite/migrations").glob("*.sql")):
+        if int(file.name.split("_")[0]) <= 14:
+            shutil.copy(file, steps / file.name)
+    old = open_index(tmp_path / "i.sqlite3", migrations=steps)
+    store(old, make_run([repo("a")]))  # the stored scan code is newer than this schema, so the observation is written by hand
+    old.execute("INSERT INTO language_observations (checkout_id, run_id, observed_at, status, types_version, markers_version)"
+                " SELECT checkout_id, last_run_id, ?, 'complete', 2, 1 FROM checkouts", (T0.isoformat(),))
+    old.executemany("INSERT INTO checkout_markers (observation_id, marker, total, rules, paths) VALUES (1, ?, ?, '[\"r\"]', '[]')", [("readme", 1), ("tests", 3)])
+    before = rows(old, "a")
+    assert len(before) == 2
+    old.close()
+    new = open_index(tmp_path / "i.sqlite3")
+    assert rows(new, "a") == before and new.execute("PRAGMA user_version").fetchone()[0] == LATEST
+    assert [r[0] for r in new.execute("PRAGMA index_list(checkout_markers)")] and new.execute("PRAGMA foreign_key_check").fetchall() == []
+    new.execute("INSERT INTO checkout_markers (observation_id, marker, total, rules, paths) SELECT observation_id, 'knowledge', 1, '[]', '[]' FROM language_observations")
+    assert new.execute("SELECT COUNT(*) FROM checkout_markers WHERE marker = 'knowledge'").fetchone()[0] == 1
+    cols = {r[1] for r in new.execute("PRAGMA table_info(language_observations)")}
+    assert {"git_status", "last_commit_at", "last_activity_at"} <= cols
+
+
+def test_new_markers_are_unknown_for_an_observation_made_under_rules_version_2(db):
+    store(db, make_run([marked("v2", found("tests", "t"))]))
+    db.execute("UPDATE language_observations SET markers_version = 2")
+    items = states(markers(db, "v2")[0])
+    assert items["e2e_tests"] == "unknown" and items["ui_mockups"] == "unknown" and items["knowledge"] == "not_detected"
+    assert "v2" not in names(search(db, marker=["e2e_tests"], marker_state="not_detected"))
