@@ -12,7 +12,9 @@ Everything goes into ONE product folder, <target>/Vyasa/, and the CLI build is <
 
 The target is --target, then VYASA_BUILD_PATH (VYASA_DEV_PATH with --dev), from the environment or CLI/.env. With none of
 them set the build stops and builds nothing. --dev keeps the development build apart from the release build.
-The UI part is not built yet: --only ui and --only all say so (the UI build arrives with the ui-cli-bridge change).
+--only ui and --only all also build the desktop UI (Windows): with --dev the UI is built in place (UI/out) and
+<target>/Vyasa/run-ui.cmd starts it against the CLI build; without --dev electron-builder packs the app with the CLI folder
+inside it as resources/Vyasa-CLI (an unpacked app and an installer, in UI/dist).
 """
 
 from __future__ import annotations
@@ -34,6 +36,7 @@ PACKAGE = CLI / "src" / "vyasa"
 PRODUCT, CLI_BUILD = "Vyasa", "Vyasa-CLI"
 WINDOWS = sys.platform == "win32"
 LAUNCHER_NAME = "vyasa-cli.cmd" if WINDOWS else "vyasa-cli"
+UI = REPO / "UI"
 IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc")
 
 LAUNCHER_CMD = """@echo off
@@ -140,6 +143,24 @@ def build_cli(root: Path, skip_deps: bool = False) -> int:
     return 0
 
 
+def build_ui(root: Path, dev: bool) -> int:
+    """Build the desktop UI. Dev: electron-vite build in place and a run-ui.cmd. Release: electron-builder with the CLI build inside."""
+    cli_build = root / PRODUCT / CLI_BUILD
+    launcher = cli_build / LAUNCHER_NAME
+    if not (UI / "node_modules").is_dir() and subprocess.call("npm install", cwd=UI, shell=True):
+        return 1
+    if dev:
+        if subprocess.call("npm run build", cwd=UI, shell=True):
+            return 1
+        run = root / PRODUCT / "run-ui.cmd"
+        lines = ["@echo off", f'set "VYASA_CLI={launcher}"', f'cd /d "{UI}"', f'"{UI / "node_modules" / ".bin" / "electron.cmd"}" .']
+        run.write_text("\r\n".join(lines) + "\r\n", encoding="ascii")
+        print(chr(10) + f"dev UI built. Run: {run}   (CLI: {launcher})")
+        return 0
+    env = {**os.environ, "VYASA_CLI_BUNDLE": str(cli_build)}
+    return subprocess.call("npm run dist", cwd=UI, shell=True, env=env)
+
+
 def resolve_target(explicit: Path | None, dev: bool) -> tuple[Path | None, str]:
     name = "VYASA_DEV_PATH" if dev else "VYASA_BUILD_PATH"
     raw = str(explicit or os.environ.get(name) or "").strip().strip('"')
@@ -157,9 +178,9 @@ def main(argv: list[str] | None = None) -> int:
     load_env()
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--target", type=Path, help="the build folder (default: VYASA_BUILD_PATH, or VYASA_DEV_PATH with --dev)")
-    parser.add_argument("--only", choices=["all", "cli", "ui"], default="all", help="cli: the CLI build; ui: the desktop UI (not built yet); all: both")
+    parser.add_argument("--only", choices=["all", "cli", "ui"], default="all", help="cli: the CLI build; ui: the desktop UI (needs the CLI build in the target); all: both")
     parser.add_argument("--skip-deps", action="store_true", help="do not create the runtime environment or install the framework")
-    parser.add_argument("--dev", action="store_true", help="development build: uses VYASA_DEV_PATH and builds no installer")
+    parser.add_argument("--dev", action="store_true", help="development build: uses VYASA_DEV_PATH; the UI is built in place, with no installer")
     args = parser.parse_args(argv)
     target, reason = resolve_target(args.target, args.dev)
     if target is None:
@@ -167,8 +188,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     code = build_cli(target, args.skip_deps) if args.only in ("all", "cli") else 0
     if code == 0 and args.only in ("all", "ui"):
-        print("note: the desktop UI build is not available yet (change ui-cli-bridge); only the CLI was built.", file=sys.stderr)
-        return 0 if args.only == "all" else 2
+        code = build_ui(target, args.dev)
     return code
 
 

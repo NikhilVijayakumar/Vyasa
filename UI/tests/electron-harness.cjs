@@ -26,7 +26,8 @@ async function launch({ env, profile = path.join(env.VYASA_HOME, 'profile') }) {
   await send('Page.bringToFront');
   await send('Emulation.setFocusEmulationEnabled', { enabled: true });
   const evaluate = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })).result.value;
-  const until = async (expression) => { for (let i = 0; i < 100; i++) { if (await evaluate(expression)) return; await sleep(200); } throw new Error(`Timed out: ${expression}`); };
+  const until = async (expression) => { for (let i = 0; i < 100; i++) { if (await evaluate(expression)) return; await sleep(200); } throw new Error(`Timed out: ${expression}
+Page text: ${String(await evaluate('document.body.textContent')).slice(0, 600)}`); };
   // Native buttons activate on Enter only when the key event carries text; div role=button does not need it.
   const key = async (name) => {
     const base = { key: name, code: name, windowsVirtualKeyCode: { Enter: 13, Escape: 27, Tab: 9, ArrowLeft: 37, ArrowRight: 39 }[name] };

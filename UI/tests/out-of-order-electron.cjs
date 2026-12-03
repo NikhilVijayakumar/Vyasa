@@ -17,9 +17,10 @@ for (const name of ['alpha', 'beta']) {
   fs.writeFileSync(path.join(repo, 'package.json'), JSON.stringify({ name }));
 }
 fs.writeFileSync(path.join(home, 'config.toml'), `[workspace]\nroots = ["${root.replaceAll('\\', '/')}"]\n`);
-const binary = 'E:\\Python\\Vyasa\\venv\\Scripts\\vyasa.exe';
-const env = { ...process.env, VYASA_HOME: home, VYASA_CLI_PATH: binary };
-execFileSync(binary, ['scan'], { env });
+const { cliLauncher, runCli } = require('./cli-launcher.cjs');
+const binary = cliLauncher();
+const env = { ...process.env, VYASA_HOME: home, VYASA_CLI: binary };
+runCli(binary, ['scan'], env);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const pick = (name) => `[...document.querySelectorAll('[role=button]')].find(e => e.textContent.includes('${name}'))`;
 

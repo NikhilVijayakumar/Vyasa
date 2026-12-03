@@ -7,21 +7,14 @@ export interface ProjectScanResult {
 export function validProjectId(id: unknown): id is string {
   return typeof id === 'string' && id.length > 0 && Array.from(id).length <= 200 && !id.includes('\0');
 }
-export function projectQueryArgs(name: 'project' | 'context' | 'report' | 'dependencies', id: string): string[] {
-  return ['query', name, '--', id];
+/** The `backend.capabilities` result: true when the backend can scan one project. */
+export function supportsProjectScan(value: any): boolean {
+  return value?.schema_version === '1' && value?.data?.capabilities?.project_scan === 1;
 }
-export function supportsProjectScan(stdout: string): boolean {
-  try {
-    const value = JSON.parse(stdout);
-    return value?.schema_version === '1' && value?.data?.capabilities?.project_scan === 1;
-  } catch { return false; }
-}
-export function parseProjectScan(stdout: string, exitCode: number, projectId: string): ProjectScanResult {
+/** Check the result of a project scan job and return it; a result that does not add up is refused. */
+export function parseProjectScan(data: any, projectId: string): ProjectScanResult {
   const invalid = (): never => { throw new Error('The backend returned an invalid project scan response.'); };
-  let value: any;
-  try { value = JSON.parse(stdout); } catch { return invalid(); }
-  const data = value?.data;
-  if (value?.schema_version !== '1' || !data || data.project_id !== projectId || typeof data.run_id !== 'string' || !data.run_id || !Array.isArray(data.checkouts)) return invalid();
+  if (!data || data.scope !== 'project' || data.project_id !== projectId || typeof data.run_id !== 'string' || !data.run_id || !Array.isArray(data.checkouts)) return invalid();
   let completed = 0; let failed = 0;
   for (const checkout of data.checkouts) {
     if (!Number.isSafeInteger(checkout?.checkout_id) || checkout.checkout_id <= 0) return invalid();
@@ -30,6 +23,14 @@ export function parseProjectScan(stdout: string, exitCode: number, projectId: st
     else return invalid();
   }
   const expected = completed === 0 ? 'failed' : failed ? 'partial' : 'completed';
-  if (data.status !== expected || exitCode !== (expected === 'completed' ? 0 : 1)) return invalid();
-  return data as ProjectScanResult;
+  if (data.status !== expected) return invalid();
+  const { scope: _scope, ...result } = data;
+  return result as ProjectScanResult;
+}
+/** The summary the renderer shows for a workspace scan job result. */
+export function summarizeScan(data: any): { status: 'completed' | 'partial'; output: string; warning: string } {
+  if (!data || data.scope !== 'workspace' || !Array.isArray(data.roots)) throw new Error('The backend returned an invalid scan response.');
+  const lines = data.roots.map((root: any) => `${root.root}: ${root.status} - ${root.repositories} repositories`);
+  const output = [`${data.roots_done} of ${data.roots_total} workspace roots scanned`, ...lines].join('\n');
+  return { status: data.status === 'completed' ? 'completed' : 'partial', output, warning: '' };
 }

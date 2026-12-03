@@ -5,7 +5,8 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const Module = require('node:module');
-const binary = 'E:\\Python\\Vyasa\\venv\\Scripts\\vyasa.exe';
+const { cliLauncher, runCli } = require('./cli-launcher.cjs');
+const binary = cliLauncher();
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'vyasa-ui-scan-'));
 const root = path.join(temp, 'workspace');
 const home = path.join(temp, 'data');
@@ -18,8 +19,8 @@ for (const name of ['selected', 'other']) {
 }
 fs.writeFileSync(path.join(home, 'config.toml'), `[workspace]\nroots = ["${root.replaceAll('\\', '/')}"]\n`);
 process.env.VYASA_HOME = home;
-process.env.VYASA_CLI_PATH = binary;
-const cli = (...args) => execFileSync(binary, args, { encoding: 'utf8', env: process.env });
+process.env.VYASA_CLI = binary;
+const cli = (...args) => runCli(binary, args, process.env);
 cli('scan');
 const search = JSON.parse(cli('query', 'search'));
 const project = search.data.projects.find((p) => p.display_name === 'selected');
@@ -50,4 +51,5 @@ setImmediate(async () => {
     assert.equal(other.state, 'active');
     console.log(`isolated IPC integration passed; fixture: ${temp}`);
   } catch (error) { console.error(error); process.exitCode = 1; }
+  process.exit(); // the persistent backend process keeps the event loop alive
 });

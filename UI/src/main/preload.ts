@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron';
 
-const channels = new Set(['vyasa:version', 'vyasa:status', 'vyasa:workspaces', 'vyasa:workspace-name', 'vyasa:workspace-add', 'vyasa:capabilities', 'vyasa:activity', 'vyasa:technologies', 'vyasa:search', 'vyasa:project', 'vyasa:context', 'vyasa:report', 'vyasa:dependencies', 'vyasa:scan', 'vyasa:project-scan-capability', 'vyasa:project-scan', 'vyasa:select']);
+const channels = new Set(['vyasa:version', 'vyasa:status', 'vyasa:workspaces', 'vyasa:workspace-name', 'vyasa:workspace-add', 'vyasa:capabilities', 'vyasa:activity', 'vyasa:technologies', 'vyasa:search', 'vyasa:project', 'vyasa:context', 'vyasa:report', 'vyasa:dependencies', 'vyasa:scan', 'vyasa:scan-cancel', 'vyasa:project-scan-capability', 'vyasa:project-scan', 'vyasa:select']);
+const events = new Set(['vyasa:scan-progress', 'vyasa:backend-stopped']);
 contextBridge.exposeInMainWorld('electronAPI', {
   invoke: async (channel: string, ...args: unknown[]) => {
     if (!channels.has(channel)) return Promise.reject(new Error('Unsupported operation'));
@@ -9,5 +10,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
     return result.data;
   },
   send: () => { throw new Error('Unsupported operation'); },
-  receive: () => { throw new Error('Unsupported operation'); }
+  receive: () => { throw new Error('Unsupported operation'); },
+  /** Subscribe to backend events (scan progress, backend stopped); returns the unsubscribe function. */
+  on: (event: string, listener: (data: unknown) => void) => {
+    if (!events.has(event)) throw new Error('Unsupported operation');
+    const handler = (_e: unknown, data: unknown): void => listener(data);
+    ipcRenderer.on(event, handler);
+    return () => { ipcRenderer.off(event, handler); };
+  }
 });

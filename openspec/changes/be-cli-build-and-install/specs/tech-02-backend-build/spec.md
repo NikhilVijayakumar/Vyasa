@@ -48,7 +48,7 @@ The system SHALL provide a launcher that sets `PYTHONPATH` to `app/` and runs `p
 
 ### Requirement: Dev builds are separate from release builds
 
-The system SHALL accept `--dev` to build the CLI under `VYASA_DEV_PATH` without packaging an installer, zip or UI bundle.
+The system SHALL accept `--dev` to build under `VYASA_DEV_PATH` without packaging an installer or zip; the UI, when requested, is built in place and started by a generated `run-ui.cmd`.
 
 #### Scenario: Dev build
 

@@ -5,7 +5,8 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { launch, sleep } = require('./electron-harness.cjs');
-const deployed = process.env.VYASA_TEST_EXECUTABLE || 'E:\\MCP\\Vyasa MCP\\vyasa\\vyasa.exe';
+const { cliLauncher, runCli } = require('./cli-launcher.cjs');
+const deployed = cliLauncher();
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'vyasa-ui-deployed-'));
 const home = path.join(temp, 'data');
 const root = path.join(temp, 'workspace');
@@ -18,8 +19,8 @@ for (const name of ['alpha', 'beta']) {
   fs.writeFileSync(path.join(repo, 'package.json'), JSON.stringify({ name, dependencies: name === 'alpha' ? { react: '^19.0.0' } : {} }));
 }
 fs.writeFileSync(path.join(home, 'config.toml'), `[workspace]\nroots = ["${root.replaceAll('\\', '/')}"]\n`);
-const env = { ...process.env, VYASA_HOME: home, VYASA_CLI_PATH: deployed };
-execFileSync(deployed, ['scan'], { env, timeout: 300_000 });
+const env = { ...process.env, VYASA_HOME: home, VYASA_CLI: deployed };
+runCli(deployed, ['scan'], env);
 const missingRoot = path.join(temp, 'gone');
 const fileRoot = path.join(temp, 'not-a-directory.txt');
 fs.writeFileSync(fileRoot, 'not a directory');
@@ -90,7 +91,7 @@ async function main() {
     await app.evaluate("[...document.querySelectorAll('[role=option]')].find(e => e.textContent.startsWith('React (')).click()");
     await app.until("[...document.querySelectorAll('[role=button]')].some(e => e.textContent.includes('alpha')) && ![...document.querySelectorAll('[role=button]')].some(e => e.textContent.includes('beta'))");
 
-    if (process.env.VYASA_TEST_EXECUTABLE) {
+    {
       await app.evaluate("[...document.querySelectorAll('[role=button]')].find(e => e.textContent === 'Repository analysis').click()");
       await app.until("document.querySelectorAll('[role=combobox]').length === 4");
       await app.evaluate("document.querySelectorAll('[role=combobox]')[3].dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))");
@@ -109,7 +110,7 @@ async function main() {
     }
 
     await app.evaluate(`(() => {
-      const input = [...document.querySelectorAll('form input')].find((element) => element.type === 'text');
+      const input = [...document.querySelectorAll('form input')].find((element) => element.type === 'text' && !element.hasAttribute('aria-hidden') && !element.readOnly);
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'no-such-project');
       input.dispatchEvent(new Event('input', { bubbles: true }));
       input.form.requestSubmit();
@@ -126,7 +127,7 @@ async function main() {
   }
 
   await sleep(500);
-  const missing = await launch({ env: { ...process.env, VYASA_HOME: home, VYASA_CLI_PATH: path.join(temp, 'missing', 'vyasa.exe') }, profile: path.join(temp, 'profile-missing') });
+  const missing = await launch({ env: { ...process.env, VYASA_HOME: home, VYASA_CLI: path.join(temp, 'missing', 'vyasa-cli.cmd') }, profile: path.join(temp, 'profile-missing') });
   try {
     await missing.until("document.body.textContent.includes('Vyasa CLI was not found')");
     assert.equal(await missing.evaluate("[...document.querySelectorAll('[role=button]')].some(e => e.textContent.includes('alpha'))"), false);

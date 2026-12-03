@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { IpcService, useDataState, StateType } from 'astra';
-import { DataTable, ThemeToggle, useLanguage, useTheme } from 'prati';
+import { IpcService, useDataState, StateType } from '@nikhilvijayakumar/astra';
+import { DataTable, ThemeToggle, useLanguage, useTheme } from '@nikhilvijayakumar/prati';
 import {
   Alert, AppBar, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent,
   DialogContentText, DialogTitle, Divider, List, ListItemButton, ListItemText, Paper,
@@ -17,6 +17,7 @@ interface ProjectScanResult { project_id: string; run_id: string; status: 'compl
 interface Workspace { root: string; status: string; name?: string | null }
 interface Technology { key: string; name: string; category: string; ecosystem: string }
 const ipc = new IpcService();
+interface ElectronBridge { electronAPI: { on: (event: string, listener: (data: unknown) => void) => () => void } }
 
 // A response for a previous selection must never overwrite the current project's state.
 function useSelectedRequest<T>(selected: string | null, channel: string) {
@@ -73,6 +74,7 @@ export function Desktop(): React.JSX.Element {
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const searchRequest = useRef(0);
   const [scanOpen, setScanOpen] = useState(false);
+  const [scanProgress, setScanProgress] = useState<{ roots_done: number; roots_total: number } | null>(null);
   const [projectScanOpen, setProjectScanOpen] = useState(false);
   const [projectScanSupported, setProjectScanSupported] = useState(false);
   const [projectScanResult, setProjectScanResult] = useState<ProjectScanResult | null>(null);
@@ -122,6 +124,8 @@ export function Desktop(): React.JSX.Element {
   };
 
   useEffect(() => { loadStatus(); }, []);
+  useEffect(() => (window as unknown as ElectronBridge).electronAPI.on('vyasa:scan-progress', (data) => setScanProgress(data as { roots_done: number; roots_total: number })), []);
+  const cancelScan = (): void => { void ipc.invoke('vyasa:scan-cancel'); };
   useEffect(() => { setItems([]); setSelected(null); setNextCursor(null); search(); }, [page, workspace, technology, activity, sort]); // Text search is submitted explicitly.
   useEffect(() => {
     setProjectScanOpen(false);
@@ -282,15 +286,15 @@ export function Desktop(): React.JSX.Element {
         <MenuItem value="">{t['workspace.all']}</MenuItem>
         {(workspaceState.data?.data.workspaces || []).map((item) => <MenuItem key={item.root} value={item.root}>{workspaceLabel(item)}</MenuItem>)}
       </TextField></DialogContent>
-      <DialogActions><Button onClick={() => setScanOpen(false)}>{t['index.cancel']}</Button><Button onClick={() => { setScanOpen(false); setScanResult(null); void executeScan(() => ipc.invoke<ScanResult>('vyasa:scan', scanWorkspace || undefined)); }}>{t['index.scan']}</Button></DialogActions>
+      <DialogActions><Button onClick={() => setScanOpen(false)}>{t['index.cancel']}</Button><Button onClick={() => { setScanOpen(false); setScanResult(null); setScanProgress(null); void executeScan(() => ipc.invoke<ScanResult>('vyasa:scan', scanWorkspace || undefined)); }}>{t['index.scan']}</Button></DialogActions>
     </Dialog>
     <Dialog open={projectScanOpen} onClose={() => setProjectScanOpen(false)}><DialogTitle>{t['project.scan']}</DialogTitle>
       <DialogContent><DialogContentText>{t['project.scanConfirm']} {detail?.display_name}</DialogContentText></DialogContent>
       <DialogActions><Button onClick={() => setProjectScanOpen(false)}>{t['index.cancel']}</Button><Button disabled={!selected || !projectScanSupported} onClick={() => { const id = selected; setProjectScanOpen(false); setProjectScanResult(null); if (id) void executeProjectScan(() => ipc.invoke<ProjectScanResult>('vyasa:project-scan', id)); }}>{t['index.scan']}</Button></DialogActions>
     </Dialog>
-    {projectScanState.state === StateType.LOADING && <Dialog open><DialogContent><Stack direction="row" spacing={2} alignItems="center"><CircularProgress size={24} /><Typography>{t['project.scanning']}</Typography></Stack></DialogContent></Dialog>}
+    {projectScanState.state === StateType.LOADING && <Dialog open><DialogContent><Stack direction="row" spacing={2} alignItems="center"><CircularProgress size={24} /><Typography>{t['project.scanning']}</Typography></Stack></DialogContent><DialogActions><Button onClick={cancelScan}>{t['index.stop']}</Button></DialogActions></Dialog>}
     {projectScanState.isError && <Dialog open onClose={() => setProjectScanState((s) => ({ ...s, isError: false }))}><DialogTitle>{t['common.error']}</DialogTitle><DialogContent>{projectScanState.statusMessage}</DialogContent><DialogActions><Button onClick={() => setProjectScanState((s) => ({ ...s, isError: false }))}>{t['common.close']}</Button></DialogActions></Dialog>}
-    {scanState.state === StateType.LOADING && <Dialog open><DialogContent><Stack direction="row" spacing={2} alignItems="center"><CircularProgress size={24} /><Typography>{t['index.running']}</Typography></Stack></DialogContent></Dialog>}
+    {scanState.state === StateType.LOADING && <Dialog open><DialogContent><Stack direction="row" spacing={2} alignItems="center"><CircularProgress size={24} /><Typography>{t['index.running']}{scanProgress ? ` ${scanProgress.roots_done} / ${scanProgress.roots_total}` : ''}</Typography></Stack></DialogContent><DialogActions><Button onClick={cancelScan}>{t['index.stop']}</Button></DialogActions></Dialog>}
     {scanState.isError && <Dialog open onClose={() => setScanState((s) => ({ ...s, isError: false }))}><DialogTitle>{t['common.error']}</DialogTitle><DialogContent>{scanState.statusMessage}</DialogContent><DialogActions><Button onClick={() => setScanState((s) => ({ ...s, isError: false }))}>{t['common.close']}</Button></DialogActions></Dialog>}
     <Dialog open={nameOpen} onClose={() => { if (!nameSaving) setNameOpen(false); }}><DialogTitle>{t['workspace.nameTitle']}</DialogTitle>
       <DialogContent><DialogContentText>{workspace}</DialogContentText><DialogContentText>{t['workspace.nameHelp']}</DialogContentText>

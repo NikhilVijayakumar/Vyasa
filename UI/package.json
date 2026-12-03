@@ -8,15 +8,19 @@
     "dev": "electron-vite dev",
     "start": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json --composite false && tsc --noEmit -p tsconfig.web.json --composite false",
-    "build": "npm run typecheck && electron-vite build"
+    "build": "npm run typecheck && electron-vite build",
+    "test": "node tests/project-scan.test.cjs && node tests/commands.test.cjs && node tests/launch.test.cjs && node tests/backend-service.test.cjs",
+    "dist": "npm run build && electron-builder --win --config electron-builder.config.cjs",
+    "pack": "npm run build && electron-builder --win --dir --config electron-builder.config.cjs"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.0",
     "@mui/material": "^7.3.9",
-    "astra": "github:NikhilVijayakumar/astra",
+    "@nikhilvijayakumar/adhara-bridge": "^1.0.0",
+    "@nikhilvijayakumar/astra": "^1.1.2",
+    "@nikhilvijayakumar/prati": "^0.1.2",
     "axios": "^1.18.0",
-    "prati": "github:NikhilVijayakumar/prati",
     "react": "^19.2.3",
     "react-dom": "^19.2.3"
   },
@@ -27,8 +31,34 @@
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.1.1",
     "electron": "39.8.5",
+    "electron-builder": "^26.18.0",
     "electron-vite": "^5.0.0",
+    "esbuild": "^0.25.0",
     "typescript": "^5.9.3",
     "vite": "^7.2.6"
+  },
+  "productName": "Vyasa",
+  "author": "Nikhil Vijayakumar",
+  "build": {
+    "appId": "local.vyasa",
+    "productName": "Vyasa",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "out/**",
+      "package.json"
+    ],
+    "extraResources": [],
+    "win": {
+      "target": [
+        "nsis",
+        "zip"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
   }
 }

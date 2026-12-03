@@ -1,7 +1,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { AppStateProvider } from 'astra';
-import { ThemeProvider, LanguageProvider, lightTheme, darkTheme, LoadingState, ErrorState, EmptyState } from 'prati';
+import { AppStateProvider } from '@nikhilvijayakumar/astra';
+import { ThemeProvider, LanguageProvider, lightTheme, darkTheme, LoadingState, ErrorState, EmptyState } from '@nikhilvijayakumar/prati';
 import { Desktop } from './desktop';
 
 const translations = { en: {
@@ -19,7 +19,7 @@ const translations = { en: {
   'project.metadata': 'Repository observations', 'project.name': 'Name', 'project.scope': 'Scope', 'project.source': 'Source',
   'project.resolution': 'Resolution', 'project.constraint': 'Constraint', 'project.coverage': 'Coverage',
   'index.status': 'Index status', 'index.refresh': 'Scan workspaces', 'index.confirm': 'Choose the workspace scope to scan.',
-  'index.scan': 'Run scan', 'index.cancel': 'Cancel', 'index.running': 'Scanning configured workspaces…',
+  'index.scan': 'Run scan', 'index.cancel': 'Cancel', 'index.stop': 'Stop scan', 'index.running': 'Scanning configured workspaces…',
   'index.completed': 'Scan finished', 'index.partial': 'Scan completed with warnings',
   'index.failed': 'Scan failed', 'project.scan': 'Scan project', 'project.scanConfirm': 'Scan the indexed checkouts for this project?',
   'project.scanning': 'Scanning project…', 'project.scanOutcomes': 'Checkout outcomes',

@@ -455,9 +455,11 @@ Requires Python 3.12 or newer. The tests are platform independent; tests that ne
 
 ### Desktop UI (`UI/`)
 
-An Electron desktop shell for Vyasa. Requires Node.js 22 or newer and npm. From `UI/`, run `npm install`, then `npm run dev`. Use `npm run build` to type-check and build, and `npm start` to preview the build. Astra and Prati are GitHub-hosted dependencies and installation requires access to their repositories. The shell does not yet connect to Vyasa; specify the transport and lifecycle before implementing the integration.
+An Electron desktop application for Vyasa. Requires Node.js 22 or newer and npm. From `UI/`, run `npm install`, then `npm run dev`. Use `npm run build` to type-check and build, `npm start` to preview the build and `npm test` for the unit and integration tests. Prati (`@nikhilvijayakumar/prati`) and Astra (`@nikhilvijayakumar/astra`) come from the npm registry, as does the protocol client `@nikhilvijayakumar/adhara-bridge`.
 
-Intended behavior is in [OpenSpec](openspec/specs/desktop-shell/spec.md); frontend requirements and interview questions are in [docs/requirements](docs/requirements/README.md). Never commit local environment files or credentials.
+The app starts the Vyasa CLI once in protocol mode (`serve --persistent`) and reaches it only through a fixed list of actions in the main process (`UI/src/main/commands.ts`). It finds the CLI launcher from the one chosen in Settings, then `VYASA_CLI`, then the copy installed beside the app. To try it: `python scripts/build.py --dev` builds the CLI and the UI and writes `<VYASA_DEV_PATH>/Vyasa/run-ui.cmd`; `python scripts/build.py` builds a release with the CLI inside the app (`UI/dist`).
+
+Intended behavior is in [OpenSpec](openspec/specs/desktop-shell/spec.md) and [local-vyasa-integration](openspec/specs/local-vyasa-integration/spec.md); frontend requirements and interview questions are in [docs/requirements](docs/requirements/README.md). Never commit local environment files or credentials.
 
 ### Graphify
 

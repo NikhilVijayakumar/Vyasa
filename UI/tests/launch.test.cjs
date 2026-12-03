@@ -1,0 +1,27 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const load = require('./bundle.cjs');
+const { launchSpec } = load('src/main/launch.ts');
+
+assert.equal(launchSpec(undefined), null);
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'vyasa-launch-'));
+const build = path.join(root, 'Vyasa-CLI');
+const launcher = path.join(build, 'vyasa-cli.cmd');
+assert.equal(launchSpec(launcher, 'win32', {}), null, 'a folder with no runtime is not a build');
+fs.mkdirSync(path.join(build, 'runtime', 'Scripts'), { recursive: true });
+fs.mkdirSync(path.join(build, 'app'));
+assert.equal(launchSpec(launcher, 'win32', {}), null, 'a runtime without a python is not a build');
+fs.writeFileSync(path.join(build, 'runtime', 'Scripts', 'python.exe'), '');
+const spec = launchSpec(launcher, 'win32', {});
+assert.equal(spec.command, path.join(build, 'runtime', 'Scripts', 'python.exe'));
+assert.deepEqual(spec.args, ['-m', 'vyasa', 'serve', '--persistent']);
+assert.equal(spec.env.PYTHONPATH, path.join(build, 'app'));
+assert.equal(spec.env.VYASA_HOME, path.join(build, 'data'));
+assert.equal(spec.env.VYASA_CLI_HOME, build + path.sep);
+assert.equal(launchSpec(launcher, 'win32', { VYASA_HOME: 'D:/mine' }).env.VYASA_HOME, 'D:/mine', 'VYASA_HOME wins');
+fs.mkdirSync(path.join(build, 'runtime', 'bin'));
+fs.writeFileSync(path.join(build, 'runtime', 'bin', 'python'), '');
+assert.equal(launchSpec(path.join(build, 'vyasa-cli'), 'linux', {}).command, path.join(build, 'runtime', 'bin', 'python'));
+console.log('launch spec checks passed');

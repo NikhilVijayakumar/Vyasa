@@ -14,9 +14,10 @@ fs.mkdirSync(path.join(repo, '.git'), { recursive: true });
 fs.writeFileSync(path.join(repo, '.git', 'HEAD'), 'ref: refs/heads/main\n');
 fs.writeFileSync(path.join(repo, 'README.md'), 'isolated fixture');
 fs.writeFileSync(path.join(home, 'config.toml'), `[workspace]\nroots = ["${root.replaceAll('\\', '/')}"]\n`);
-const binary = 'E:\\Python\\Vyasa\\venv\\Scripts\\vyasa.exe';
-const env = { ...process.env, VYASA_HOME: home, VYASA_CLI_PATH: binary };
-execFileSync(binary, ['scan'], { env });
+const { cliLauncher, runCli } = require('./cli-launcher.cjs');
+const binary = cliLauncher();
+const env = { ...process.env, VYASA_HOME: home, VYASA_CLI: binary };
+runCli(binary, ['scan'], env);
 async function main() {
   const { evaluate, until, key, close } = await launch({ env, profile: path.join(temp, 'profile') });
   try {
