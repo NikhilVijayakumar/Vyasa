@@ -2,7 +2,7 @@
 type: Decision
 title: "Coding Agents Get Observed Facts and Differences as Context and Write the Profile Themselves"
 description: A read-only context bundle gives a coding agent the deterministic facts, the profile as read, and the differences between them; Vyasa never launches an agent or writes the profile.
-tags: [adr, profile, mcp, agents]
+tags: [adr, profile, cli, agents]
 status: stable
 generated: { by: claude-code/sonnet-5.5, at: 2026-10-28T12:00:00Z }
 ---
@@ -17,7 +17,7 @@ A coding agent working in a repository can write a good project profile if it ha
 
 # Decision
 
-Vyasa returns one context bundle per project: the source and time of the observation, the checkout facts exactly as project details show them, the profile as read with its problems, a list of differences between the declared profile and the observations, and a short writer workflow that points to the profile guide. It is offered as an MCP tool, served from the stored observation, and as a command-line command that runs a live read-only scan of one checkout into a temporary in-memory index that is discarded, so a repository need not be indexed and nothing is written to disk. The bundle contains no absolute path and no file text. The differences compare only where the observation supports a claim: something declared is reported as not detected only after a complete assessment, declared names the registry cannot match are reported as not comparable, and detected items are reported as undeclared only when the profile declares that category. Each difference is a finding for a person to review; it never changes the profile. The agent decides what to write and writes the file; Vyasa reads it on the next scan.
+Vyasa returns one context bundle per project: the source and time of the observation, the checkout facts exactly as project details show them, the profile as read with its problems, a list of differences between the declared profile and the observations, and a short writer workflow that points to the profile guide. It is offered as an action, served from the stored observation, and as a command-line command that runs a live read-only scan of one checkout into a temporary in-memory index that is discarded, so a repository need not be indexed and nothing is written to disk. The bundle contains no absolute path and no file text. The differences compare only where the observation supports a claim: something declared is reported as not detected only after a complete assessment, declared names the registry cannot match are reported as not comparable, and detected items are reported as undeclared only when the profile declares that category. Each difference is a finding for a person to review; it never changes the profile. The agent decides what to write and writes the file; Vyasa reads it on the next scan.
 
 # Alternatives considered
 

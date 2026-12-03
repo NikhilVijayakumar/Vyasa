@@ -100,11 +100,11 @@ The physical schema must not duplicate every metadata value into unrelated table
 
 The domain model must not be exposed directly as an unversioned persistence representation.
 
-MCP responses and Google Sheets rows should use explicit mapping layers.
+results and Google Sheets rows should use explicit mapping layers.
 
-### 21.1 MCP Serialization
+### 21.1 Result Serialization
 
-MCP response schemas should define:
+result schemas should define:
 
 - Stable identifiers.
 - Structured metadata fields.
@@ -167,4 +167,4 @@ The migration must detect collisions and ambiguous mappings instead of merging r
 
 ### 22.5 Backward Compatibility
 
-Database migrations must preserve valid records where possible. Breaking MCP or registry changes require an explicit compatibility and migration policy.
+Database migrations must preserve valid records where possible. Breaking interface or registry changes require an explicit compatibility and migration policy.

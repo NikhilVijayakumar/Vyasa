@@ -3,20 +3,21 @@ type: Decision
 title: "stdio-Only MCP Transport"
 description: The MCP server speaks over standard input and output only and opens no network listener.
 tags: [adr, mcp, transport, security]
-status: draft
+status: deprecated
+superseded_by: /decisions/mcp-removed-cli-is-the-interface.md
 generated: { by: claude-code/sonnet-5.5, at: 2026-10-26T12:00:00Z }
 sources:
   - id: mcp
-    resource: /architecture/mcp-interface/purpose-and-principles.md
+    resource: /architecture/cli-interface/purpose-and-principles.md
     title: Purpose, Principles, Transport, and Tool Inventory
   - id: sec
-    resource: /architecture/security-and-privacy/mcp-and-credentials.md
+    resource: /architecture/security-and-privacy/interface-and-credentials.md
     title: MCP Security and Credential Management
 ---
 
 # Status
 
-Proposed (draft). It becomes stable when reviewed and accepted.
+Deprecated. The MCP server was removed; see [Vyasa Exposes No MCP Server](mcp-removed-cli-is-the-interface.md).
 
 # Context
 
@@ -38,5 +39,5 @@ Support the stdio transport only. The server inherits the launching user's autho
 
 # Related
 
-- [MCP Interface](/architecture/mcp-interface.md)
-- [MCP Protocol](/technologies/mcp-protocol.md)
+- [MCP Interface](/architecture/cli-interface.md)
+- [MCP Protocol](/technologies/adhara-sutra.md)

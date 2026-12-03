@@ -21,7 +21,7 @@ This document describes the scope and sequencing of Vyasa.
 
 Vyasa will be developed in three phases:
 
-1. **Phase 1 — Local Workspace Intelligence:** Discover local projects, extract metadata deterministically, maintain a SQLite index, and expose project information through MCP.
+1. **Phase 1 — Local Workspace Intelligence:** Discover local projects, extract metadata deterministically, maintain a SQLite index, and expose project information through the interface.
 2. **Phase 2 — Shared Project Registry:** Synchronize approved project metadata through Google Sheets to provide cross-device visibility.
 3. **Phase 3 — Remote Repository Discovery:** Discover and inspect GitHub and Bitbucket repositories through their APIs without cloning or checking them out.
 
@@ -71,7 +71,7 @@ Provider-specific adapters translate between external systems and the shared dom
 
 | Phase | Focus | Primary outcome |
 |---|---|---|
-| Phase 1 | Local scanner, SQLite, MCP | Queryable local project portfolio |
+| Phase 1 | Local scanner, SQLite, CLI | Queryable local project portfolio |
 | Phase 2 | Google Sheets registry and synchronization | Shared project visibility across devices |
 | Phase 3 | GitHub and Bitbucket APIs | Discovery of remote repositories without cloning |
 

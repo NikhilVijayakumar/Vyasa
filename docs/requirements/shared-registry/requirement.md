@@ -32,7 +32,7 @@ A developer on a second machine, or an agent there, can learn which projects exi
 - **Excluded:**
   - Local paths, workspace roots, credentials, or raw evidence in the registry.
   - Remote provider discovery (remote-discovery).
-  - Automatic sync from MCP queries.
+  - Automatic sync from queries.
 - **Deferred:**
   - Scheduled or background sync.
   - Sharing review decisions between devices.

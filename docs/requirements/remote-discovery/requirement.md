@@ -12,7 +12,7 @@
 
 Checked with the `knowledge-first` skill before writing.
 
-- `knowledge/architecture/remote-repositories.md` — scope, adapters, pagination, caching, failure handling, MCP operations
+- `knowledge/architecture/remote-repositories.md` — scope, adapters, pagination, caching, failure handling, interface operations
 - `knowledge/architecture/data-model.md` — remote repository observations and access status (§15)
 - `knowledge/concepts/project-identity.md` — provider identifiers as aliases; forks stay distinct
 - `knowledge/concepts/evidence-and-provenance.md` — remote evidence names the repository, path, and revision

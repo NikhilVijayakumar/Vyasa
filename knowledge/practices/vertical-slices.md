@@ -33,10 +33,10 @@ presented as a slice.
 2. **Detect documentation.** Given an indexed repository, README presence is
    recorded with provenance, distinguishing `not_detected` from
    `inaccessible`.
-3. **Query through MCP.** Given indexed metadata, an agent requests the
+3. **Query through the interface.** Given indexed metadata, an agent requests the
    project and receives structured results with evidence and status.
 
 # Related
 
 - [Evidence and Provenance](/concepts/evidence-and-provenance.md)
-- [MCP Interface](/architecture/mcp-interface.md)
+- [CLI Interface](/architecture/cli-interface.md)

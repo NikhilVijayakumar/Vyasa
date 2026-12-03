@@ -28,7 +28,7 @@ Feature: Project Details and Context
 
   @FR-010-S5
   Scenario: Agent consumption
-    Given an MCP client requests project context
+    Given an client requests project context
     When the response is produced
     Then the structure is suitable for programmatic consumption
     And the structure does not require parsing a free-form narrative to recover individual facts

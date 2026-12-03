@@ -80,7 +80,7 @@ Run with the `grill-me` skill. Each question was answered with a recommendation 
 - **Recommendation:** Default 20 and maximum 100 items; a response size cap near 64 KiB with `truncated: true` when hit.
 - **Why:** Bounded output protects agent context and the server.
 - **Status:** Settled
-- **Feeds:** mcp-interface §15.3
+- **Feeds:** cli-interface §15.3
 
 **Q9. Do queries record usage?**
 
@@ -104,7 +104,7 @@ Run with the `grill-me` skill. Each question was answered with a recommendation 
 
 **Q11. Where does query logic live?**
 
-- **Recommendation:** In application-layer services returning Pydantic models. The MCP adapter only validates and maps. Queries use read-only connections.
+- **Recommendation:** In application-layer services returning Pydantic models. The protocol adapter only validates and maps. Queries use read-only connections.
 - **Why:** Keeps the contract testable without a protocol client.
 - **Status:** Settled
 - **Feeds:** NFR-023

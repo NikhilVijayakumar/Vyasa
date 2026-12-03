@@ -39,4 +39,4 @@ Markers are found by documented rules from names and directories only, with the 
 
 - [One Walk Per Checkout Feeds Counts and Languages on One Observation](/decisions/checkout-walk-observation.md)
 - [Partial Results Never Imply Absence](/decisions/partial-results-never-imply-absence.md)
-- [MCP Omits Local Paths by Default](/decisions/mcp-local-paths-omitted-by-default.md)
+- [Results Omit Local Paths by Default](/decisions/local-paths-omitted-by-default.md)

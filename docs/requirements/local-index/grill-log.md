@@ -139,7 +139,7 @@ Run with the `grill-me` skill. Each question was answered with a recommendation 
 **Q15. What do current, stale, partial, and unknown mean?**
 
 - **Recommendation:** `current`: last run completed within 24 hours (configurable). `stale`: older. `partial`: the last run was partial or interrupted. `unknown`: never scanned. Queries report this state and never scan.
-- **Why:** The vocabulary exists in the MCP interface; this fixes the thresholds.
+- **Why:** The vocabulary exists in the CLI interface; this fixes the thresholds.
 - **Status:** Decision needed
 - **Feeds:** FR-007 S1
 

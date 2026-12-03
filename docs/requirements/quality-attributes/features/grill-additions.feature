@@ -19,7 +19,7 @@ Feature: Quality Attributes — scenarios from the grill
   @Q5 @Q4
   Scenario: Startup meets the proposed target on the benchmark corpus
     Given a 500-project benchmark index
-    When the MCP server starts
+    When the backend starts
     Then it is ready within the proposed startup target
     And the measurement is recorded
 

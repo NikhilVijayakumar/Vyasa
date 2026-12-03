@@ -22,7 +22,7 @@ Phase 1 is complete when:
 7. Scan failures are reported without unnecessarily losing previously valid index data.
 8. Repeated scans do not create duplicate projects merely because their paths or metadata ordering changed.
 9. Index refresh does not overwrite human-maintained project information.
-10. The MCP service works without external services.
+10. The backend works without external services.
 11. Tests verify normal operation, error cases, identity behaviour, and supported detection rules.
 12. Setup and operational instructions are sufficient for another developer to run the service.
 

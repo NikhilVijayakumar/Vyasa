@@ -80,7 +80,7 @@ Accepted as open until you confirm the recommended direction in the grill log.
 | NFD-009 | At least 90% line and branch coverage on domain and application packages; a test for every FR scenario tag. | Q3 |
 | NFD-003/004 | Benchmark harness with seeded corpora; targets stay proposed until measured. | Q4 |
 | NFD-002 | No minimum hardware stated; publish measured numbers. | Q15 |
-| NFR-031 | Install with uv or pipx; entry points `vyasa` and `vyasa-mcp`; a doctor command. | Q9 |
+| NFR-031 | Install with uv or pipx; entry point `vyasa`; a doctor command. | Q9 |
 
 ## Delivery
 

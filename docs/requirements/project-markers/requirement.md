@@ -16,7 +16,7 @@ Checked with the `knowledge-first` skill before writing. The storage and state r
 - `knowledge/decisions/project-marker-observations.md` — presence-only markers, three states, capped relative paths
 - `knowledge/decisions/checkout-walk-observation.md` — one walk and one observation per checkout
 - `knowledge/decisions/partial-results-never-imply-absence.md` — a bound means not assessed, never absent
-- `knowledge/decisions/mcp-local-paths-omitted-by-default.md` — no absolute path in tool results
+- `knowledge/decisions/local-paths-omitted-by-default.md` — no absolute path in tool results
 - `knowledge/concepts/evidence-and-provenance.md` — evidence and observation statuses
 
 ## Intent
@@ -50,7 +50,7 @@ Vyasa MUST report, for each scanned checkout, which of the eight markers were de
 - Detection MUST NOT open any file and MUST NOT execute anything; no absolute path MAY be stored or returned.
 - Markers MUST be detected during the scan from the same walk as the counts and languages, and stored on the same observation.
 - An observation made before marker detection MUST report `not_assessed`, never `not_detected`.
-- `search_projects` MUST accept `marker` (list of marker names, OR) and `marker_state` (`detected`, the default, or `not_detected`); a project matches when any active checkout matches; an unknown name or state MUST be rejected with `INVALID_INPUT` listing the allowed values.
+- `project.search` MUST accept `marker` (list of marker names, OR) and `marker_state` (`detected`, the default, or `not_detected`); a project matches when any active checkout matches; an unknown name or state MUST be rejected with `INVALID_INPUT` listing the allowed values.
 - A detection failure MUST be isolated to its checkout.
 
 ## Expected Behaviour
@@ -69,7 +69,7 @@ Vyasa MUST report, for each scanned checkout, which of the eight markers were de
 ## Acceptance Expectations
 
 - Golden fixtures: a tree with every marker, an empty tree, a monorepo with nested agent files and tests, an OpenSpec directory without config, a tree over the entry cap, and shuffled directory order.
-- Persistence tests against a real database file; MCP snapshot test for the new parameters.
+- Persistence tests against a real database file; action contract test for the new parameters.
 
 ## Open Decisions
 

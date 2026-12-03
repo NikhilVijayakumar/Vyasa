@@ -9,4 +9,4 @@ Parts of [Remote Repository Discovery](/architecture/remote-repositories.md).
 * [Remote Identity and Reconciliation With Local Data](identity-and-reconciliation.md) - Matching remote repositories to projects, and reconciling remote with local observations.
 * [Sheets Integration and SQLite Persistence](sheets-and-persistence.md) - What remote data may reach the registry and how it is stored locally.
 * [Incremental Discovery, Limits, and Untrusted Content](caching-limits-security.md) - Caching and refresh, rate limits and failures, and handling untrusted remote content.
-* [MCP Interface, Testing, and Acceptance](mcp-testing-acceptance.md) - Remote operations in MCP, test strategy, implementation sequence, decisions, and acceptance.
+* [CLI Interface, Testing, and Acceptance](interface-testing-acceptance.md) - Remote operations in the interface, test strategy, implementation sequence, decisions, and acceptance.

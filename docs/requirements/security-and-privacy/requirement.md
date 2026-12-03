@@ -6,7 +6,7 @@
 - **Owns:** NFR-016, NFR-017, NFR-019, NFR-020, SEC-001–SEC-052
 - **Grill log:** [grill-log.md](grill-log.md)
 - **Diagrams:** [diagrams.md](diagrams.md)
-- **Features:** [data-and-credentials.feature](features/data-and-credentials.feature), [filesystem-boundaries.feature](features/filesystem-boundaries.feature), [mcp-boundary.feature](features/mcp-boundary.feature)
+- **Features:** [data-and-credentials.feature](features/data-and-credentials.feature), [filesystem-boundaries.feature](features/filesystem-boundaries.feature), [interface-boundary.feature](features/interface-boundary.feature)
 
 ## Knowledge References
 
@@ -25,12 +25,12 @@ Vyasa reads proprietary repositories and later talks to the cloud, so security i
 
 - **Included:**
   - Filesystem and repository boundaries, read-only operation, and draft-write control.
-  - Local storage, MCP, credential, Sheets, and provider security.
+  - Local storage, interface, credential, Sheets, and provider security.
   - Data classification and minimization, logging, and safe defaults.
   - Security testing and the release gate.
 - **Excluded:**
   - Application-level database encryption (revisit later).
-  - A network MCP transport.
+  - A network protocol transport.
   - Secret scanning as a product feature.
 - **Deferred:**
   - A formal threat-model review before phase 2 and again before phase 3.
@@ -54,7 +54,7 @@ non-functional security requirements and turns the testable ones into scenarios.
 | SEC-001 to 010 | Data minimization |
 | SEC-011 to 018 | Filesystem |
 | SEC-019 to 025 | Local storage |
-| SEC-026 to 034 | MCP |
+| SEC-026 to 034 | Interface |
 | SEC-035 to 039 | Credentials |
 | SEC-040 to 043 | Google Sheets |
 | SEC-044 to 047 | Remote repositories |
@@ -65,7 +65,7 @@ non-functional security requirements and turns the testable ones into scenarios.
 Observable behaviour is specified as Gherkin scenarios in `features/`. Scenarios tagged `@proposed` come from grill recommendations and become normative when the recommendation is confirmed.
 
 - Boundaries hold under hostile paths and content (`filesystem-boundaries.feature`).
-- The MCP surface is validated, bounded, and free of side effects (`mcp-boundary.feature`).
+- The action surface is validated, bounded, and free of side effects (`interface-boundary.feature`).
 - Data and credentials stay where they are allowed (`data-and-credentials.feature`).
 
 ## Constraints

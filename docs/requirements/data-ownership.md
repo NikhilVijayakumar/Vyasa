@@ -1,7 +1,7 @@
 # Vyasa (व्यास) — Data Ownership and Source of Truth
 
 **Document:** `docs/requirements/data-ownership.md`  
-**Product:** Vyasa — Workspace Intelligence MCP  
+**Product:** Vyasa — Workspace Intelligence CLI  
 **Status:** Draft v0.1  
 **Related Documents:**
 - `knowledge/product/vision.md`
@@ -30,7 +30,7 @@ The central rule is:
 
 > **The source that owns a piece of information determines who may change it. Vyasa may discover, index, and expose information, but it must not silently overwrite information owned by a project maintainer or another authoritative source.**
 
-This document defines the ownership model independently of any particular database schema or MCP tool implementation.
+This document defines the ownership model independently of any particular database schema or action implementation.
 
 ## 2. Core Principles
 

@@ -80,7 +80,7 @@ erDiagram
     PROJECT_RELATIONSHIP {
         string relationship_id PK
         string source_project_id
-        string target_project_id
+        string tarproject.get_id
         string relationship_type
         string status
     }

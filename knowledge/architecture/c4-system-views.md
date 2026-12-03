@@ -23,14 +23,14 @@ Diagrams are Mermaid text and are unverified by a renderer in this repository.
 C4Context
   title Vyasa system context
   Person(dev, "Developer", "Configures Vyasa and reviews its findings")
-  System_Ext(agent, "Coding agent (MCP client)", "Asks which projects exist and what they contain")
-  System(vyasa, "Vyasa", "Local-first workspace intelligence MCP server")
+  System_Ext(agent, "Coding agent (client)", "Asks which projects exist and what they contain")
+  System(vyasa, "Vyasa", "Local-first workspace intelligence backend")
   System_Ext(fs, "Local workspaces", "Git repositories and project directories on this machine")
   System_Ext(sheets, "Google Sheets", "Shared project registry (phase 2)")
   System_Ext(gh, "GitHub API", "Remote repository discovery (phase 3)")
   System_Ext(bb, "Bitbucket Cloud API", "Remote repository discovery (phase 3)")
   Rel(dev, vyasa, "Configures, refreshes, reviews")
-  Rel(agent, vyasa, "Queries over MCP (stdio)")
+  Rel(agent, vyasa, "Queries over the line protocol")
   Rel(vyasa, fs, "Reads repository metadata, read-only")
   Rel(vyasa, sheets, "Synchronizes approved fields, on request")
   Rel(vyasa, gh, "Lists and inspects repositories, on request")
@@ -45,7 +45,7 @@ C4Container
   Person(dev, "Developer")
   System_Ext(agent, "Coding agent")
   System_Boundary(v, "Vyasa") {
-    Container(mcp, "MCP server", "Python 3.12+, MCP SDK", "Tools, validation, error mapping")
+    Container(be, "backend", "Python 3.12+, framework", "Actions, validation, error mapping")
     Container(scan, "Scanner", "Python", "Discovery, inspection, detectors, resolution")
     ContainerDb(db, "Project index", "SQLite", "Projects, observations, evidence, scan history")
     Container(cfg, "Configuration", "Typed file", "Workspace roots, limits, enabled integrations")
@@ -55,9 +55,9 @@ C4Container
   System_Ext(fs, "Local workspaces")
   System_Ext(sheets, "Google Sheets")
   System_Ext(gh, "GitHub / Bitbucket APIs")
-  Rel(agent, mcp, "MCP over stdio")
+  Rel(agent, be, "Line protocol over stdio")
   Rel(dev, cfg, "Edits")
-  Rel(mcp, db, "Reads; refresh writes generated state")
+  Rel(be, db, "Reads; refresh writes generated state")
   Rel(scan, fs, "Reads, never writes")
   Rel(scan, db, "Writes observations and scan runs")
   Rel(scan, cfg, "Reads roots and limits")
@@ -76,7 +76,7 @@ explicit operation and never as a side effect of a query.
 C4Component
   title Vyasa server components
   Container_Boundary(app, "Vyasa process") {
-    Component(mcpa, "MCP Adapter", "Entry point", "Schemas, validation, structured results and errors")
+    Component(proto, "Protocol Adapter", "Entry point", "Schemas, validation, structured results and errors")
     Component(query, "Project Query Services", "Application", "Search, details, context, related, dependencies, status")
     Component(idx, "Project Index Service", "Application", "Scan orchestration, run lifecycle, freshness")
     Component(conf, "Configuration Manager", "Application", "Validated settings")
@@ -87,7 +87,7 @@ C4Component
     Component(own, "Metadata Normalizer and Ownership Policy", "Domain", "Precedence, conflicts, observation status")
     Component(repo, "SQLite Persistence Adapter", "Adapter", "Migrations, transactions, locking")
   }
-  Rel(mcpa, query, "Calls")
+  Rel(proto, query, "Calls")
   Rel(query, repo, "Reads")
   Rel(idx, disc, "Runs")
   Rel(disc, conf, "Uses roots and limits")
@@ -106,6 +106,6 @@ depend on the domain; the domain depends on neither.
 
 - [System Architecture](/architecture/system-architecture.md)
 - [Scanning and Evidence](/architecture/scanning-and-evidence.md)
-- [MCP Interface](/architecture/mcp-interface.md)
+- [CLI Interface](/architecture/cli-interface.md)
 
 [^arch]: System Architecture

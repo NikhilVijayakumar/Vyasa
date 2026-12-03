@@ -55,7 +55,7 @@ Vyasa MUST report, for each scanned checkout, the technologies declared by its s
 - Each ecosystem MUST be `detected` (a root manifest of that ecosystem was read), `not_detected` (complete assessment, no root manifest), `unknown` (the walk stopped early before one was seen), or `not_assessed` (observation made before this detector); a technology MUST NOT be reported absent for any state but a complete assessment of a parsed manifest.
 - Nested manifests of a supported name MUST be counted per ecosystem and MUST NOT be parsed; a workspace declaration in a root manifest MUST be recorded as a flag and its members MUST NOT be expanded.
 - Results MUST be stored on the checkout's observation, from the same walk, with the registry version.
-- `search_projects` MUST accept `technology` (list of registry keys, case-insensitive, OR); a project matches when any active checkout's current observation declares any of them; an unknown key MUST be rejected with `INVALID_INPUT` listing the allowed keys.
+- `project.search` MUST accept `technology` (list of registry keys, case-insensitive, OR); a project matches when any active checkout's current observation declares any of them; an unknown key MUST be rejected with `INVALID_INPUT` listing the allowed keys.
 - A detection failure MUST be isolated to its checkout.
 
 ## Expected Behaviour
@@ -75,7 +75,7 @@ Vyasa MUST report, for each scanned checkout, the technologies declared by its s
 
 - Golden fixtures per ecosystem: a typical manifest, one with dev/optional/build scopes, one with a workspace, an empty one.
 - Hostile fixtures: an oversized file, a symlinked manifest, binary content, a non-UTF-8 file, deeply nested JSON, truncated TOML, a very long dependency list.
-- Persistence tests against a real database file; the MCP snapshot test for the new parameter.
+- Persistence tests against a real database file; the action contract test for the new parameter.
 
 ## Open Decisions
 

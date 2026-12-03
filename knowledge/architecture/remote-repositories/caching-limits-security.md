@@ -128,7 +128,7 @@ Do not automatically delete it or erase its project association.
 
 ### 16.6 Provider Outage
 
-A provider outage must not prevent local scanning or local MCP queries.
+A provider outage must not prevent local scanning or local queries.
 
 The last valid remote observations may remain available, marked with appropriate freshness warnings.
 
@@ -176,6 +176,6 @@ The implementation must not download entire repositories simply to determine bas
 
 ### 17.6 Provider Data Exposure
 
-Remote repository metadata returned through MCP must be limited to the configured user and authorized scope.
+Remote repository metadata returned through the interface must be limited to the configured user and authorized scope.
 
 The system must not treat data obtained through one provider connection as globally available to every unrelated user or deployment.

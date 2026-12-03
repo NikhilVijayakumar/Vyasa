@@ -2,7 +2,7 @@
 type: Architecture
 title: "System Architecture: Phase 2 and 3 Integrations and Security Architecture"
 description: How Google Sheets and provider adapters attach to the core and where the security boundaries sit.
-tags: [architecture, components, python, mcp]
+tags: [architecture, components, python]
 status: draft
 generated: { by: claude-code/sonnet-5.5, at: 2026-10-26T12:00:00Z }
 sources:
@@ -149,7 +149,7 @@ Security is a cross-cutting responsibility.
 - Respect human field ownership.
 - Avoid unrestricted export of local records.
 
-### 15.4 MCP Boundary
+### 15.4 Interface Boundary
 
 - Keep tool capabilities narrowly scoped.
 - Make read-only behaviour the default.

@@ -104,7 +104,7 @@ Run with the `grill-me` skill. Each question was answered with a recommendation 
 
 **Q11. When is the threat model reviewed (SP-013)?**
 
-- **Recommendation:** Before enabling each new trust boundary, phase 2 and phase 3, using `mcp-server-review` and `code-review-security`, and recorded as a Decision concept.
+- **Recommendation:** Before enabling each new trust boundary, phase 2 and phase 3, using `code-review-security`, and recorded as a Decision concept.
 - **Why:** Each integration changes who can reach what.
 - **Status:** Decision needed
 - **Feeds:** SP-013
@@ -114,7 +114,7 @@ Run with the `grill-me` skill. Each question was answered with a recommendation 
 
 **Q12. What is the release gate in executable form?**
 
-- **Recommendation:** One command running: tree-hash read-only check, symlink and traversal fixtures, socket-block run, the export canary, log and error redaction tests, malicious MCP argument cases, `secrets-scan`, and `sca-audit`.
+- **Recommendation:** One command running: tree-hash read-only check, symlink and traversal fixtures, socket-block run, the export canary, log and error redaction tests, malicious action argument cases, `secrets-scan`, and `sca-audit`.
 - **Why:** The gate list in the security requirements becomes a script that either passes or fails.
 - **Status:** Recommended
 - **Feeds:** security requirements §13.5

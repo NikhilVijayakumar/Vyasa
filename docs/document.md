@@ -23,11 +23,11 @@ Vyasa/
 │   ├── profile.json               # Vyasa OKF profile (types, folders, required fields, independence)
 │   ├── product/                   # vision, scope and roadmap (overview + parts)
 │   ├── architecture/              # 8 overviews, each with a folder of parts, plus c4-system-views and views/
-│   │   └── views/                 # deployment, scan pipeline, data model, MCP, storage, sync, remote, security
+│   │   └── views/                 # deployment, scan pipeline, data model, CLI interface, storage, sync, remote, security
 │   ├── concepts/                  # principles, identity, ownership, evidence, glossary
 │   ├── decisions/                 # 18 draft ADRs (type: Decision)
 │   ├── practices/                 # testing, errors, logging, configuration, dependencies, vertical slices
-│   ├── technologies/              # SQLite, MCP, Sheets API, GitHub/Bitbucket, Git metadata, Python, OKF
+│   ├── technologies/              # SQLite, AdharaSutra, Sheets API, GitHub/Bitbucket, Git metadata, Python, OKF
 │   └── runbooks/                  # credential leak, data leak, index recovery, conflict review
 ├── docs/reviews/                  # grill records for the knowledge bundle
 ├── openspec/                      # agreed behaviour and change workflow

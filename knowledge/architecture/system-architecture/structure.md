@@ -2,7 +2,7 @@
 type: Architecture
 title: "System Architecture: Dependency Direction and Package Structure"
 description: The allowed dependency direction and the proposed Python package layout.
-tags: [architecture, components, python, mcp]
+tags: [architecture, components, python]
 status: draft
 generated: { by: claude-code/sonnet-5.5, at: 2026-10-26T12:00:00Z }
 sources:
@@ -21,7 +21,7 @@ Dependencies must point toward stable domain concepts rather than external infra
 
 ```mermaid
 flowchart TB
-    Entry["MCP / CLI Entry Points"]
+    Entry["Protocol / CLI Entry Points"]
     App["Application Services"]
     Domain["Domain Models and Rules"]
 
@@ -90,7 +90,7 @@ vyasa/
         │   ├── detectors/
         │   ├── persistence/
         │   │   └── sqlite/
-        │   ├── mcp/
+        │   ├── runtime/
         │   ├── google_sheets/
         │   └── repositories/
         │       ├── github/

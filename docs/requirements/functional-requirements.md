@@ -2,14 +2,14 @@
 
 **Document:** `docs/requirements/functional-requirements.md`  
 **Status:** Draft v0.1  
-**Product:** Vyasa — Workspace Intelligence MCP  
+**Product:** Vyasa — Workspace Intelligence CLI  
 **Related Documents:** `knowledge/product/vision.md`, `knowledge/product/scope-and-roadmap.md`
 
 ## 1. Purpose
 
 This document defines the functional behaviour required of Vyasa.
 
-It specifies how Vyasa discovers projects, extracts metadata, maintains its local index, exposes project information through MCP, synchronizes shared metadata, and discovers remote repositories.
+It specifies how Vyasa discovers projects, extracts metadata, maintains its local index, exposes project information through the CLI protocol, synchronizes shared metadata, and discovers remote repositories.
 
 Requirements are written to be verifiable through automated tests or explicit acceptance checks.
 
@@ -45,7 +45,7 @@ Each scenario describes observable behaviour rather than prescribing internal im
 | FR-010 | Project details and context | P1 | [project-query](project-query/requirement.md) |
 | FR-011 | Related-project discovery | P1 | [project-query](project-query/requirement.md) |
 | FR-012 | Project dependencies | P1 | [project-query](project-query/requirement.md) |
-| FR-013 | MCP interface | P1 | [mcp-server](mcp-server/requirement.md) |
+| FR-013 | CLI interface | P1 | [cli-interface](cli-interface/requirement.md) |
 | FR-014 | Project profile lifecycle | P1 | [project-profile](project-profile/requirement.md) |
 | FR-015 | Error handling and scan reporting | P1 | [workspace-discovery](workspace-discovery/requirement.md) |
 | FR-016 | Shared registry synchronization | P2 | [shared-registry](shared-registry/requirement.md) |
@@ -79,7 +79,7 @@ apply to every area, the deferred decisions, and the traceability rules.
 | [framework-detection](framework-detection/requirement.md) | FR-025 | P1 |
 | [local-index](local-index/requirement.md) | FR-007, FR-008 | P1 |
 | [project-query](project-query/requirement.md) | FR-009, FR-010, FR-011, FR-012 | P1 |
-| [mcp-server](mcp-server/requirement.md) | FR-013 | P1 |
+| [cli-interface](cli-interface/requirement.md) | FR-013 | P1 |
 | [project-profile](project-profile/requirement.md) | FR-014, FR-026, FR-027 | P1 |
 | [project-report](project-report/requirement.md) | FR-028 | P1 |
 | [shared-registry](shared-registry/requirement.md) | FR-016, FR-017 | P2 |
@@ -122,7 +122,7 @@ Local filesystem paths, workspace roots, local database locations, credentials, 
 
 ## 7.7 Versioning
 
-The metadata schema, MCP tool contracts, registry mappings, and supported detector rules SHOULD be versioned or otherwise traceable so behaviour changes can be tested and documented.
+The metadata schema, action contracts, registry mappings, and supported detector rules SHOULD be versioned or otherwise traceable so behaviour changes can be tested and documented.
 
 ---
 
@@ -165,6 +165,6 @@ A requirement is not complete merely because code exists. Its defined behaviour 
 
 ## 10. Completion Principle
 
-Vyasa's functional contract is to discover supported project facts, preserve their provenance, make them searchable through MCP, and maintain a trustworthy distinction between known information and unknown information.
+Vyasa's functional contract is to discover supported project facts, preserve their provenance, make them searchable through the CLI protocol, and maintain a trustworthy distinction between known information and unknown information.
 
 The implementation MUST favour verifiable facts, explicit ownership, predictable behaviour, and safe failure handling over speculative summaries or unverified assumptions.

@@ -3,7 +3,7 @@
 Architecture decision records. All are drafts until reviewed and accepted; each states its alternatives and consequences.
 
 * [Local-First SQLite Index](local-first-sqlite-index.md) - The index is one SQLite file in a per-user directory, written by one writer in per-project transactions and read through read-only connections.
-* [stdio-Only MCP Transport](stdio-only-mcp-transport.md) - The MCP server speaks over standard input and output only and opens no network listener.
+* [stdio-Only MCP Transport](stdio-only-mcp-transport.md) - The backend speaks over standard input and output only and opens no network listener.
 * [Deterministic Extraction Without a Language Model](deterministic-extraction-without-llm.md) - Stored facts are produced only by versioned deterministic detectors over recognized evidence.
 * [Stored Identity With Aliases](stored-identity-with-aliases.md) - A project's identifier is created once from the strongest evidence and stored; later evidence adds aliases that resolve to it.
 * [Remote Identity Normalization](remote-identity-normalization.md) - Remote URLs are reduced to host/organization/repository so equivalent forms compare equal.
@@ -17,7 +17,7 @@ Architecture decision records. All are drafts until reviewed and accepted; each 
 * [Technology Registry as Versioned Data](technology-registry-as-data.md) - A versioned data file maps dependency names to technology keys, display names, and categories.
 * [Observation Freshness Without Query-Time I/O](observation-freshness-without-query-time-io.md) - Queries report observation age and index freshness; they never inspect files or refresh to decide staleness.
 * [Unified Run Status Vocabulary](unified-run-status-vocabulary.md) - Scan, synchronization, and discovery runs share one status set.
-* [MCP Omits Local Paths by Default](mcp-local-paths-omitted-by-default.md) - Tool results contain no absolute local paths unless the user enables them.
+* [Results Omit Local Paths by Default](local-paths-omitted-by-default.md) - Tool results contain no absolute local paths unless the user enables them.
 * [Refresh and Integration Tools Are Disabled by Default](explicit-tools-disabled-by-default.md) - The refresh tool and any later synchronization or discovery tools are not offered to agents unless configured.
 * [Retention Defaults](retention-defaults.md) - Observations keep the current and previous value; run history and logs are bounded by count and age.
 * [Knowledge Profile Enforces Sections and Supersession](knowledge-profile-section-rules.md) - The bundle profile requires named sections per type, bans open questions in stable concepts, and makes a deprecated decision name its replacement.
@@ -38,3 +38,5 @@ Architecture decision records. All are drafts until reviewed and accepted; each 
 * [A Dependency Is Internal Only When Its Name Equals a Package Another Indexed Project Declares in the Same Ecosystem](internal-dependencies-by-declared-package-name.md) - Dependencies and dependents come from the direct dependencies already read from root manifests; a dependency maps to an indexed project only by exact normalized name within one ecosystem, and any other case stays external or ambiguous with the coverage stated.
 * [A Long-Form Project Report Lives in the Repository, Is Indexed as a Bounded Copy, and Is Written by a Coding Agent](project-report-in-the-repository.md) - A markdown report at a fixed path, split into fixed sections, is read by the scan with size limits and served from the index; Vyasa supplies the template and never writes the report or calls a model.
 * [Project-Scoped Scans Preserve Workspace Freshness](project-scoped-scan-freshness.md) - Project scans retain scope and per-checkout outcomes without asserting workspace-wide freshness or absence.
+* [The Backend Runtime Is an AdharaSutra Application](cli-runtime-on-adhara-sutra.md) - Every backend operation is one action on a single AdharaSutra application; the command line and the desktop interface are adapters, and a scan is a managed job with progress events.
+* [Vyasa Exposes No MCP Server; the Command Line Is the Interface](mcp-removed-cli-is-the-interface.md) - The backend offers no model-protocol server; every operation is reached through the command line and its protocol mode, with the same results and error codes.

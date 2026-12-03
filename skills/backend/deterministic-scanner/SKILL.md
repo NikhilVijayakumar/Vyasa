@@ -21,7 +21,7 @@ the checklist; the document wins on any conflict.
 2. **Evidence for every value.** Each reported value carries an evidence
    object: `source_type`, `source_ref`, `observed_at`, `revision` (null when
    unknown), and `detector` id + version. Never fabricate a field you cannot
-   establish (§10, `mcp-interface.md` §6.4).
+   establish (§10, `cli-interface.md` §6.4).
 3. **Missing is not false.** Use the statuses `observed`, `declared`,
    `not_detected`, `unknown`, `unsupported`, `inaccessible`, `stale`,
    `conflicting` (§11). An empty collection means "inspected, none found";

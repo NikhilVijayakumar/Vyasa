@@ -1,6 +1,6 @@
 @FR-028 @P1 @project-report
 Feature: Project report
-  A report written in the repository is read by the scan, stored in the index, and served over MCP.
+  A report written in the repository is read by the scan, stored in the index, and served over the CLI protocol.
 
   @FR-028-S1
   Scenario: The template needs no index

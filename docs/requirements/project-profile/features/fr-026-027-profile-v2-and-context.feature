@@ -72,7 +72,7 @@ Feature: Comprehensive profile and agent context
   @FR-027-S1
   Scenario: Context from the stored observation
     Given an indexed project with observations and a profile
-    When an agent asks for the profile context over MCP
+    When an agent asks for the profile context over the CLI protocol
     Then it receives the checkout facts, the profile as read, the differences, and the writer workflow
     And the source is stored with its observed time
 

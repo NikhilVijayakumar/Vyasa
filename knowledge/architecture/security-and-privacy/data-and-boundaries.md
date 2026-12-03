@@ -75,7 +75,7 @@ If draft generation is implemented, it must be a separate, opt-in capability.
 - Avoid putting secrets or raw sensitive content into generated drafts.
 - Report the intended write operation before execution and restrict it to the exact approved path.
 
-The standard scanner and MCP query tools remain read-only with respect to repository content.
+The standard scanner and query tools remain read-only with respect to repository content.
 
 ---
 

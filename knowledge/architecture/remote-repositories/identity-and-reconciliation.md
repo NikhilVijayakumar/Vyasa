@@ -69,7 +69,7 @@ The system must not merge records or delete a repository automatically.
 
 If a repository appears to match multiple logical projects, the resolver must preserve the ambiguity.
 
-The MCP interface should expose the conflict or review status rather than arbitrarily selecting one project.
+The CLI interface should expose the conflict or review status rather than arbitrarily selecting one project.
 
 ---
 
@@ -111,7 +111,7 @@ If a repository is discovered remotely and no local checkout exists:
 - Store the remote repository record.
 - Associate it with a logical project if identity is unambiguous.
 - Extract supported metadata when inspection is enabled.
-- Make it searchable through the MCP interface.
+- Make it searchable through the CLI interface.
 - Mark local checkout state according to what was actually verified.
 - Avoid inventing a local path.
 

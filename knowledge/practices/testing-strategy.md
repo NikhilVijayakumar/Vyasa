@@ -20,10 +20,10 @@ sources:
 |---|---|---|
 | Domain | Identity normalization, precedence, status rules | Parametrized tables; no I/O |
 | Detector | One detector's output for given files | Small repository trees compared with stored expected output |
-| Adapter | SQLite, MCP, Sheets, provider behaviour at the boundary | Real temporary databases; a fake Sheets gateway; fake provider responses |
+| Adapter | SQLite, the interface, Sheets, provider behaviour at the boundary | Real temporary databases; a fake Sheets gateway; fake provider responses |
 | Integration | A scan end to end | Real `git init` repositories in a temporary directory |
 | Failure | Behaviour under errors | Injected faults mid-scan, locked database, unreadable files, schema mismatch |
-| Contract | MCP tool lists and schemas | A committed snapshot compared in CI |
+| Contract | action lists and schemas | A committed snapshot compared in CI |
 
 # Practices
 

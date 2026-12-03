@@ -6,7 +6,7 @@ Feature: Security and Privacy — scenarios from the grill
   @Q4
   Scenario: Control and bidirectional characters are stripped from returned text
     Given repository-derived text containing control and bidirectional characters
-    When it is returned through MCP
+    When it is returned through the CLI protocol
     Then those characters are removed
 
   @Q5

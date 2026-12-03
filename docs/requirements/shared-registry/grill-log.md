@@ -53,7 +53,7 @@ Run with the `grill-me` skill. Each question was answered with a recommendation 
 
 **Q5. When does sync run?**
 
-- **Recommendation:** Only by an explicit command, with `--dry-run` showing the plan. No MCP tool exposes sync to agents, and queries never trigger it.
+- **Recommendation:** Only by an explicit command, with `--dry-run` showing the plan. No action exposes sync to agents, and queries never trigger it.
 - **Why:** An agent should not be able to push data to a cloud service.
 - **Status:** Settled
 - **Feeds:** NFR-037

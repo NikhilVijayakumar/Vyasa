@@ -1,8 +1,8 @@
 ---
 type: Architecture
-title: "System Architecture: Scan, Query, MCP, and Storage Data Flows"
-description: How data moves through a scan, an incremental scan, a query, an MCP call, and storage.
-tags: [architecture, components, python, mcp]
+title: "System Architecture: Scan, Query, the interface, and Storage Data Flows"
+description: How data moves through a scan, an incremental scan, a query, an action call, and storage.
+tags: [architecture, components, python]
 status: draft
 generated: { by: claude-code/sonnet-5.5, at: 2026-10-26T12:00:00Z }
 sources:
@@ -11,7 +11,7 @@ sources:
     title: System Architecture
 ---
 
-# System Architecture: Scan, Query, MCP, and Storage Data Flows
+# System Architecture: Scan, Query, the interface, and Storage Data Flows
 
 *Sections 9–12 of [System Architecture](/architecture/system-architecture.md).*
 
@@ -82,8 +82,8 @@ Project retrieval must not depend on a fresh scan for every request.
 
 ```mermaid
 flowchart TD
-    Client["MCP Client"]
-    Tool["MCP Tool Adapter"]
+    Client["Client"]
+    Tool["Action Adapter"]
     Validate["Validate Request"]
     Service["Application Query Service"]
     Policy["Apply Visibility, Ownership and Freshness Rules"]
@@ -110,20 +110,20 @@ The query layer should:
 
 If shared registry records are added in Phase 2, query services must distinguish shared project knowledge from locally accessible repository content.
 
-## 11. MCP Interface Architecture
+## 11. CLI Interface Architecture
 
-The MCP adapter exposes application capabilities without becoming a second business-logic layer.
+The protocol adapter exposes application capabilities without becoming a second business-logic layer.
 
 ### 11.1 Initial Read Tools
 
 | Tool | Responsibility |
 |---|---|
-| `search_projects` | Search projects using supported metadata and filters |
-| `get_project` | Retrieve a project's indexed details |
-| `get_project_context` | Return structured context for an agent working on a project |
-| `find_related_projects` | Find projects related by documented deterministic criteria |
-| `get_project_dependencies` | Retrieve supported dependency information |
-| `get_index_status` | Report scan state, freshness, and index health |
+| `project.search` | Search projects using supported metadata and filters |
+| `project.get` | Retrieve a project's indexed details |
+| `project.context` | Return structured context for an agent working on a project |
+| `project.related` | Find projects related by documented deterministic criteria |
+| `project.dependencies` | Retrieve supported dependency information |
+| `index.status` | Report scan state, freshness, and index health |
 
 An optional refresh tool may trigger an authorized scan and update generated index state.
 
@@ -138,7 +138,7 @@ Responses should provide:
 - Explicit unknown or unsupported states.
 - Predictable error information.
 
-The MCP adapter must not convert missing facts into invented narrative summaries.
+The protocol adapter must not convert missing facts into invented narrative summaries.
 
 ### 11.3 Transport
 

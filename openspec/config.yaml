@@ -10,7 +10,16 @@ schema: backend
 # ============================================================
 
 context: |
-  This repository is Vyasa, a local-first workspace intelligence
+  This repository is Vyasa, one application with two parts: the
+  backend CLI/MCP server (CLI/) and the Electron + React desktop UI
+  (UI/). Prati supplies UI components; Astra supplies UI state and MVVM
+  patterns. Backend changes use the `backend` schema (be- prefix); UI
+  changes use the built-in `spec-driven` schema
+  (`openspec new change ui-<id> --schema spec-driven`) and keep UI
+  skills in skills/frontend. Both share knowledge/, docs/, skills/,
+  scripts/ and openspec/ at the repository root.
+
+  The backend is Vyasa, a local-first workspace intelligence
   MCP server. It discovers software projects in configured workspace
   roots, records evidence-backed metadata in a local SQLite index,
   exposes it to coding agents through MCP, synchronizes shared

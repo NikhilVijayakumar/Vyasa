@@ -7,7 +7,7 @@ stores and applies:
 
 - `knowledge/architecture/data-model/relationships-and-runs.md` §11: a confirmed relationship has a type, status,
   rule, and evidence references.
-- `knowledge/architecture/mcp-interface/context-and-related.md` §10: the read-only tool contract, deterministic
+- `knowledge/architecture/cli-interface/context-and-related.md` §10: the read-only tool contract, deterministic
   matching, and the prohibition on invented confidence scores.
 
 The two decisions specific to this change are recorded as tool behaviour, not architecture: schema 1 `related`

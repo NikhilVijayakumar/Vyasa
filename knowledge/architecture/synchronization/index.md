@@ -8,5 +8,5 @@ Parts of [Synchronization](/architecture/synchronization.md).
 * [Conflicts, Upserts, and Idempotency](conflicts-and-idempotency.md) - Detecting and resolving conflicts, and making repeated runs converge.
 * [Change Detection and Deletion](change-detection-and-deletion.md) - Detecting what changed since the last sync, and why records are retired rather than deleted.
 * [Authentication, API Limits, and Cross-Device Behaviour](auth-limits-and-devices.md) - Google authentication options, quotas and retries, and behaviour across devices.
-* [Results, MCP Interaction, and Observability](results-and-mcp.md) - Run result reporting, how sync relates to MCP, and diagnostics.
+* [Results, Interface Interaction, and Observability](results-and-interface.md) - Run result reporting, how sync relates to the interface, and diagnostics.
 * [Testing, Sequence, and Acceptance](testing-and-acceptance.md) - Test strategy, implementation order, open decisions, and acceptance criteria.

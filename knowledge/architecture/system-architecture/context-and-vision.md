@@ -2,7 +2,7 @@
 type: Architecture
 title: "System Architecture: Context and Vision"
 description: Why Vyasa exists architecturally, its guiding principles, and the external systems it touches.
-tags: [architecture, components, python, mcp]
+tags: [architecture, components, python]
 status: draft
 generated: { by: claude-code/sonnet-5.5, at: 2026-10-26T12:00:00Z }
 sources:
@@ -23,7 +23,7 @@ Vyasa is a workspace intelligence system that discovers projects, extracts verif
 
 It will evolve through three phases:
 
-1. Local workspace scanning, SQLite indexing, and MCP access.
+1. Local workspace scanning, SQLite indexing, and command-line access.
 2. Shared project registry through Google Sheets.
 3. Remote repository discovery through GitHub and Bitbucket APIs.
 
@@ -43,7 +43,7 @@ The architecture follows these principles:
 - **Shared domain model:** All adapters translate to and from common domain concepts.
 - **Explicit data ownership:** Synchronization does not silently transfer ownership.
 - **Incremental evolution:** Each phase delivers useful functionality independently.
-- **Testable boundaries:** Core rules can be tested without databases, MCP transport, or external APIs.
+- **Testable boundaries:** Core rules can be tested without databases, protocol transport, or external APIs.
 
 ## 3. System Context
 
@@ -53,7 +53,7 @@ Vyasa operates between the project portfolio and the developer's AI coding tools
 flowchart TB
     Developer["Developer / Technical Lead"]
     Agent["AI Coding Agent"]
-    MCP["Vyasa MCP Interface"]
+    IF["Vyasa CLI Interface"]
 
     subgraph Vyasa["Vyasa Workspace Intelligence"]
         Core["Application Services"]
@@ -70,8 +70,8 @@ flowchart TB
     Providers["GitHub / Bitbucket APIs"]
 
     Developer --> Agent
-    Agent <--> MCP
-    MCP <--> Core
+    Agent <--> IF
+    IF <--> Core
     Core --> Domain
     Core --> Scanner
     Scanner --> Local
@@ -86,7 +86,7 @@ flowchart TB
 
 The diagram represents logical responsibilities, not a requirement that every component run as a separate process.
 
-For Phase 1, the MCP server, application services, scanner, and SQLite adapter may all run within one Python process.
+For Phase 1, the backend, application services, scanner, and SQLite adapter may all run within one Python process.
 
 ### 3.1 External Systems
 
@@ -95,7 +95,7 @@ For Phase 1, the MCP server, application services, scanner, and SQLite adapter m
 | Local workspaces | Source of local repository files and project evidence |
 | Git metadata | Source of local repository identity and configured remotes |
 | SQLite | Persistent local index and operational state |
-| MCP clients | Consumers of project discovery and context tools |
+| clients | Consumers of project discovery and context tools |
 | Google Sheets | Shared registry introduced in Phase 2 |
 | GitHub API | Remote repository discovery introduced in Phase 3 |
 | Bitbucket Cloud API | Remote repository discovery introduced in Phase 3 |

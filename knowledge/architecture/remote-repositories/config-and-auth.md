@@ -117,7 +117,7 @@ Credentials must not be stored in:
 - Project profiles.
 - SQLite project metadata.
 - Evidence records.
-- MCP responses.
+- results.
 - Shared registry cells.
 - Debug logs.
 

@@ -10,7 +10,7 @@ sources:
     resource: /architecture/system-architecture/operations.md
     title: Error Handling, Testing, and Technology Choices
   - id: err
-    resource: /architecture/mcp-interface/errors-pagination-security.md
+    resource: /architecture/cli-interface/errors-pagination-security.md
     title: Errors, Pagination, and Security
 ---
 
@@ -41,7 +41,7 @@ sources:
 # Related
 
 - [Evidence and Provenance](/concepts/evidence-and-provenance.md)
-- [MCP Views](/architecture/views/mcp-views.md)
+- [CLI Views](/architecture/views/cli-views.md)
 
 [^ops]: Error Handling, Testing, and Technology Choices
 [^err]: Errors, Pagination, and Security

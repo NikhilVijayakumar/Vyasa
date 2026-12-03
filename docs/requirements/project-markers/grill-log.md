@@ -88,7 +88,7 @@ Run with the `grill-me` skill. Answer each question with a recommendation; nothi
 
 **Q8. How is it proven?**
 
-- **Recommendation:** Golden fixtures with shuffled order, persistence tests on a real database file, and the MCP snapshot.
+- **Recommendation:** Golden fixtures with shuffled order, persistence tests on a real database file, and the action contract tests.
 - **Why:** Determinism (NFR-001) and the shared-walk guarantee.
 - **Status:** Recommended
 - **Feeds:** fr-024 scenarios

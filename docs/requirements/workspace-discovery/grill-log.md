@@ -68,7 +68,7 @@ Run with the `grill-me` skill. Each question was answered with a recommendation 
 **Q7. What if some roots are missing and what if all are?**
 
 - **Recommendation:** Missing roots are reported as inaccessible and the scan continues; the run ends `partial`. If no root is usable the run is `failed` with reason `not_configured` and nothing is scanned.
-- **Why:** Matches FR-001 and gives `get_index_status` something truthful to say.
+- **Why:** Matches FR-001 and gives `index.status` something truthful to say.
 - **Status:** Recommended
 - **Feeds:** FR-001 S3, S5
 
@@ -180,7 +180,7 @@ Run with the `grill-me` skill. Each question was answered with a recommendation 
 
 **Q18. Is a run recorded when configuration is invalid and nothing is scanned?**
 
-- **Recommendation:** Yes: a `failed` run with reason `not_configured`, so `get_index_status` can explain why the index is empty or stale.
+- **Recommendation:** Yes: a `failed` run with reason `not_configured`, so `index.status` can explain why the index is empty or stale.
 - **Why:** An empty index with no explanation looks the same as a broken one.
 - **Status:** Recommended
 - **Feeds:** FR-001 S5

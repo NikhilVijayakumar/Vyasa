@@ -25,7 +25,7 @@ Proposed fields:
 
 - `relationship_id`
 - `source_project_id`
-- `target_project_id`
+- `tarproject.get_id`
 - `relationship_type`
 - `status`
 - `rule_id`

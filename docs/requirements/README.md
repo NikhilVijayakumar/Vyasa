@@ -18,7 +18,7 @@ as Gherkin, a grill log, and diagrams. The baseline documents (`functional-requi
 | [framework-detection](framework-detection/requirement.md) | FR-025 | P1 |
 | [local-index](local-index/requirement.md) | FR-007, FR-008, NFR-003 | P1 |
 | [project-query](project-query/requirement.md) | FR-009–012 | P1 |
-| [mcp-server](mcp-server/requirement.md) | FR-013, NFR-021, 038, 039 | P1 |
+| [cli-interface](cli-interface/requirement.md) | FR-013, NFR-021, 038, 039 | P1 |
 | [project-profile](project-profile/requirement.md) | FR-014, FR-026, FR-027 | P1 |
 | [project-report](project-report/requirement.md) | FR-028 | P1 |
 | [shared-registry](shared-registry/requirement.md) | FR-016, FR-017, NFR-018, 035 | P2 |
@@ -67,3 +67,12 @@ python3 scripts/verify_requirements.py --decisions > docs/requirements/decisions
 ```
 
 `decisions-for-review.md` is generated; change the answer in the grill log, then regenerate it.
+
+## Desktop UI (frontend)
+
+The Electron/React desktop interface specifies the human-facing side of the same product. Its drafts are not
+requirement packages (no ownership, features or diagrams yet) and are skipped by `verify_requirements.py`:
+[overview](frontend/overview.md), [backend coverage map](frontend/backend-coverage.md),
+[grill log](frontend/grill-log.md), [UI requirements grill](frontend/ui-requirements-grill.md),
+[design-system grill](design-system/grill-log.md), [knowledge grill](knowledge-grill.md),
+[backend baseline](backend-baseline.md).

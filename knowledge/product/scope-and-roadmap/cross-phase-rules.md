@@ -67,7 +67,7 @@ Sensitive information must be excluded from logs.
 
 Core business rules must be testable without external services.
 
-Filesystem scanners, SQLite persistence, MCP interfaces, registry synchronization, and remote providers must have clear test boundaries.
+Filesystem scanners, SQLite persistence, CLI interfaces, registry synchronization, and remote providers must have clear test boundaries.
 
 External integrations should support deterministic tests using fixtures or controlled test doubles.
 
@@ -91,8 +91,8 @@ Documentation should evolve alongside implementation rather than being deferred 
 
 | Gate | Required before proceeding |
 |---|---|
-| Phase 1 design baseline | Project identity, metadata schema, profile lifecycle, scan rules, MCP contracts, and local/shared boundaries are defined. |
-| Phase 1 completion | Local discovery, indexing, MCP queries, evidence, error handling, and tests satisfy acceptance criteria. |
+| Phase 1 design baseline | Project identity, metadata schema, profile lifecycle, scan rules, interface contracts, and local/shared boundaries are defined. |
+| Phase 1 completion | Local discovery, indexing, queries, evidence, error handling, and tests satisfy acceptance criteria. |
 | Phase 2 implementation | Stable identity, shared-field ownership, export allowlist, and registry schema are agreed. |
 | Phase 2 completion | Cross-device registry and synchronization pass conflict, privacy, and recovery tests. |
 | Phase 3 implementation | Unified repository model, provider contracts, authentication approach, and matching rules are defined. |

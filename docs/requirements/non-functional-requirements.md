@@ -1,7 +1,7 @@
 # Vyasa (व्यास) — Non-Functional Requirements
 
 **Document:** `docs/requirements/non-functional-requirements.md`  
-**Product:** Vyasa — Workspace Intelligence MCP  
+**Product:** Vyasa — Workspace Intelligence CLI  
 **Status:** Draft v0.1  
 **Related Documents:**
 - `knowledge/product/vision.md`
@@ -152,7 +152,7 @@ Vyasa MUST distinguish between information that is confirmed, declared, unknown,
 1. Missing metadata is not replaced with guessed values.
 2. An unavailable source is not treated as proof that information is absent.
 3. File presence is not treated as proof of documentation quality or configuration validity.
-4. MCP responses communicate incomplete or stale information accurately.
+4. results communicate incomplete or stale information accurately.
 
 ---
 
@@ -175,7 +175,7 @@ Search against the local SQLite index SHOULD remain responsive without requiring
 | Project context retrieval | p95 ≤ 300 ms |
 | Related-project lookup | p95 ≤ 500 ms |
 
-These targets apply to local processing under a defined benchmark dataset, excluding MCP client transport and external API latency.
+These targets apply to local processing under a defined benchmark dataset, excluding client transport and external API latency.
 
 **Target status:** Proposed — requires benchmark validation.
 
@@ -229,7 +229,7 @@ This is a benchmark planning assumption, not a confirmed minimum hardware requir
 **Phase:** P1–P3  
 **Verification:** Benchmark
 
-The MCP service SHOULD start without performing an unnecessary full workspace scan.
+The backend SHOULD start without performing an unnecessary full workspace scan.
 
 ### Acceptance Criteria
 
@@ -274,7 +274,7 @@ These are evaluation sizes rather than guaranteed capacity limits.
 **Phase:** P1–P3  
 **Verification:** Operational Test
 
-Core local indexing and MCP retrieval MUST remain usable without internet connectivity.
+Core local indexing and result retrieval MUST remain usable without internet connectivity.
 
 ### Acceptance Criteria
 
@@ -353,12 +353,12 @@ Vyasa MUST handle overlapping index reads and writes according to a documented c
 **Phase:** P1–P3  
 **Verification:** Security Test
 
-Routine repository discovery, metadata extraction, and MCP queries MUST NOT modify repository source files or maintained documentation.
+Routine repository discovery, metadata extraction, and queries MUST NOT modify repository source files or maintained documentation.
 
 ### Acceptance Criteria
 
 1. Scanner operations do not modify tracked repository content.
-2. MCP query tools have no repository-write side effects.
+2. query actions have no repository-write side effects.
 3. Optional draft generation, if implemented, requires explicit authorization and follows its defined lifecycle.
 4. Generated indexes and operational state remain separate from maintained project knowledge.
 
@@ -374,7 +374,7 @@ Credentials and authentication tokens MUST be protected from unauthorized exposu
 
 1. Credentials MUST NOT be stored in Google Sheets.
 2. Credentials MUST NOT be committed to source control.
-3. Credentials MUST NOT appear in ordinary MCP responses.
+3. Credentials MUST NOT appear in ordinary results.
 4. Credentials MUST NOT be written to application logs.
 5. Remote provider access SHOULD use the minimum permissions required.
 6. Credentials SHOULD be stored through an appropriate local secret-management mechanism.
@@ -436,18 +436,18 @@ Repository files, manifests, README content, and remote provider responses MUST 
 4. Parsers SHOULD enforce reasonable file-size and resource limits.
 5. External URLs and identifiers MUST be validated before use in sensitive operations.
 
-## NFR-021 — MCP Access Security
+## NFR-021 — Interface Access Security
 
 **Priority:** High  
 **Phase:** P1–P3  
 **Verification:** Security Test
 
-The MCP interface MUST respect the configured trust boundary.
+The CLI interface MUST respect the configured trust boundary.
 
 ### Acceptance Criteria
 
 1. The default local transport and exposure policy are documented.
-2. MCP responses do not unnecessarily expose secrets.
+2. results do not unnecessarily expose secrets.
 3. Any network-exposed transport requires explicit configuration and appropriate access controls.
 4. Tool permissions are limited to their documented capabilities.
 5. Error responses do not expose sensitive configuration values.
@@ -487,13 +487,13 @@ Vyasa MUST separate core domain logic from infrastructure and provider-specific 
 - Project identity resolution.
 - Evidence and provenance.
 - Local persistence.
-- MCP transport and tools.
+- protocol transport and tools.
 - Google Sheets synchronization.
 - Remote repository providers.
 
 ### Acceptance Criteria
 
-1. Domain logic can be tested without SQLite, MCP, or external APIs.
+1. Domain logic can be tested without SQLite, the interface, or external APIs.
 2. Metadata detectors can be tested independently.
 3. Provider-specific structures do not become mandatory core domain types.
 4. New adapters can be introduced without changing unrelated business rules.
@@ -526,7 +526,7 @@ Core behaviour MUST be verifiable without requiring production repositories, liv
 1. Scanner tests use controlled filesystem fixtures.
 2. Domain logic is independently testable.
 3. SQLite integration tests use isolated databases.
-4. MCP tools have contract tests.
+4. actions have contract tests.
 5. Google Sheets and repository provider adapters support test doubles or recorded fixtures.
 6. Failure conditions are reproducible in automated tests.
 
@@ -570,12 +570,12 @@ Vyasa SHOULD minimize unnecessary runtime dependencies and make dependency versi
 **Phase:** P1–P3  
 **Verification:** Automated Test
 
-Changes to persisted schemas and public MCP contracts MUST follow a documented compatibility policy.
+Changes to persisted schemas and public interface contracts MUST follow a documented compatibility policy.
 
 ### Acceptance Criteria
 
 1. Supported database migrations preserve existing project records.
-2. Breaking MCP contract changes are identified and documented.
+2. Breaking interface contract changes are identified and documented.
 3. Shared registry schema changes have an explicit migration strategy.
 4. Detector changes that affect previously extracted metadata are traceable.
 
@@ -633,7 +633,7 @@ A developer SHOULD be able to install and configure Vyasa using documented proce
 
 1. Installation prerequisites are documented.
 2. A new local index can be initialized without external accounts.
-3. MCP client configuration examples are provided.
+3. client configuration examples are provided.
 4. Phase-specific integrations have separate setup instructions.
 5. Setup failures produce actionable diagnostics.
 
@@ -663,7 +663,7 @@ Vyasa SHOULD produce structured operational logs that support troubleshooting wi
 1. Logs distinguish successful, partial, and failed operations.
 2. Sensitive values are redacted or excluded.
 3. Log verbosity is configurable.
-4. Operational logs do not corrupt MCP protocol communication.
+4. Operational logs do not corrupt line protocol communication.
 
 ## NFR-033 — Scan and Synchronization Reporting
 
@@ -694,7 +694,7 @@ Vyasa MUST expose sufficient freshness information for clients to understand whe
 1. Indexed project records retain relevant scan timestamps.
 2. Failed refresh attempts do not incorrectly update successful verification timestamps.
 3. Remote-provider failures do not mark cached records as freshly verified.
-4. MCP clients can distinguish current, stale, and unavailable information according to documented rules.
+4. clients can distinguish current, stale, and unavailable information according to documented rules.
 
 ---
 
@@ -753,13 +753,13 @@ Failures or configuration changes in one integration MUST NOT unnecessarily affe
 
 # 11. Usability and Developer Experience
 
-## NFR-038 — Predictable MCP Responses
+## NFR-038 — Predictable Action Results
 
 **Priority:** High  
 **Phase:** P1–P3  
-**Verification:** MCP Contract Test
+**Verification:** Interface Contract Test
 
-MCP tools MUST return consistently structured responses suitable for AI coding agents and programmatic clients.
+actions MUST return consistently structured responses suitable for AI coding agents and programmatic clients.
 
 ### Acceptance Criteria
 
@@ -795,7 +795,7 @@ Delivered capabilities MUST be supported by appropriate developer and operationa
 
 ### Acceptance Criteria
 
-1. Public MCP tools have documented contracts.
+1. Public actions have documented contracts.
 2. Configuration options have descriptions and examples.
 3. Supported metadata detectors and limitations are documented.
 4. Phase-specific integrations have setup instructions.
@@ -820,7 +820,7 @@ Changes to supported functionality MUST be validated through an automated regres
 - Scanner and detector fixture tests.
 - Evidence and provenance tests.
 - SQLite persistence and migration tests.
-- MCP contract tests.
+- interface contract tests.
 - Error and recovery tests.
 - Synchronization tests in Phase 2.
 - Remote provider tests in Phase 3.
@@ -895,7 +895,7 @@ Each requirement is owned by exactly one requirement package, which carries its 
 | NFR-006–015, 023–034, 040–043 | [quality-attributes](quality-attributes/requirement.md) |
 | NFR-016, 017, 019, 020 | [security-and-privacy](security-and-privacy/requirement.md) |
 | NFR-018, 035 | [shared-registry](shared-registry/requirement.md) |
-| NFR-021, 038, 039 | [mcp-server](mcp-server/requirement.md) |
+| NFR-021, 038, 039 | [cli-interface](cli-interface/requirement.md) |
 | NFR-022, 036, 037 | [remote-discovery](remote-discovery/requirement.md) |
 
 Recommended answers to the open decisions below are in the owning packages' grill logs and are collected in
@@ -915,7 +915,7 @@ The following decisions require validation or explicit approval.
 | NFD-004 | Supported project capacity | Benchmark at 100, 500, and 1,000 projects | P1 |
 | NFD-005 | SQLite concurrency mode | Evaluate WAL and controlled single-writer design | P1 |
 | NFD-006 | Symlink traversal policy | Default to not following directory symlinks | P1 |
-| NFD-007 | MCP transport | Prefer local stdio initially | P1 |
+| NFD-007 | protocol transport | Prefer local stdio initially | P1 |
 | NFD-008 | Static analysis tooling | Select formatter, linter, and type checker | P1 |
 | NFD-009 | Minimum test coverage | Define meaningful coverage and critical-path requirements | P1 |
 | NFD-010 | Registry conflict policy | Define explicit field ownership and conflict handling | P2 |
@@ -935,10 +935,10 @@ Phase 1 MUST demonstrate:
 - Deterministic, evidence-backed metadata extraction.
 - Safe and consistent project identity resolution.
 - Reliable SQLite persistence.
-- Offline MCP querying.
+- Offline querying.
 - Read-only repository access.
 - Recovery from partial or interrupted scans.
-- Structured and predictable MCP responses.
+- Structured and predictable results.
 - Automated verification of critical requirements.
 - Documented configuration and setup.
 

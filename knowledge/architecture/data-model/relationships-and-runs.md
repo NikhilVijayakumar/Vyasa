@@ -29,7 +29,7 @@ Relationships may be explicitly declared or derived using deterministic rules.
 |---|---|---|---|
 | `relationship_id` | String | Yes | Unique relationship identifier. |
 | `source_project_id` | String | Yes | Source project. |
-| `target_project_id` | String | Yes | Target project. |
+| `tarproject.get_id` | String | Yes | Target project. |
 | `relationship_type` | Enum | Yes | Type of relationship. |
 | `relationship_status` | Enum | Yes | Confirmed, candidate, rejected, or unknown. |
 | `source_type` | Enum | Yes | Human declaration or deterministic rule. |

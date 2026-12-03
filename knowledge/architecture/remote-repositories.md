@@ -13,7 +13,7 @@ Related architecture:
 - [system-architecture](/architecture/system-architecture.md)
 - [data-model](/architecture/data-model.md)
 - [scanning-and-evidence](/architecture/scanning-and-evidence.md)
-- [mcp-interface](/architecture/mcp-interface.md)
+- [cli-interface](/architecture/cli-interface.md)
 - [local-storage](/architecture/local-storage.md)
 - [synchronization](/architecture/synchronization.md)
 
@@ -34,4 +34,4 @@ This concept is split into parts so each can be read on its own. Section numbers
 | [Remote Identity and Reconciliation With Local Data](remote-repositories/identity-and-reconciliation.md) | §11–12 | Matching remote repositories to projects, and reconciling remote with local observations. |
 | [Sheets Integration and SQLite Persistence](remote-repositories/sheets-and-persistence.md) | §13–14 | What remote data may reach the registry and how it is stored locally. |
 | [Incremental Discovery, Limits, and Untrusted Content](remote-repositories/caching-limits-security.md) | §15–17 | Caching and refresh, rate limits and failures, and handling untrusted remote content. |
-| [MCP Interface, Testing, and Acceptance](remote-repositories/mcp-testing-acceptance.md) | §18–23 | Remote operations in MCP, test strategy, implementation sequence, decisions, and acceptance. |
+| [CLI Interface, Testing, and Acceptance](remote-repositories/interface-testing-acceptance.md) | §18–23 | Remote operations in the interface, test strategy, implementation sequence, decisions, and acceptance. |
