@@ -61,3 +61,5 @@
 * **Creation (2026-10-30):** Added [Project-Scoped Scans Preserve Workspace Freshness](/decisions/project-scoped-scan-freshness.md) as a draft decision.
 
 * **Creation**: [Local Repository Activity](/concepts/local-repository-activity.md) distinguishes local user annotations from scan and profile state.
+
+* **Creation (2026-12-03):** Added [Agent Token Usage](/concepts/agent-token-usage.md), machine-local agent token and cost attribution.
