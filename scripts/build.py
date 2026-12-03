@@ -60,13 +60,13 @@ ENV_TEMPLATE = "# Settings for the Vyasa CLI (loaded at start; real environment 
 
 
 def load_env() -> None:
-    """VYASA_* settings from CLI/.env, when not already in the environment."""
-    env = CLI / ".env"
-    if env.is_file():
-        for line in env.read_text(encoding="utf-8").splitlines():
-            key, sep, value = line.partition("=")
-            if sep and key.strip() and not key.lstrip().startswith("#"):
-                os.environ.setdefault(key.strip(), value.strip().strip("\"'"))
+    """VYASA_* settings from the repo-root .env, then CLI/.env, when not already in the environment."""
+    for env in (REPO / ".env", CLI / ".env"):
+        if env.is_file():
+            for line in env.read_text(encoding="utf-8").splitlines():
+                key, sep, value = line.partition("=")
+                if sep and key.strip() and not key.lstrip().startswith("#"):
+                    os.environ.setdefault(key.strip(), value.strip().strip("\"'"))
 
 
 def project() -> dict:
@@ -123,9 +123,7 @@ def build_cli(root: Path, skip_deps: bool = False) -> int:
         (build / "config" / ".env").write_text(ENV_TEMPLATE, encoding="utf-8")
         notes.append("config/.env created")
     (build / "data").mkdir(exist_ok=True)
-    if not (build / "data" / "config.toml").exists():
-        shutil.copyfile(CLI / "examples" / "config.toml", build / "data" / "config.toml")
-        notes.append("data/config.toml created from the example: set your workspace roots")
+    # no config.toml is seeded: workspace roots are yours; add them in the app (Add workspace) or copy CLI/examples/config.toml to data/
     launcher = build / LAUNCHER_NAME
     launcher.write_text(LAUNCHER_CMD if WINDOWS else LAUNCHER_SH, encoding="utf-8", newline="\r\n" if WINDOWS else "\n")
     if not WINDOWS:
@@ -165,7 +163,7 @@ def resolve_target(explicit: Path | None, dev: bool) -> tuple[Path | None, str]:
     name = "VYASA_DEV_PATH" if dev else "VYASA_BUILD_PATH"
     raw = str(explicit or os.environ.get(name) or "").strip().strip('"')
     if not raw:
-        return None, f"{name} is not set (environment or CLI/.env) and no --target was given"
+        return None, f"{name} is not set (environment, .env or CLI/.env) and no --target was given"
     target = Path(raw).expanduser()
     try:
         target.mkdir(parents=True, exist_ok=True)
