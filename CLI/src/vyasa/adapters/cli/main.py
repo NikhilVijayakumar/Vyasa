@@ -214,6 +214,9 @@ def main(argv: Sequence[str] | None = None, environ: Mapping[str, str] | None = 
     workspace_commands = workspace_parser.add_subparsers(dest="workspace_operation", required=True)
     add_parser = workspace_commands.add_parser("add")
     add_parser.add_argument("--root", required=True)
+    days_parser = workspace_commands.add_parser("set-activity-days", help="set the activity window of a workspace, in days")
+    days_parser.add_argument("--root", required=True)
+    days_parser.add_argument("--days", required=True, type=int)
     set_name_parser = workspace_commands.add_parser("set-name")
     set_name_parser.add_argument("--root", required=True)
     set_name_parser.add_argument("--name", required=True)
@@ -317,6 +320,13 @@ def main(argv: Sequence[str] | None = None, environ: Mapping[str, str] | None = 
                 return OK
             except (IndexStoreError, ConfigError) as error:
                 out.write(json.dumps({"error": {"code": INVALID_INPUT, "message": str(error)}}) + "\n")
+                return INDEX
+        if args.workspace_operation == "set-activity-days":
+            try:
+                out.write(json.dumps(operations.workspace_set_activity_days(os.environ if environ is None else environ, args.root, args.days)) + chr(10))
+                return OK
+            except (IndexStoreError, ConfigError) as error:
+                out.write(json.dumps({"error": {"code": error.code if isinstance(error, IndexStoreError) else INVALID_INPUT, "message": str(error).split(": ", 1)[-1]}}) + chr(10))
                 return INDEX
         return name_workspace(args.root, args.name, os.environ if environ is None else environ, out)
     if args.command == "profile-context":

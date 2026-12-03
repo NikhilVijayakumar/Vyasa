@@ -131,6 +131,38 @@ def _decode_relationship(cursor: str) -> tuple[str, str, str]:
     raise IndexStoreError(INVALID_CURSOR, "the cursor was not issued by this server")
 
 
+DEFAULT_ACTIVITY_DAYS = 14
+
+
+class ActivitySql(NamedTuple):
+    """SQL for a project's activity. ``joins`` define the aliases ``pc`` (primary active checkout), ``o`` (its latest observation) and
+    ``ws`` (its workspace settings) that ``effective`` and ``source`` read; every query that uses them must include ``joins``."""
+
+    mark: str
+    effective: str
+    source: str
+    joins: str
+
+
+def activity_sql(connection: sqlite3.Connection) -> ActivitySql:
+    """Effective activity: the owner's mark, else active or inactive by the newest commit or file change against the workspace window.
+
+    A read never migrates the index: below schema 18 there is no file change time or setting, so only the mark counts.
+    """
+    version = connection.execute("PRAGMA user_version").fetchone()[0]
+    mark = "p.activity" if version >= 13 else "NULL"
+    if version < 18:
+        return ActivitySql(mark, f"COALESCE({mark}, 'unknown')", f"CASE WHEN {mark} IS NULL THEN 'none' ELSE 'mark' END", "")
+    evidence = ("CASE WHEN COALESCE(o.last_commit_at, '') = '' AND COALESCE(o.last_change_at, '') = '' THEN COALESCE(o.last_activity_at, '')"
+                " ELSE MAX(COALESCE(o.last_commit_at, ''), COALESCE(o.last_change_at, '')) END")
+    auto = (f"CASE WHEN {evidence} = '' THEN 'unknown' WHEN {evidence} >= strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-' || COALESCE(ws.activity_days, "
+            f"{DEFAULT_ACTIVITY_DAYS}) || ' days') THEN 'active' ELSE 'inactive' END")
+    joins = (" LEFT JOIN checkouts pc ON pc.checkout_id = (SELECT checkout_id FROM checkouts WHERE project_id = p.project_id AND state = 'active' ORDER BY path_key LIMIT 1)"
+             " LEFT JOIN language_observations o ON o.observation_id = (SELECT MAX(observation_id) FROM language_observations WHERE checkout_id = pc.checkout_id)"
+             " LEFT JOIN workspace_settings ws ON ws.root = pc.root")
+    return ActivitySql(mark, f"COALESCE({mark}, {auto})", f"CASE WHEN {mark} IS NOT NULL THEN 'mark' WHEN ({auto}) = 'unknown' THEN 'none' ELSE 'evidence' END", joins)
+
+
 class ProjectFilter(NamedTuple):
     """The validated project filters as SQL clauses over ``projects p`` (fixed strings, bound values)."""
 
@@ -139,7 +171,7 @@ class ProjectFilter(NamedTuple):
     labels: list | None
     kinds: list | None
     needle: str | None
-    activity_column: str
+    activity: ActivitySql
 
 
 def project_filter(
@@ -183,11 +215,11 @@ def project_filter(
     kinds = _choices("language_status", language_status, LANGUAGE_STATUSES)
     if activity is not None and activity not in ("active", "inactive", "unknown"):
         raise IndexStoreError(INVALID_INPUT, "invalid activity")
-    activity_column = "p.activity" if connection.execute("PRAGMA user_version").fetchone()[0] >= 13 else "NULL"
+    activity_sql_ = activity_sql(connection)
     # Clauses are fixed strings; every value is bound.
     where, args = ["1 = 1"], []
     if activity is not None:
-        where.append(f"COALESCE({activity_column}, 'unknown') = ?")
+        where.append(f"({activity_sql_.effective}) = ?")
         args.append(activity)
     if workspace is not None:
         if not isinstance(workspace, str) or not workspace:
@@ -268,7 +300,7 @@ def project_filter(
             f" AND t.key IN ({', '.join('?' * len(technologies))}))"
         )
         args += technologies
-    return ProjectFilter(where, args, labels, kinds, needle, activity_column)
+    return ProjectFilter(where, args, labels, kinds, needle, activity_sql_)
 
 
 def search_projects(
@@ -316,7 +348,7 @@ def search_projects(
         has_documentation=has_documentation, marker=marker, marker_state=marker_state, technology=technology,
         workspace=workspace, activity=activity,
     )
-    where, args, labels, kinds, needle, activity_column = f.where, f.args, f.labels, f.kinds, f.needle, f.activity_column
+    where, args, labels, kinds, needle, activity = f.where, f.args, f.labels, f.kinds, f.needle, f.activity
     workspace_key = "COALESCE((SELECT '0' || lower(MIN(c.root)) FROM checkouts c WHERE c.project_id = p.project_id), '1')"
     technology_key = ("COALESCE((SELECT '0' || MIN(t.key) FROM checkouts c JOIN language_observations o ON o.observation_id = "
                       "(SELECT MAX(observation_id) FROM language_observations WHERE checkout_id = c.checkout_id) "
@@ -332,8 +364,9 @@ def search_projects(
         where.append(f"({sort_key}, lower(p.display_name), p.project_id) > (?, ?, ?)")
         args += sort_after
     rows = connection.execute(
-        f"SELECT p.project_id, p.display_name, p.state, {activity_column} AS activity, p.identity_status, lower(p.display_name) AS name_key, {sort_key} AS sort_key"
-        f" FROM projects p WHERE {' AND '.join(where)} ORDER BY sort_key, name_key, p.project_id LIMIT ?",
+        f"SELECT p.project_id, p.display_name, p.state, {activity.effective} AS activity, {activity.mark} AS activity_mark, {activity.source} AS activity_source,"
+        f" p.identity_status, lower(p.display_name) AS name_key, {sort_key} AS sort_key"
+        f" FROM projects p{activity.joins} WHERE {' AND '.join(where)} ORDER BY sort_key, name_key, p.project_id LIMIT ?",
         (*args, limit + 1),
     ).fetchall()
 
@@ -358,6 +391,8 @@ def search_projects(
             "display_name": row["display_name"],
             "state": row["state"],
             "activity": row["activity"] or "unknown",
+            "activity_mark": row["activity_mark"],
+            "activity_source": row["activity_source"],
             "identity_status": row["identity_status"],
             "providers": sorted({c["provider"] for c in checkouts}),
             "has_open_candidates": flagged is not None,
@@ -405,6 +440,8 @@ def get_project(
     ).fetchone()
     if row is None:
         raise IndexStoreError(PROJECT_NOT_FOUND, "no project has that identifier")
+    a = activity_sql(connection)
+    derived = connection.execute(f"SELECT {a.effective} AS activity, {a.mark} AS mark, {a.source} AS source FROM projects p{a.joins} WHERE p.project_id = ?", (project_id,)).fetchone()
     checkouts = []
     for c in connection.execute("SELECT * FROM checkouts WHERE project_id = ? ORDER BY first_seen_at, checkout_id", (project_id,)):
         checkout = {
@@ -438,7 +475,9 @@ def get_project(
         "project_id": row["project_id"],
         "display_name": row["display_name"],
         "state": row["state"],
-        "activity": row["activity"] or "unknown",
+        "activity": derived["activity"] or "unknown",
+        "activity_mark": derived["mark"],
+        "activity_source": derived["source"],
         "identity": {
             "status": row["identity_status"],
             "source": row["identity_source"],

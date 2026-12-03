@@ -50,7 +50,7 @@ def enrich_run(run: DiscoveryRun, detect: Callable[[Path], CheckoutScan] | None 
         started = time.monotonic()
         try:
             scan = detect(candidate.path)
-            outcome = LanguageOutcome(report=scan.languages, composition=scan.composition, markers=scan.markers, frameworks=scan.frameworks, git=scan.git,
+            outcome = LanguageOutcome(report=scan.languages, composition=scan.composition, markers=scan.markers, frameworks=scan.frameworks, git=scan.git, changed_at=scan.changed_at,
                                    seconds=time.monotonic() - started)
         except Exception:  # one checkout must not stop the others; the reason is a fixed code, never the message
             outcome = LanguageOutcome(failed=DETECTION_ERROR, seconds=time.monotonic() - started)

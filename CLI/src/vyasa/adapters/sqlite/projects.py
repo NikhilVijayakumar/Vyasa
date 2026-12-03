@@ -164,13 +164,15 @@ def _store_languages(connection: sqlite3.Connection, checkout_id: int, outcome: 
     counts = outcome.composition
     observation = connection.execute(
         "INSERT INTO language_observations (checkout_id, run_id, observed_at, status, stopped_by, types_version, reason, duration_ms,"
-        " code_files, documentation_files, other_files, markers_version, frameworks_version, git_status, last_commit_at, last_activity_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        " code_files, documentation_files, other_files, markers_version, frameworks_version, git_status, last_commit_at, last_activity_at,"
+        " last_change_at)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (checkout_id, run_id, stamp, status, stopped, version, reason, round(outcome.seconds * 1000),
          *((counts.code, counts.documentation, counts.other) if counts and report else (None, None, None)),
          outcome.markers.rules_version if outcome.markers and report else None,
          outcome.frameworks.registry_version if outcome.frameworks and report else None,
-         *((outcome.git.status, outcome.git.last_commit_at, outcome.git.last_activity_at) if outcome.git and report else (None, None, None))),
+         *((outcome.git.status, outcome.git.last_commit_at, outcome.git.last_activity_at) if outcome.git and report else (None, None, None)),
+         outcome.changed_at if report else None),
     ).lastrowid
     if report is not None and outcome.frameworks is not None:
         _store_frameworks(connection, observation, outcome.frameworks)

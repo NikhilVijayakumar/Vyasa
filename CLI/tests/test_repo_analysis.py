@@ -37,15 +37,18 @@ def rows(db, **kw):
 
 
 def test_a_complete_project_carries_every_fact(db):
+    from datetime import datetime, timezone
+    recent = (datetime.now(timezone.utc) - timedelta(days=3)).strftime("%Y-%m-%dT%H:%M:%SZ")
     store(db, make_run([fact("app", markers=("readme", "tests", "knowledge"), identity="github.com/acme/billing",
-                             git=GitActivity("observed", "2026-11-01T10:00:00Z", "2026-11-02T10:00:00Z"))]))
+                             git=GitActivity("observed", recent, recent))]))
     r = rows(db)["app"]
-    assert (r["state"], r["activity"], r["identity_status"], r["has_open_candidates"], r["checkouts_active"]) == ("active", "unknown", r["identity_status"], False, 1)
+    assert (r["state"], r["identity_status"], r["has_open_candidates"], r["checkouts_active"]) == ("active", r["identity_status"], False, 1)
+    assert (r["activity"], r["activity_mark"], r["activity_source"], r["activity_days"]) == ("active", None, "evidence", 14)   # derived from the commit
     assert r["workspace"] == str(ROOT) and (r["provider"], r["host"], r["organization"], r["repo_name"]) == ("github", "github.com", "acme", "billing")
     assert r["counts"] == {"code": 2, "documentation": 1, "other": 0, "status": "complete"}
     assert r["languages"] == ["Python"] and r["technologies"] == []
     assert r["markers"]["readme"] is r["markers"]["tests"] is r["markers"]["knowledge"] is True and r["markers"]["docs"] is False
-    assert (r["last_commit_at"], r["last_activity_at"], r["git_status"]) == ("2026-11-01T10:00:00Z", "2026-11-02T10:00:00Z", "observed")
+    assert (r["last_commit_at"], r["last_activity_at"], r["git_status"]) == (recent, recent, "observed")
     assert (r["has_report"], r["has_profile"]) == (False, False)
     assert set(r["markers"]) == {"readme", "docs", "agent_instructions", "openspec_directory", "openspec_config", "openspec_specs", "openspec_changes", "tests", "knowledge", "e2e_tests", "ui_mockups"}
 
@@ -98,8 +101,8 @@ def test_activity_mark_review_flag_and_report_and_profile(db):
     db.execute("INSERT INTO review_flags (project_id, kind, state, evidence, raised_at) VALUES (?, 'identity_unresolved', 'open', '{}', ?)", (pid["b"], T0.isoformat()))
     got = rows(db)
     assert got["b"]["has_open_candidates"] and not got["a"]["has_open_candidates"]
-    assert got["a"]["activity"] == "active" and got["a"]["has_report"] and got["a"]["has_profile"]
-    assert got["b"]["activity"] == "unknown" and not got["b"]["has_report"] and not got["b"]["has_profile"]
+    assert got["a"]["activity"] == "active" and got["a"]["activity_source"] == "mark" and got["a"]["has_report"] and got["a"]["has_profile"]
+    assert got["b"]["activity"] == "unknown" and got["b"]["activity_source"] == "none" and not got["b"]["has_report"] and not got["b"]["has_profile"]
 
 
 def test_technologies_are_listed_from_the_observation(db):

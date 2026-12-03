@@ -47,6 +47,7 @@ class CheckoutScan:
     markers: MarkerReport | None = None
     frameworks: FrameworkReport | None = None
     git: GitActivity | None = None
+    changed_at: str | None = None  # the newest file modification time, ISO UTC
 
 
 @dataclass(frozen=True)
@@ -60,6 +61,7 @@ class LanguageOutcome:
     markers: MarkerReport | None = None
     frameworks: FrameworkReport | None = None
     git: GitActivity | None = None
+    changed_at: str | None = None
 
 
 DETECTION_ERROR = "detection_error"

@@ -99,24 +99,28 @@ def list_repos(connection: sqlite3.Connection, *, limit: object = DEFAULT_LIMIT,
     # A read never migrates the index: an older one has no git assessment, which reads as unknown.
     git = ("o.git_status, o.last_commit_at, o.last_activity_at" if connection.execute("PRAGMA user_version").fetchone()[0] >= 15
            else "NULL AS git_status, NULL AS last_commit_at, NULL AS last_activity_at")
+    version = connection.execute("PRAGMA user_version").fetchone()[0]
+    change = "o.last_change_at" if version >= 18 else "NULL AS last_change_at"
+    window = "COALESCE(ws.activity_days, 14)" if version >= 18 else "14"
+    settings = " LEFT JOIN workspace_settings ws ON ws.root = pc.root" if version >= 18 else ""
     where, args = list(f.where), list(f.args)
     if after:
         where.append("(lower(p.display_name), p.project_id) > (?, ?)")
         args += list(after)
     rows = connection.execute(
-        f"SELECT p.project_id, p.display_name, p.state, {f.activity_column} AS activity, p.identity_status, lower(p.display_name) AS name_key,"
+        f"SELECT p.project_id, p.display_name, p.state, {f.activity.effective} AS activity, {f.activity.mark} AS activity_mark, {f.activity.source} AS activity_source, {window} AS activity_days, p.identity_status, lower(p.display_name) AS name_key,"
         " EXISTS (SELECT 1 FROM review_flags rf WHERE rf.project_id = p.project_id AND rf.state = 'open') AS flagged,"
         " (SELECT COUNT(*) FROM checkouts x WHERE x.project_id = p.project_id AND x.state = 'active') AS n_active,"
         " pc.checkout_id, pc.root, pc.remote_provider, pc.remote_host, pc.remote_identity,"
         " o.observation_id, o.status AS ostatus, o.code_files, o.documentation_files, o.other_files, o.markers_version,"
-        f" {git},"
+        f" {git}, {change},"
         " EXISTS (SELECT 1 FROM report_observations r WHERE r.checkout_id = pc.checkout_id AND r.status = 'present') AS has_report,"
         " EXISTS (SELECT 1 FROM checkout_profiles cp WHERE cp.checkout_id = pc.checkout_id AND cp.status = 'valid') AS has_profile"
         " FROM projects p"
         " LEFT JOIN checkouts pc ON pc.checkout_id = (SELECT checkout_id FROM checkouts WHERE project_id = p.project_id"
         " AND state = 'active' ORDER BY path_key LIMIT 1)"
         " LEFT JOIN language_observations o ON o.observation_id = (SELECT MAX(observation_id) FROM language_observations WHERE checkout_id = pc.checkout_id)"
-        f" WHERE {' AND '.join(where)} ORDER BY name_key, p.project_id LIMIT ?",
+        f"{settings} WHERE {' AND '.join(where)} ORDER BY name_key, p.project_id LIMIT ?",
         (*args, limit + 1),
     ).fetchall()
     page = rows[:limit]
@@ -131,14 +135,14 @@ def list_repos(connection: sqlite3.Connection, *, limit: object = DEFAULT_LIMIT,
         observed = r["observation_id"] is not None
         organization, name = split_identity(r["remote_identity"])
         repos.append({
-            "project_id": r["project_id"], "display_name": r["display_name"], "state": r["state"], "activity": r["activity"] or "unknown",
+            "project_id": r["project_id"], "display_name": r["display_name"], "state": r["state"], "activity": r["activity"] or "unknown", "activity_mark": r["activity_mark"], "activity_source": r["activity_source"], "activity_days": r["activity_days"],
             "identity_status": r["identity_status"], "has_open_candidates": bool(r["flagged"]),
             "workspace": r["root"], "provider": (r["remote_provider"] or "none") if r["checkout_id"] is not None else None,
             "host": r["remote_host"], "organization": organization, "repo_name": name, "checkouts_active": r["n_active"],
             "components": components.get(r["observation_id"], []), "primary_language": main.get(r["observation_id"]), "counts": _counts(r), "languages": sorted(set(languages.get(r["observation_id"], []))),
             "technologies": sorted(set(technologies.get(r["observation_id"], []))),
             "markers": _markers(r, set(detected.get(r["observation_id"], []))),
-            "last_commit_at": r["last_commit_at"], "last_activity_at": r["last_activity_at"],
+            "last_commit_at": r["last_commit_at"], "last_activity_at": r["last_activity_at"], "last_change_at": r["last_change_at"],
             "git_status": (r["git_status"] or "unknown") if observed else "unknown",
             "has_report": bool(r["has_report"]), "has_profile": bool(r["has_profile"]),
         })
