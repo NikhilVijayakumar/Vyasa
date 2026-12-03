@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron';
 
-const channels = new Set(['vyasa:version', 'vyasa:status', 'vyasa:workspaces', 'vyasa:workspace-name', 'vyasa:workspace-add', 'vyasa:capabilities', 'vyasa:activity', 'vyasa:technologies', 'vyasa:search', 'vyasa:project', 'vyasa:context', 'vyasa:report', 'vyasa:dependencies', 'vyasa:scan', 'vyasa:scan-cancel', 'vyasa:project-scan-capability', 'vyasa:project-scan', 'vyasa:select']);
-const events = new Set(['vyasa:scan-progress', 'vyasa:backend-stopped']);
+const channels = new Set(['vyasa:version', 'vyasa:status', 'vyasa:workspaces', 'vyasa:workspace-name', 'vyasa:workspace-add', 'vyasa:pick-folder', 'vyasa:capabilities', 'vyasa:activity', 'vyasa:technologies', 'vyasa:search', 'vyasa:project', 'vyasa:context', 'vyasa:report', 'vyasa:dependencies', 'vyasa:scan', 'vyasa:scan-cancel', 'vyasa:project-scan-capability', 'vyasa:project-scan', 'vyasa:select', 'vyasa:select-reset', 'vyasa:backend-info', 'vyasa:checkouts', 'vyasa:pick-file', 'process:list', 'process:save', 'process:remove', 'process:start', 'process:stop', 'terminal:agents', 'terminal:start', 'terminal:input', 'terminal:resize', 'terminal:close']);
+const events = new Set(['vyasa:scan-progress', 'vyasa:backend-stopped', 'terminal:data', 'terminal:exit', 'terminal:opened', 'process:status']);
 contextBridge.exposeInMainWorld('electronAPI', {
   invoke: async (channel: string, ...args: unknown[]) => {
     if (!channels.has(channel)) return Promise.reject(new Error('Unsupported operation'));

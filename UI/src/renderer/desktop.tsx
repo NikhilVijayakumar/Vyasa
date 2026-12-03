@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { IpcService, useDataState, StateType } from '@nikhilvijayakumar/astra';
+import { Apps } from './apps';
+import { AgentBar, TerminalPanel, on, type Checkout } from './terminal';
 import { DataTable, ThemeToggle, useLanguage, useTheme } from '@nikhilvijayakumar/prati';
 import {
   Alert, AppBar, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent,
   DialogContentText, DialogTitle, Divider, List, ListItemButton, ListItemText, Paper,
-  Stack, Tab, Tabs, TextField, Toolbar, Typography, MenuItem
+  Stack, Tab, Tabs, TextField, Toolbar, Typography, MenuItem, ListSubheader, Card, CardActionArea, CardContent
 } from '@mui/material';
 
 declare const __APP_VERSION__: string;
@@ -17,6 +19,8 @@ interface ProjectScanResult { project_id: string; run_id: string; status: 'compl
 interface Workspace { root: string; status: string; name?: string | null }
 interface Technology { key: string; name: string; category: string; ecosystem: string }
 const ipc = new IpcService();
+/** Where a project came from. The backend cannot tell GitHub Enterprise from another self-hosted server: both are 'other'. */
+const ORIGINS: [string, string][] = [['github', 'GitHub'], ['gitlab', 'GitLab'], ['bitbucket', 'Bitbucket'], ['other', 'Other (GitHub Enterprise, self-hosted)'], ['local', 'Local (no hosted remote)']];
 interface ElectronBridge { electronAPI: { on: (event: string, listener: (data: unknown) => void) => () => void } }
 
 // A response for a previous selection must never overwrite the current project's state.
@@ -59,7 +63,7 @@ function DataBlock({ title, data }: { title: string; data: unknown }): React.JSX
 export function Desktop(): React.JSX.Element {
   const { literal: t } = useLanguage();
   const themeContext = useTheme();
-  const [page, setPage] = useState<'workspaces' | 'technologies' | 'analysis' | 'settings'>('workspaces');
+  const [page, setPage] = useState<'workspaces' | 'work' | 'apps' | 'technologies' | 'spec' | 'tokens' | 'settings'>('workspaces');
   const [query, setQuery] = useState('');
   const [technology, setTechnology] = useState('');
   const [workspace, setWorkspace] = useState('');
@@ -87,8 +91,17 @@ export function Desktop(): React.JSX.Element {
   const detailState = useSelectedRequest<ProjectDetail>(selected, 'vyasa:project');
   const reportState = useSelectedRequest<Record<string, unknown>>(selected, 'vyasa:report');
   const dependencyState = useSelectedRequest<Record<string, unknown>>(selected, 'vyasa:dependencies');
+  const checkoutsState = useSelectedRequest<{ checkouts: Checkout[] }>(selected, 'vyasa:checkouts');
+  const [wsDetail, setWsDetail] = useState(false);
+  const [origin, setOrigin] = useState('');
+  const [addOpen, setAddOpen] = useState(false);
+  const [addName, setAddName] = useState('');
+  const [addPath, setAddPath] = useState('');
+  const [addError, setAddError] = useState('');
+  const [addSaving, setAddSaving] = useState(false);
   const contextState = useSelectedRequest<Record<string, unknown>>(selected, 'vyasa:context');
   const [statusState, executeStatus] = useDataState<Envelope<Record<string, unknown>>>();
+  const [backendInfo, setBackendInfo] = useState<{ path: string; source: string; exists: boolean } | null>(null);
   const [versionState, executeVersion] = useDataState<Envelope<{ version: string }>>();
   const [scanState, executeScan, setScanState] = useDataState<ScanResult>();
   const [projectScanState, executeProjectScan, setProjectScanState] = useDataState<ProjectScanResult>();
@@ -100,6 +113,7 @@ export function Desktop(): React.JSX.Element {
     setProjectScanSupported(false);
     void ipc.invoke<boolean>('vyasa:project-scan-capability').then((result) => setProjectScanSupported(result.isSuccess && result.data === true));
     void executeStatus(() => ipc.invoke<Envelope<Record<string, unknown>>>('vyasa:status'));
+    void ipc.invoke<{ path: string; source: string; exists: boolean }>('vyasa:backend-info').then((r) => { if (r.isSuccess && r.data) setBackendInfo(r.data); });
     void executeVersion(() => ipc.invoke<Envelope<{ version: string }>>('vyasa:version'));
     void executeWorkspaces(() => ipc.invoke<Envelope<{ workspaces: Workspace[] }>>('vyasa:workspaces'));
     void executeTechnologies(() => ipc.invoke<Envelope<{ registry_version: number; technologies: Technology[] }>>('vyasa:technologies'));
@@ -109,7 +123,7 @@ export function Desktop(): React.JSX.Element {
     void executeSearch(async () => {
       const result = await ipc.invoke<Envelope<SearchResult>>('vyasa:search', {
         query: query.trim() || undefined, technology: technology.trim() || undefined,
-        workspace: workspace || undefined, activity: activity || undefined, sort: sort || undefined, cursor
+        workspace: workspace || undefined, activity: activity || undefined, sort: sort || undefined, marker: page === 'spec' ? 'openspec_directory' : undefined, provider: origin || undefined, cursor
       });
       if (request === searchRequest.current && result.isSuccess && result.data) {
         const data = result.data.data;
@@ -126,7 +140,8 @@ export function Desktop(): React.JSX.Element {
   useEffect(() => { loadStatus(); }, []);
   useEffect(() => (window as unknown as ElectronBridge).electronAPI.on('vyasa:scan-progress', (data) => setScanProgress(data as { roots_done: number; roots_total: number })), []);
   const cancelScan = (): void => { void ipc.invoke('vyasa:scan-cancel'); };
-  useEffect(() => { setItems([]); setSelected(null); setNextCursor(null); search(); }, [page, workspace, technology, activity, sort]); // Text search is submitted explicitly.
+  useEffect(() => { setItems([]); setNextCursor(null); search(); }, [page, workspace, technology, activity, sort, origin]); // Text search is submitted explicitly.
+  useEffect(() => { setSelected(null); }, [workspace, technology, activity, sort, origin]); // A page change keeps the open project; a filter change drops it.
   useEffect(() => {
     setProjectScanOpen(false);
   }, [selected]);
@@ -142,6 +157,10 @@ export function Desktop(): React.JSX.Element {
     const result = await ipc.invoke<{ canceled: boolean }>('vyasa:select');
     if (result.isSuccess && !result.data?.canceled) { setWorkspace(''); setScanWorkspace(''); setTechnology(''); setActivity(''); setSort(''); loadStatus(); setItems([]); if (!workspace && !technology && !activity && !sort) search(); }
   };
+  const resetBackend = async (): Promise<void> => {
+    const result = await ipc.invoke<{ canceled: boolean }>('vyasa:select-reset');
+    if (result.isSuccess) { setWorkspace(''); setScanWorkspace(''); setTechnology(''); setActivity(''); setSort(''); loadStatus(); setItems([]); search(); }
+  };
   const saveWorkspaceName = async (): Promise<void> => {
     setNameSaving(true); setNameError('');
     const result = await ipc.invoke<Envelope<{ root: string; name: string }>>('vyasa:workspace-name', { root: workspace, name: nameInput });
@@ -149,12 +168,19 @@ export function Desktop(): React.JSX.Element {
     if (result.isSuccess) { setNameOpen(false); loadStatus(); }
     else setNameError(result.statusMessage || t['common.error']);
   };
-  const addWorkspace = async (): Promise<void> => {
-    setActionError('');
-    const result = await ipc.invoke<Envelope<unknown>>('vyasa:workspace-add');
-    if (result.isError) setActionError(result.statusMessage || t['common.error']);
-    else loadStatus();
+  const openAdd = (): void => { setAddName(''); setAddPath(''); setAddError(''); setAddOpen(true); };
+  const browseFolder = async (): Promise<void> => {
+    const result = await ipc.invoke<{ path: string | null }>('vyasa:pick-folder');
+    if (result.isSuccess && result.data?.path) setAddPath(result.data.path);
   };
+  const addWorkspace = async (): Promise<void> => {
+    setAddSaving(true); setAddError('');
+    const result = await ipc.invoke<{ root: string }>('vyasa:workspace-add', { root: addPath, name: addName.trim() || undefined });
+    setAddSaving(false);
+    if (result.isSuccess) { setAddOpen(false); loadStatus(); }
+    else setAddError(result.statusMessage || t['common.error']);
+  };
+  const folderLabel = (item: Workspace): string => item.name || item.root.split(/[\\/]/).filter(Boolean).pop() || item.root;
   const markActivity = async (value: string): Promise<void> => {
     if (!selected) return;
     setActionError('');
@@ -168,119 +194,216 @@ export function Desktop(): React.JSX.Element {
   const dependencies = dependencyState.data?.data?.project_id === selected ? dependencyState.data.data.dependencies : undefined;
   const dependencyRows = Array.isArray(dependencies) ? dependencies.map((row: Record<string, unknown>, index: number) => ({ ...row, rowKey: String(index) })) : [];
 
-  return <Box sx={{ minHeight: '100vh', display: 'flex', bgcolor: 'background.default' }}>
-    <Paper square elevation={0} component="nav" sx={{ width: 220, flexShrink: 0, borderRight: 1, borderColor: 'divider', p: 2 }}>
+  const noIndex = (message?: string): boolean => /not available|run a scan|no configuration file/i.test(message || '');
+  const workspaces = workspaceState.data?.data?.workspaces || [];
+  const pageTitle: Record<string, string> = { workspaces: 'nav.workspaces', work: 'nav.work', apps: 'nav.apps', technologies: 'nav.technologies', spec: 'nav.spec', tokens: 'nav.tokens', settings: 'nav.settings' };
+  // Any new terminal session (an agent from a project, or an app from Apps) moves the window to Work, where it runs.
+  useEffect(() => on('terminal:opened', () => setPage('work')), []);
+  const agentScope = selected && detail ? { projectId: selected, label: detail.display_name, checkouts: checkoutsState.data?.data?.checkouts || [] } : null;
+  const NavItem = ({ id, indent }: { id: typeof page; indent?: boolean }): React.JSX.Element =>
+    <ListItemButton selected={page === id} onClick={() => setPage(id)} sx={{ borderRadius: 1, pl: indent ? 4 : 2 }}><ListItemText primary={t['nav.' + id]} /></ListItemButton>;
+
+  const workspaceSelect = <TextField select size="small" label={t['workspace.select']} value={workspace} onChange={(e) => setWorkspace(e.target.value)} fullWidth>
+    <MenuItem value="">{t['workspace.all']}</MenuItem>
+    {workspaces.map((item) => <MenuItem key={item.root} value={item.root}>{workspaceLabel(item)}</MenuItem>)}
+  </TextField>;
+  const projectItems = <>
+    {searchState.state === StateType.LOADING && <CircularProgress size={22} sx={{ mt: 2 }} aria-label={t['common.loading']} />}
+    {searchState.isError && !noIndex(searchState.statusMessage) && <Alert severity="error" sx={{ mt: 2 }}>{searchState.statusMessage}</Alert>}
+    {searchState.isError && noIndex(searchState.statusMessage) && <Typography sx={{ mt: 2 }} color="text.secondary">{t['projects.noData']}</Typography>}
+    {!searchState.isError && searchState.isSuccess && !items.length && <Typography sx={{ mt: 2 }} color="text.secondary">{t[page === 'spec' ? 'spec.empty' : 'projects.empty']}</Typography>}
+    <List>{items.map((p) => <ListItemButton key={p.project_id} selected={p.project_id === selected} onClick={() => setSelected(p.project_id)}>
+      <ListItemText primary={p.display_name} secondary={[p.activity ? t['activity.' + p.activity] : p.state, ...(p.languages || [])].join(' · ')} />
+    </ListItemButton>)}</List>
+    {nextCursor && <Button onClick={() => search(nextCursor)}>{t['projects.more']}</Button>}
+  </>;
+  const filtersFor = (withWorkspace: boolean): React.JSX.Element => <Stack component="form" spacing={1.5} onSubmit={(e: React.FormEvent) => { e.preventDefault(); submitSearch(); }}>
+    {withWorkspace && workspaceSelect}
+    <TextField size="small" label={t['projects.search']} value={query} onChange={(e) => setQuery(e.target.value)} fullWidth />
+    <TextField select size="small" label={t['projects.technology']} value={technology} onChange={(e) => setTechnology(e.target.value)} fullWidth disabled={technologyState.isError || technologyState.state === StateType.LOADING}>
+      <MenuItem value="">{t['projects.allTechnologies']}</MenuItem>
+      {(technologyState.data?.data.technologies || []).map((item) => <MenuItem key={item.key} value={item.key}>{item.name} ({item.ecosystem})</MenuItem>)}
+    </TextField>
+    <TextField select size="small" label={t['activity.label']} value={activity} onChange={(e) => setActivity(e.target.value)} fullWidth disabled={!capabilities.project_activity}>
+      <MenuItem value="">{t['activity.all']}</MenuItem>
+      {['active', 'inactive', 'unknown'].map((value) => <MenuItem key={value} value={value}>{t['activity.' + value]}</MenuItem>)}
+    </TextField>
+    <TextField select size="small" label={t['origin.label']} value={origin} onChange={(e) => setOrigin(e.target.value)} fullWidth>
+      <MenuItem value="">{t['origin.all']}</MenuItem>
+      {ORIGINS.map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
+    </TextField>
+    <Button type="submit" variant="outlined">{t['projects.apply']}</Button>
+  </Stack>;
+  const filters = filtersFor(true);
+  const detailPanel = (
+      <Paper component="section" aria-label={t['project.details']} variant="outlined" sx={{ p: 3, minWidth: 0 }}>
+        {!selected && <Typography color="text.secondary">{t['project.choose']}</Typography>}
+        {selected && detailState.state === StateType.LOADING && <CircularProgress size={24} aria-label={t['common.loading']} />}
+        {selected && detailState.isError && <Alert severity="error">{detailState.statusMessage}</Alert>}
+        {selected && detail && <Stack spacing={2}>
+          <Typography variant="h5">{detail.display_name}</Typography>
+          {agentScope && <AgentBar scope={agentScope} />}
+          {capabilities.project_activity && <Button onClick={() => { void markActivity(detail.activity === 'active' ? 'inactive' : 'active'); }}>{detail.activity === 'active' ? t['activity.markInactive'] : t['activity.markActive']}</Button>}
+          <Button variant="outlined" disabled={!projectScanSupported} onClick={() => setProjectScanOpen(true)}>{t['project.scan']}</Button>
+          {!projectScanSupported && <Typography variant="body2" color="text.secondary">{t['scan.unsupported']}</Typography>}
+          {projectScanResult?.project_id === selected && <Alert severity={projectScanResult.status === 'completed' ? 'success' : projectScanResult.status === 'partial' ? 'warning' : 'error'}>
+            {projectScanResult.status === 'completed' ? t['index.completed'] : projectScanResult.status === 'partial' ? t['index.partial'] : t['index.failed']}
+            <DataBlock title={t['project.scanOutcomes']} data={projectScanResult.checkouts} />
+          </Alert>}
+          <Stack direction="row" spacing={1}><Chip label={detail.state} size="small" /><Chip label={detailState.data?.meta?.freshness || t['common.unknown']} size="small" /></Stack>
+          <Typography variant="body2" color="text.secondary">{t['analysis.external']}</Typography><Divider />
+          <Tabs value={detailTab} onChange={(_event, value: number) => setDetailTab(value)} variant="scrollable" allowScrollButtonsMobile aria-label={t['project.evidence']}>
+            {['overview', 'profile', 'report', 'dependencies', 'context'].map((key, index) => <Tab key={key} id={`project-tab-${index}`} aria-controls={`project-tabpanel-${index}`} label={t['project.' + key]} />)}
+          </Tabs>
+          <Box role="tabpanel" id={`project-tabpanel-${detailTab}`} aria-labelledby={`project-tab-${detailTab}`}>
+            {detailTab === 0 && <DataBlock title={t['project.observations']} data={detail.checkouts} />}
+            {detailTab === 1 && <DataBlock title={t['project.evidence']} data={{ profile: detail.profile, identity: detail.identity, review_candidates: detail.review_candidates }} />}
+            {detailTab === 2 && reportState.isSuccess && reportState.data?.data?.project_id === selected && <DataBlock title={t['project.report']} data={reportState.data.data} />}
+            {detailTab === 2 && reportState.isError && <Alert severity="warning">{reportState.statusMessage}</Alert>}
+            {detailTab === 3 && dependencyState.isSuccess && dependencyState.data?.data?.project_id === selected && <>
+              <DataBlock title={t['project.coverage']} data={dependencyState.data?.data?.coverage} />
+              <Typography variant="subtitle1" fontWeight={600}>{t['project.dependencies']}</Typography>
+              <DataTable columns={[{ id: 'name', label: t['project.name'] }, { id: 'scope', label: t['project.scope'] }, { id: 'constraint', label: t['project.constraint'] }, { id: 'source', label: t['project.source'] }, { id: 'resolution', label: t['project.resolution'] }]} data={dependencyRows} keyField="rowKey" aria-label={t['project.dependencies']} />
+            </>}
+            {detailTab === 3 && dependencyState.isError && <Alert severity="warning">{dependencyState.statusMessage}</Alert>}
+            {detailTab === 4 && <>
+              <Typography variant="body2" color="text.secondary">{t['project.contextDescription']}</Typography>
+              {contextState.state === StateType.LOADING && <CircularProgress size={22} aria-label={t['common.loading']} />}
+              {contextState.isError && <Alert severity="warning">{contextState.statusMessage}</Alert>}
+              {contextState.isSuccess && contextState.data?.data?.project_id === selected && <DataBlock title={t['project.context']} data={contextState.data.data} />}
+            </>}
+          </Box>
+        </Stack>}
+      </Paper>
+  );
+  const browser = <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'minmax(260px, 330px) minmax(0,1fr)' }, gap: 2 }}>
+    <Paper variant="outlined" sx={{ p: 2 }}>{filters}{projectItems}</Paper>
+    {detailPanel}
+  </Box>;
+
+  return <Box sx={{ height: '100vh', display: 'flex', bgcolor: 'background.default' }}>
+    <Paper square elevation={0} component="nav" sx={{ width: 220, flexShrink: 0, borderRight: 1, borderColor: 'divider', p: 2, overflowY: 'auto' }}>
       <Typography variant="h6" sx={{ px: 1, py: 2, fontWeight: 700 }}>{t['app.title']}</Typography>
       <List>
-        {(['workspaces', 'technologies', 'analysis', 'settings'] as const).map((key) =>
-          <ListItemButton key={key} selected={page === key} onClick={() => setPage(key)} sx={{ borderRadius: 1 }}>
-            <ListItemText primary={t['nav.' + key]} />
-          </ListItemButton>)}
+        <NavItem id="apps" />
+        <NavItem id="workspaces" />
+        <NavItem id="work" />
+        <ListSubheader disableSticky sx={{ bgcolor: 'transparent', lineHeight: 2.2, mt: 1 }}>{t['nav.analysis']}</ListSubheader>
+        <NavItem id="technologies" indent />
+        <NavItem id="spec" indent />
+        <NavItem id="tokens" indent />
+        <Divider sx={{ my: 1 }} />
+        <NavItem id="settings" />
       </List>
     </Paper>
-    <Box component="main" sx={{ flex: 1, minWidth: 0 }}>
+    <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
       <AppBar position="static" color="transparent" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
         <Toolbar><Typography variant="body2" color="text.secondary">{t['app.tagline']}</Typography>
           <Box sx={{ flex: 1 }} /><Chip size="small" label={statusState.data?.meta?.freshness || t['common.unknown']} /><ThemeToggle themeContext={themeContext} />
         </Toolbar>
       </AppBar>
-      <Box sx={{ p: 3, maxWidth: 1500, mx: 'auto' }}>
-        {page === 'settings' ? <Paper variant="outlined" sx={{ p: 3 }}>
-          <Typography variant="h5" gutterBottom>{t['settings.title']}</Typography>
-          <Typography color="text.secondary">{t['settings.description']}</Typography>
-          <Stack direction="row" spacing={2} sx={{ my: 2 }}><Button variant="contained" onClick={chooseBackend}>{t['settings.select']}</Button><Button onClick={loadStatus}>{t['common.retry']}</Button></Stack>
-          {versionState.isError && <Alert severity="error">{versionState.statusMessage}</Alert>}
-          <Typography>{t['settings.version']}: {version || t['settings.pending']}</Typography>
-          <Typography>{t['settings.uiVersion']}: {__APP_VERSION__}</Typography>
-          {!projectScanSupported && <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>{t['scan.unsupported']}</Typography>}
-        </Paper> : <>
-          <Stack direction="row" justifyContent="space-between" alignItems="start" spacing={2} sx={{ mb: 3 }}>
-            <Box><Typography variant="h4" component="h1" gutterBottom>{t[page === 'analysis' ? 'analysis.title' : 'projects.title']}</Typography>
-              <Typography color="text.secondary">{t[page === 'analysis' ? 'analysis.caption' : 'projects.caption']}</Typography></Box>
-            {page === 'workspaces' && <Button variant="contained" onClick={() => setScanOpen(true)}>{t['index.refresh']}</Button>}
-          </Stack>
-          {statusState.isError && <Alert severity="error" sx={{ mb: 2 }}>{statusState.statusMessage} <Button onClick={() => setPage('settings')}>{t['nav.settings']}</Button></Alert>}
+      <Box component="main" sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 3, display: page === 'work' ? 'none' : 'block' }}>
+        <Box sx={{ maxWidth: 1500, mx: 'auto' }}>
+          {page !== 'settings' && <Box sx={{ mb: 3 }}>
+            <Typography variant="h4" component="h1" gutterBottom>{t[pageTitle[page] + '.title']}</Typography>
+            <Typography color="text.secondary">{t[pageTitle[page] + '.about']}</Typography>
+          </Box>}
+          {page !== 'settings' && statusState.isError && (noIndex(statusState.statusMessage)
+            ? <Alert severity="info" sx={{ mb: 2 }}>{t['index.none']}</Alert>
+            : <Alert severity="error" sx={{ mb: 2 }}>{statusState.statusMessage} <Button onClick={() => setPage('settings')}>{t['nav.settings']}</Button></Alert>)}
           {actionError && <Alert severity="error" sx={{ mb: 2 }}>{actionError}</Alert>}
           {scanResult && <Alert severity={scanResult.status === 'partial' ? 'warning' : 'success'} sx={{ mb: 2 }}>{scanResult.status === 'partial' ? t['index.partial'] : t['index.completed']}: {scanResult.output}</Alert>}
-          <Alert severity="info" sx={{ mb: 2 }}>{page === 'workspaces' ? t['workspace.help'] : t['technology.help']}</Alert>
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'minmax(260px, 330px) minmax(0,1fr)' }, gap: 2 }}>
-            <Paper variant="outlined" sx={{ p: 2 }}>
-              <Stack component="form" spacing={1.5} onSubmit={(e: React.FormEvent) => { e.preventDefault(); submitSearch(); }}>
-                <TextField select size="small" label={t['workspace.select']} value={workspace} onChange={(e) => setWorkspace(e.target.value)} fullWidth>
-                  <MenuItem value="">{t['workspace.all']}</MenuItem>
-                  {(workspaceState.data?.data.workspaces || []).map((item) => <MenuItem key={item.root} value={item.root}>{workspaceLabel(item)}</MenuItem>)}
-                </TextField>
-                <Button disabled={!capabilities.workspace_add} onClick={() => { void addWorkspace(); }}>{t['workspace.add']}</Button>
-                {page === 'workspaces' && <Button disabled={!workspace} onClick={() => { setNameInput(workspaceState.data?.data.workspaces.find((item) => item.root === workspace)?.name || ''); setNameError(''); setNameOpen(true); }}>{t['workspace.nameAction']}</Button>}
-                <TextField size="small" label={t['projects.search']} value={query} onChange={(e) => setQuery(e.target.value)} fullWidth />
-                <TextField select size="small" label={t['projects.technology']} value={technology} onChange={(e) => setTechnology(e.target.value)} fullWidth disabled={technologyState.isError || technologyState.state === StateType.LOADING}>
-                  <MenuItem value="">{t['projects.allTechnologies']}</MenuItem>
-                  {(technologyState.data?.data.technologies || []).map((item) => <MenuItem key={item.key} value={item.key}>{item.name} ({item.ecosystem})</MenuItem>)}
-                </TextField>
-                <TextField select size="small" label={t['activity.label']} value={activity} onChange={(e) => setActivity(e.target.value)} fullWidth disabled={!capabilities.project_activity}>
-                  <MenuItem value="">{t['activity.all']}</MenuItem>
-                  {['active', 'inactive', 'unknown'].map((value) => <MenuItem key={value} value={value}>{t['activity.' + value]}</MenuItem>)}
-                </TextField>
-                {page === 'analysis' && <TextField select size="small" label={t['analysis.sort']} value={sort} onChange={(e) => setSort(e.target.value)} fullWidth disabled={!capabilities.inventory_sort}>
-                  <MenuItem value="">{t['analysis.sortName']}</MenuItem>
-                  <MenuItem value="workspace">{t['analysis.sortWorkspace']}</MenuItem>
-                  <MenuItem value="technology">{t['analysis.sortTechnology']}</MenuItem>
-                  <MenuItem value="workspace-technology">{t['analysis.sortBoth']}</MenuItem>
-                </TextField>}
-                <Button type="submit" variant="outlined">{t['projects.apply']}</Button>
-              </Stack>
-              {workspaceState.isError && <Alert severity="error" sx={{ mt: 2 }}>{workspaceState.statusMessage} <Button onClick={loadStatus}>{t['common.retry']}</Button></Alert>}
-              {technologyState.isError && <Alert severity="error" sx={{ mt: 2 }}>{technologyState.statusMessage} <Button onClick={loadStatus}>{t['common.retry']}</Button></Alert>}
-              {searchState.state === StateType.LOADING && <CircularProgress size={22} sx={{ mt: 2 }} aria-label={t['common.loading']} />}
-              {searchState.isError && <Alert severity="error" sx={{ mt: 2 }}>{searchState.statusMessage}</Alert>}
-              {!searchState.isError && searchState.isSuccess && !items.length && <Typography sx={{ mt: 2 }} color="text.secondary">{t['projects.empty']}</Typography>}
-              <List>{items.map((p) => <ListItemButton key={p.project_id} selected={p.project_id === selected} onClick={() => setSelected(p.project_id)}>
-                <ListItemText primary={p.display_name} secondary={[p.activity ? t['activity.' + p.activity] : p.state, ...(p.languages || [])].join(' · ')} />
-              </ListItemButton>)}</List>
-              {nextCursor && <Button onClick={() => search(nextCursor)}>{t['projects.more']}</Button>}
-            </Paper>
-            <Paper component="section" aria-label={t['project.details']} variant="outlined" sx={{ p: 3, minWidth: 0 }}>
-              {!selected && <Typography color="text.secondary">{t['project.choose']}</Typography>}
-              {selected && detailState.state === StateType.LOADING && <CircularProgress size={24} aria-label={t['common.loading']} />}
-              {selected && detailState.isError && <Alert severity="error">{detailState.statusMessage}</Alert>}
-              {selected && detail && <Stack spacing={2}>
-                <Typography variant="h5">{detail.display_name}</Typography>
-                {capabilities.project_activity && <Button onClick={() => { void markActivity(detail.activity === 'active' ? 'inactive' : 'active'); }}>{detail.activity === 'active' ? t['activity.markInactive'] : t['activity.markActive']}</Button>}
-                <Button variant="outlined" disabled={!projectScanSupported} onClick={() => setProjectScanOpen(true)}>{t['project.scan']}</Button>
-                {!projectScanSupported && <Typography variant="body2" color="text.secondary">{t['scan.unsupported']}</Typography>}
-                {projectScanResult?.project_id === selected && <Alert severity={projectScanResult.status === 'completed' ? 'success' : projectScanResult.status === 'partial' ? 'warning' : 'error'}>
-                  {projectScanResult.status === 'completed' ? t['index.completed'] : projectScanResult.status === 'partial' ? t['index.partial'] : t['index.failed']}
-                  <DataBlock title={t['project.scanOutcomes']} data={projectScanResult.checkouts} />
-                </Alert>}
-                <Stack direction="row" spacing={1}><Chip label={detail.state} size="small" /><Chip label={detailState.data?.meta?.freshness || t['common.unknown']} size="small" /></Stack>
-                <Typography variant="body2" color="text.secondary">{t['analysis.external']}</Typography><Divider />
-                <Tabs value={detailTab} onChange={(_event, value: number) => setDetailTab(value)} variant="scrollable" allowScrollButtonsMobile aria-label={t['project.evidence']}>
-                  {['overview', 'profile', 'report', 'dependencies', 'context'].map((key, index) => <Tab key={key} id={`project-tab-${index}`} aria-controls={`project-tabpanel-${index}`} label={t['project.' + key]} />)}
-                </Tabs>
-                <Box role="tabpanel" id={`project-tabpanel-${detailTab}`} aria-labelledby={`project-tab-${detailTab}`}>
-                  {detailTab === 0 && <DataBlock title={t['project.observations']} data={detail.checkouts} />}
-                  {detailTab === 1 && <DataBlock title={t['project.evidence']} data={{ profile: detail.profile, identity: detail.identity, review_candidates: detail.review_candidates }} />}
-                  {detailTab === 2 && reportState.isSuccess && reportState.data?.data?.project_id === selected && <DataBlock title={t['project.report']} data={reportState.data.data} />}
-                  {detailTab === 2 && reportState.isError && <Alert severity="warning">{reportState.statusMessage}</Alert>}
-                  {detailTab === 3 && dependencyState.isSuccess && dependencyState.data?.data?.project_id === selected && <>
-                    <DataBlock title={t['project.coverage']} data={dependencyState.data?.data?.coverage} />
-                    <Typography variant="subtitle1" fontWeight={600}>{t['project.dependencies']}</Typography>
-                    <DataTable columns={[{ id: 'name', label: t['project.name'] }, { id: 'scope', label: t['project.scope'] }, { id: 'constraint', label: t['project.constraint'] }, { id: 'source', label: t['project.source'] }, { id: 'resolution', label: t['project.resolution'] }]} data={dependencyRows} keyField="rowKey" aria-label={t['project.dependencies']} />
-                  </>}
-                  {detailTab === 3 && dependencyState.isError && <Alert severity="warning">{dependencyState.statusMessage}</Alert>}
-                  {detailTab === 4 && <>
-                    <Typography variant="body2" color="text.secondary">{t['project.contextDescription']}</Typography>
-                    {contextState.state === StateType.LOADING && <CircularProgress size={22} aria-label={t['common.loading']} />}
-                    {contextState.isError && <Alert severity="warning">{contextState.statusMessage}</Alert>}
-                    {contextState.isSuccess && contextState.data?.data?.project_id === selected && <DataBlock title={t['project.context']} data={contextState.data.data} />}
-                  </>}
+          {page !== 'settings' && workspaceState.isError && !noIndex(workspaceState.statusMessage) && <Alert severity="error" sx={{ mb: 2 }}>{workspaceState.statusMessage} <Button onClick={loadStatus}>{t['common.retry']}</Button></Alert>}
+
+          {page === 'workspaces' && (!wsDetail || !workspace ? <>
+            <Stack direction="row" spacing={1} sx={{ mb: 2 }}>
+              <Button variant="contained" disabled={!capabilities.workspace_add} onClick={openAdd}>{t['workspace.add']}</Button>
+              <Button disabled={!workspaces.length} onClick={() => { setScanWorkspace(''); setScanOpen(true); }}>{t['workspace.scanAll']}</Button>
+            </Stack>
+            {!workspaces.length && <Paper variant="outlined" sx={{ p: 4, textAlign: 'center' }}><Typography color="text.secondary">{t['workspace.none']}</Typography></Paper>}
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 2 }}>
+              {workspaces.map((item) => <Card key={item.root} elevation={2} sx={{ transition: 'box-shadow .15s, transform .15s', '&:hover': { boxShadow: 8, transform: 'translateY(-2px)' } }}>
+                <CardActionArea onClick={() => { setWorkspace(item.root); setWsDetail(true); }} sx={{ height: '100%' }}>
+                  <CardContent>
+                    <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={1}>
+                      <Typography variant="h6" noWrap sx={{ textTransform: "none" }}>{folderLabel(item)}</Typography>
+                      <Chip size="small" color={item.status === 'accessible' ? 'success' : 'warning'} label={item.status} />
+                    </Stack>
+                    <Typography variant="body2" color="text.secondary" sx={{ mt: 1, overflowWrap: 'anywhere' }}>{item.root}</Typography>
+                    <Typography variant="caption" color="primary" sx={{ mt: 2, display: 'block' }}>{t['workspace.open']}</Typography>
+                  </CardContent>
+                </CardActionArea>
+              </Card>)}
+            </Box>
+          </> : <Stack spacing={2}>
+            <Button sx={{ alignSelf: 'flex-start' }} onClick={() => { setWsDetail(false); setWorkspace(''); setQuery(''); setTechnology(''); setOrigin(''); setActivity(''); }}>{t['workspace.back']}</Button>
+            <Paper variant="outlined" sx={{ p: 3 }}>
+              {(() => { const current = workspaces.find((w) => w.root === workspace); return <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={2} flexWrap="wrap" useFlexGap>
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography variant="h5" sx={{ textTransform: "none" }}>{current ? folderLabel(current) : workspace}</Typography>
+                  <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>{workspace}</Typography>
                 </Box>
-              </Stack>}
+                <Stack direction="row" spacing={1} alignItems="center">
+                  {current && <Chip size="small" color={current.status === 'accessible' ? 'success' : 'warning'} label={current.status} />}
+                  <Button onClick={() => { setNameInput(current?.name || ''); setNameError(''); setNameOpen(true); }}>{t['workspace.nameAction']}</Button>
+                  <Button variant="contained" onClick={() => { setScanWorkspace(workspace); setScanOpen(true); }}>{t['workspace.scanThis']}</Button>
+                </Stack>
+              </Stack>; })()}
             </Paper>
-          </Box>
-        </>}
+            <Paper variant="outlined" sx={{ p: 2 }}>
+              <Typography variant="h6">{t['workspace.projects']}</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{t['workspace.projectsHint']}</Typography>
+              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'minmax(260px, 330px) minmax(0, 1fr)' }, gap: 2 }}>
+                <Box>{filtersFor(false)}{projectItems}</Box>
+                {detailPanel}
+              </Box>
+            </Paper>
+          </Stack>)}
+          {page === 'apps' && <Apps />}
+          {page === 'technologies' && browser}
+          {page === 'spec' && browser}
+          {page === 'tokens' && <Alert severity="info">{t['tokens.none']}</Alert>}
+          {page === 'settings' && <Paper variant="outlined" sx={{ p: 3 }}>
+            <Typography variant="h5" gutterBottom>{t['settings.title']}</Typography>
+            <Typography color="text.secondary">{t['settings.description']}</Typography>
+            <Stack direction="row" spacing={2} sx={{ my: 2 }} alignItems="center">
+              <TextField size="small" fullWidth label={t['settings.cliPath']} value={backendInfo?.path || ''} placeholder={t['settings.notFound']} InputProps={{ readOnly: true }} />
+              <Button variant="outlined" onClick={chooseBackend} sx={{ whiteSpace: 'nowrap' }}>{t['settings.choose']}</Button>
+              {backendInfo?.source === 'chosen' && <Button onClick={resetBackend} sx={{ whiteSpace: 'nowrap' }}>{t['settings.auto']}</Button>}
+              <Button onClick={loadStatus}>{t['common.retry']}</Button>
+            </Stack>
+            {backendInfo && <Typography variant="body2" color="text.secondary" gutterBottom>{t[`settings.source.${backendInfo.source}`]}</Typography>}
+            {versionState.isError && <Alert severity="error">{versionState.statusMessage}</Alert>}
+            <Stack direction="row" spacing={1} alignItems="center">
+              <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: version ? 'success.main' : versionState.isError ? 'error.main' : 'text.disabled' }} />
+              <Typography>{t['settings.connected']} {version || t['settings.pending']}</Typography>
+            </Stack>
+            <Typography>{t['settings.uiVersion']}: {__APP_VERSION__}</Typography>
+            {!projectScanSupported && <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>{t['scan.unsupported']}</Typography>}
+          </Paper>}
+        </Box>
+      </Box>
+      <Box component="section" aria-label={t['nav.work.title']} sx={{ flex: 1, minHeight: 0, p: 3, display: page === 'work' ? 'flex' : 'none', flexDirection: 'column' }}>
+        <Box sx={{ mb: 2 }}>
+          <Typography variant="h4" component="h1" gutterBottom>{t['nav.work.title']}</Typography>
+          <Typography color="text.secondary">{t['nav.work.about']}</Typography>
+        </Box>
+        <TerminalPanel />
       </Box>
     </Box>
+    <Dialog open={addOpen} onClose={() => { if (!addSaving) setAddOpen(false); }} fullWidth maxWidth="sm"><DialogTitle>{t['workspace.add']}</DialogTitle>
+      <DialogContent>
+        <DialogContentText>{t['workspace.addHelp']}</DialogContentText>
+        <TextField autoFocus fullWidth sx={{ mt: 2 }} label={t['workspace.nameLabel']} value={addName} onChange={(e) => setAddName(e.target.value)} inputProps={{ maxLength: 100 }} helperText={t['workspace.nameOptional']} />
+        <Stack direction="row" spacing={1} sx={{ mt: 2 }} alignItems="flex-start">
+          <TextField fullWidth required label={t['workspace.pathLabel']} value={addPath} onChange={(e) => setAddPath(e.target.value)} placeholder="E:\\Python" />
+          <Button variant="outlined" onClick={() => { void browseFolder(); }} sx={{ whiteSpace: 'nowrap', height: 56 }}>{t['workspace.browse']}</Button>
+        </Stack>
+        {addError && <Alert severity="error" sx={{ mt: 2 }}>{addError}</Alert>}
+      </DialogContent>
+      <DialogActions><Button disabled={addSaving} onClick={() => setAddOpen(false)}>{t['index.cancel']}</Button>
+        <Button variant="contained" disabled={addSaving || !addPath.trim()} onClick={() => { void addWorkspace(); }}>{t['workspace.add']}</Button></DialogActions>
+    </Dialog>
     <Dialog open={scanOpen} onClose={() => setScanOpen(false)}><DialogTitle>{t['index.refresh']}</DialogTitle>
       <DialogContent><DialogContentText>{t['index.confirm']}</DialogContentText><TextField select fullWidth sx={{ mt: 2 }} label={t['workspace.select']} value={scanWorkspace} onChange={(e) => setScanWorkspace(e.target.value)}>
         <MenuItem value="">{t['workspace.all']}</MenuItem>

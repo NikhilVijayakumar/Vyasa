@@ -8,9 +8,9 @@ Knowledge reference: `knowledge/decisions/local-paths-omitted-by-default.md`.
 
 ## Vertical slices
 
-- [ ] 2.1 `get_project_checkouts` in the query layer and the action `project.checkouts`; tests for a project with two checkouts, unknown project, invalid identifier, no checkouts.
-- [ ] 2.2 The path-free test: a sentinel path in the fixture is absent from every other action's result.
-- [ ] 2.3 Add `project.checkouts` to the action tables in `docs/cli-queries.md` and the UI allowlist notes.
+- [x] 2.1 `get_project_checkouts` in the query layer and the action `project.checkouts`; tests for a project with two checkouts, unknown project, invalid identifier, no checkouts.
+- [x] 2.2 The path-free test: a sentinel path in the fixture is absent from every other action's result.
+- [x] 2.3 Add `project.checkouts` to the action tables in `docs/cli-queries.md` and the UI allowlist notes.
 
 ## Verification and closeout
 

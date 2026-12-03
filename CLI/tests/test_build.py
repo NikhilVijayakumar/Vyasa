@@ -25,7 +25,7 @@ def test_layout_has_the_app_config_data_and_a_launcher(tmp_path):
     assert (cli / "app" / "vyasa" / "__init__.py").is_file()
     assert not list((cli / "app").rglob("__pycache__"))
     assert (cli / "config" / ".env").is_file()
-    assert (cli / "data" / "config.toml").read_text(encoding="utf-8").lstrip().startswith("#")
+    assert (cli / "data").is_dir() and not (cli / "data" / "config.toml").exists()  # no workspace roots are seeded
     assert (cli / build.LAUNCHER_NAME).is_file() and not (cli / "app.new").exists()
     info = json.loads((cli / "app" / "build.json").read_text(encoding="utf-8"))
     assert info["version"] == build.project()["version"]

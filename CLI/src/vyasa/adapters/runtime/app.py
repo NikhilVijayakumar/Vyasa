@@ -69,6 +69,7 @@ def create_app(environ: Mapping[str, str] | None = None, name: str = "vyasa") ->
     action("index.status", lambda p: operations.index_status(env))
     action("project.search", search, SEARCH_FIELDS)
     action("project.get", lambda p: operations.get_project(env, p["project_id"]), required=("project_id",))
+    action("project.checkouts", lambda p: operations.project_checkouts(env, p["project_id"]), required=("project_id",))
     action("project.dependencies", lambda p: operations.project_dependencies(env, p["project_id"]), required=("project_id",))
     action("project.context", lambda p: operations.project_context(env, p["project_id"]), required=("project_id",))
     action("project.report", lambda p: operations.project_report(env, p["project_id"], p.get("section")),
