@@ -63,7 +63,7 @@ function DataBlock({ title, data }: { title: string; data: unknown }): React.JSX
 export function Desktop(): React.JSX.Element {
   const { literal: t } = useLanguage();
   const themeContext = useTheme();
-  const [page, setPage] = useState<'workspaces' | 'work' | 'apps' | 'usage' | 'technologies' | 'spec' | 'tokens' | 'settings'>('workspaces');
+  const [page, setPage] = useState<'workspaces' | 'work' | 'apps' | 'usage' | 'technologies' | 'spec' | 'settings'>('workspaces');
   const [query, setQuery] = useState('');
   const [technology, setTechnology] = useState('');
   const [workspace, setWorkspace] = useState('');
@@ -198,7 +198,7 @@ export function Desktop(): React.JSX.Element {
 
   const noIndex = (message?: string): boolean => /not available|run a scan|no configuration file/i.test(message || '');
   const workspaces = workspaceState.data?.data?.workspaces || [];
-  const pageTitle: Record<string, string> = { workspaces: 'nav.workspaces', work: 'nav.work', apps: 'nav.apps', usage: 'nav.usage', technologies: 'nav.technologies', spec: 'nav.spec', tokens: 'nav.tokens', settings: 'nav.settings' };
+  const pageTitle: Record<string, string> = { workspaces: 'nav.workspaces', work: 'nav.work', apps: 'nav.apps', usage: 'nav.usage', technologies: 'nav.technologies', spec: 'nav.spec', settings: 'nav.settings' };
   // Any new terminal session (an agent from a project, or an app from Apps) moves the window to Work, where it runs.
   useEffect(() => on('terminal:opened', () => setPage('work')), []);
   const agentScope = selected && detail ? { projectId: selected, label: detail.display_name, checkouts: checkoutsState.data?.data?.checkouts || [] } : null;
@@ -279,7 +279,6 @@ export function Desktop(): React.JSX.Element {
         <NavItem id="usage" indent />
         <NavItem id="technologies" indent />
         <NavItem id="spec" indent />
-        <NavItem id="tokens" indent />
         <Divider sx={{ my: 1 }} />
         <NavItem id="settings" />
       </List>
@@ -350,7 +349,7 @@ export function Desktop(): React.JSX.Element {
           {page === 'apps' && <Apps />}
           {page === 'technologies' && browser}
           {page === 'spec' && browser}
-          {(page === 'usage' || page === 'tokens') && <AnalysisPage capabilities={capabilities} workspaces={workspaces} technologies={technologyState.data?.data.technologies || []} technologiesDisabled={technologyState.isError || technologyState.state === StateType.LOADING} />}
+          {page === 'usage' && <AnalysisPage capabilities={capabilities} workspaces={workspaces} technologies={technologyState.data?.data.technologies || []} technologiesDisabled={technologyState.isError || technologyState.state === StateType.LOADING} />}
           {page === 'settings' && <Paper variant="outlined" sx={{ p: 3 }}>
             <Typography variant="h5" gutterBottom>{t['settings.title']}</Typography>
             <Typography color="text.secondary">{t['settings.description']}</Typography>
