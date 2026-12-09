@@ -163,7 +163,7 @@ Vyasa can identify candidates for review, but it should not automatically delete
 
 ## 6. Product Scope and Evolution
 
-Vyasa will evolve in three planned phases.
+Vyasa will evolve in four planned phases.
 
 ### Phase 1 — Local Workspace Intelligence
 
@@ -198,6 +198,14 @@ The system will support remote enumeration and metadata inspection without cloni
 
 **Outcome:** Vyasa can extend project discovery beyond local workspaces and provide a broader view of the project portfolio.
 
+### Phase 4 — Local Project Workforce
+
+Add a local workforce layer that defines how a kind of project is delivered and who does each part of the work.
+
+A scope names an objective, its technologies and its teams. Reusable roles, task templates, workflows and skills describe the work, and AI employees carry it with locally stored goals, knowledge paths and work records. Planning a workflow creates the project's tasks; a task brief gives the employee its role, skills, specification context and knowledge. Everything is defined and recorded locally, with no company login or external workforce service.
+
+**Outcome:** A person can define a scope and its teams, create AI employees, start a workflow, and see each task assigned and briefed, entirely offline.
+
 ## 7. Success Criteria
 
 Vyasa will be considered successful when:
@@ -223,7 +231,7 @@ Vyasa is not intended to:
 - Guarantee that a project is reusable merely because its metadata appears similar to another project.
 - Automatically delete, archive, or mark projects obsolete without human review.
 - Store repository credentials, local clone paths, or machine-specific configuration in the shared registry.
-- Become a general-purpose project management or task tracking system.
+- Become a general-purpose project management or task tracking system. The local workforce plans and records AI-employee work inside a scope; it does not replace general-purpose project management.
 
 ## 9. Long-Term Direction
 

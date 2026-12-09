@@ -18,7 +18,7 @@ from vyasa.adapters.sqlite.database import open_index
 from vyasa.application import profile_context
 from vyasa.application import analysis
 from vyasa.application import query as queries
-from vyasa.application import rules, skills, usage
+from vyasa.application import rules, skills, usage, workforce, workforce_briefs, workforce_employees, workforce_planning, workforce_portfolio
 from vyasa.application.configuration.workspace import check_roots, data_directory, load_workspace_config
 from vyasa.application.configuration.workspace_add import add_workspace, remove_workspace
 from vyasa.application.configuration.workspace_names import read_name, write_name
@@ -30,7 +30,7 @@ from vyasa.domain.profile import profile_guide as _profile_guide
 from vyasa.domain.report import report_template as _report_template
 from vyasa.domain.workspace_config import NotConfigured
 
-CAPABILITIES = {"project_scan": 1, "project_activity": 1, "workspace_add": 1, "workspace_remove": 1, "workspace_rules": 1, "workspace_profile": 1, "workspace_skills": 1, "inventory_sort": 1, "agent_usage": 1, "repo_analysis": 1, "workspace_settings": 1}
+CAPABILITIES = {"project_scan": 1, "project_activity": 1, "workspace_add": 1, "workspace_remove": 1, "workspace_rules": 1, "workspace_profile": 1, "workspace_skills": 1, "inventory_sort": 1, "agent_usage": 1, "repo_analysis": 1, "workspace_settings": 1, "workforce_definitions": 1, "workforce_employees": 1, "workforce_planning": 1, "workforce_briefs": 1, "workforce_portfolio": 1}
 NO_INDEX = "The index is not available. Run a scan first."
 
 
@@ -418,3 +418,220 @@ def skill_delete(environ: Mapping[str, str], root: object, skill_id: object) -> 
     root = _rule_root(environ, root)
     used = rules.rules_using_skill(environ, root, skill_id) if isinstance(skill_id, str) else []
     return _envelope(skills.delete_skill(environ, root, skill_id, used))
+
+# -- local workforce definitions ---------------------------------------------------------------------------------
+
+def workforce_scope_list(environ: Mapping[str, str], root: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_reader(environ) as connection:
+        return _envelope({"scopes": workforce.read_scopes(environ, root, connection)})
+
+
+def workforce_scope_get(environ: Mapping[str, str], root: object, scope_id: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_reader(environ) as connection:
+        return _envelope(workforce.get_scope(environ, root, connection, scope_id))
+
+
+def workforce_scope_save(environ: Mapping[str, str], root: object, scope: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_writer(environ) as connection:
+        return _envelope(workforce.save_scope(environ, root, connection, scope))
+
+
+def workforce_scope_delete(environ: Mapping[str, str], root: object, scope_id: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_writer(environ) as connection:
+        return _envelope(workforce.delete_scope(environ, root, connection, scope_id))
+
+
+def workforce_scope_copy(environ: Mapping[str, str], from_root: object, to_root: object, scope_id: object) -> dict:
+    source = _rule_root(environ, from_root)
+    target = _rule_root(environ, to_root)
+    with _rule_writer(environ) as connection:
+        return _envelope(workforce.copy_scope(environ, source, target, connection, scope_id))
+
+
+def workforce_team_save(environ: Mapping[str, str], root: object, team: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_writer(environ) as connection:
+        return _envelope(workforce.save_team(environ, root, connection, team))
+
+
+def workforce_team_delete(environ: Mapping[str, str], root: object, team_id: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_writer(environ) as connection:
+        return _envelope(workforce.delete_team(environ, root, connection, team_id))
+
+
+def workforce_role_save(environ: Mapping[str, str], root: object, role: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_writer(environ) as connection:
+        return _envelope(workforce.save_role(environ, root, connection, role))
+
+
+def workforce_role_delete(environ: Mapping[str, str], root: object, role_id: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_writer(environ) as connection:
+        return _envelope(workforce.delete_role(environ, root, connection, role_id))
+
+
+def workforce_task_save(environ: Mapping[str, str], root: object, task: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_writer(environ) as connection:
+        return _envelope(workforce.save_task(environ, root, connection, task))
+
+
+def workforce_task_delete(environ: Mapping[str, str], root: object, task_id: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_writer(environ) as connection:
+        return _envelope(workforce.delete_task(environ, root, connection, task_id))
+
+
+def workforce_workflow_list(environ: Mapping[str, str], root: object, scope_id: object = None) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_reader(environ) as connection:
+        return _envelope({"workflows": workforce.list_workflows(environ, root, connection, scope_id)})
+
+
+def workforce_workflow_get(environ: Mapping[str, str], root: object, workflow_id: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_reader(environ) as connection:
+        return _envelope(workforce.get_workflow(environ, root, connection, workflow_id))
+
+
+def workforce_workflow_save(environ: Mapping[str, str], root: object, workflow: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_writer(environ) as connection:
+        return _envelope(workforce.save_workflow(environ, root, connection, workflow))
+
+
+def workforce_workflow_delete(environ: Mapping[str, str], root: object, workflow_id: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_writer(environ) as connection:
+        return _envelope(workforce.delete_workflow(environ, root, connection, workflow_id))
+
+
+def workforce_workflow_approve(environ: Mapping[str, str], root: object, workflow_id: object, digest: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_writer(environ) as connection:
+        return _envelope(workforce.approve_workflow(environ, root, connection, workflow_id, digest))
+
+
+# -- local workforce employees -----------------------------------------------------------------------------------
+
+def workforce_employee_list(environ: Mapping[str, str], root: object, scope_id: object, status: object = None) -> dict:
+    root = _rule_root(environ, root)
+    return _envelope(workforce_employees.list_employees(environ, root, scope_id, status))
+
+
+def workforce_employee_get(environ: Mapping[str, str], root: object, employee_id: object) -> dict:
+    root = _rule_root(environ, root)
+    return _envelope(workforce_employees.get_employee(environ, root, employee_id))
+
+
+def workforce_employee_save(environ: Mapping[str, str], root: object, employee: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_writer(environ) as connection:
+        return _envelope(workforce_employees.save_employee(environ, root, connection, employee))
+
+
+def workforce_employee_retire(environ: Mapping[str, str], root: object, employee_id: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_writer(environ) as connection:
+        return _envelope(workforce_employees.retire_employee(environ, root, connection, employee_id))
+
+
+# -- local workforce planning ------------------------------------------------------------------------------------
+
+def workforce_project_plan(environ: Mapping[str, str], root: object, request: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_writer(environ) as connection:
+        return _envelope(workforce_planning.plan_project(environ, root, connection, request))
+
+
+def workforce_project_start(environ: Mapping[str, str], plan_id: object) -> dict:
+    with _rule_writer(environ) as connection:
+        return _envelope(workforce_planning.start_project(environ, connection, plan_id))
+
+
+def workforce_project_list(environ: Mapping[str, str], root: object, scope_id: object = None) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_reader(environ) as connection:
+        return _envelope({"projects": workforce_planning.list_projects(connection, root, scope_id)})
+
+
+def workforce_project_get(environ: Mapping[str, str], root: object, project_id: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_reader(environ) as connection:
+        return _envelope(workforce_planning.get_project(connection, root, project_id))
+
+
+def workforce_task_list(environ: Mapping[str, str], root: object, project_id: object = None) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_reader(environ) as connection:
+        return _envelope({"tasks": workforce_planning.list_tasks(connection, root, project_id)})
+
+
+def workforce_task_get(environ: Mapping[str, str], root: object, task_id: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_reader(environ) as connection:
+        return _envelope(workforce_planning.get_task(connection, root, task_id))
+
+
+# -- local workforce briefs and runs -----------------------------------------------------------------------------
+
+def workforce_task_brief(environ: Mapping[str, str], root: object, task_id: object, openspec_change: object = None) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_reader(environ) as connection:
+        return _envelope(workforce_briefs.brief_task(environ, root, connection, task_id, openspec_change))
+
+
+def workforce_task_work(environ: Mapping[str, str], root: object, task_id: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_reader(environ) as connection:
+        return _envelope(workforce_briefs.task_work(environ, root, connection, task_id))
+
+
+def workforce_run_start(environ: Mapping[str, str], root: object, task_id: object, harness: object, openspec_change: object = None) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_writer(environ) as connection:
+        return _envelope(workforce_briefs.start_run(environ, root, connection, task_id, harness, openspec_change))
+
+
+def workforce_run_submit(environ: Mapping[str, str], run_id: object, result: object) -> dict:
+    with _rule_writer(environ) as connection:
+        return _envelope(workforce_briefs.submit_run(environ, connection, run_id, result))
+
+
+def workforce_run_cancel(environ: Mapping[str, str], root: object, run_id: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_writer(environ) as connection:
+        return _envelope(workforce_briefs.cancel_run(environ, root, connection, run_id))
+
+
+def workforce_run_list(environ: Mapping[str, str], root: object, task_id: object = None, project_id: object = None, limit: object = 100) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_reader(environ) as connection:
+        return _envelope({"runs": workforce_briefs.list_runs(connection, root, task_id, project_id, limit)})
+
+
+def workforce_run_get(environ: Mapping[str, str], root: object, run_id: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_reader(environ) as connection:
+        return _envelope(workforce_briefs.get_run(connection, root, run_id))
+
+
+# -- local workforce portfolio -----------------------------------------------------------------------------------
+
+def workforce_portfolio_list(environ: Mapping[str, str], root: object, limit: object = 100) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_reader(environ) as connection:
+        return _envelope(workforce_portfolio.list_portfolio(environ, root, connection, limit))
+
+
+def workforce_portfolio_get(environ: Mapping[str, str], root: object, scope_id: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_reader(environ) as connection:
+        return _envelope(workforce_portfolio.get_portfolio(environ, root, connection, scope_id))
+

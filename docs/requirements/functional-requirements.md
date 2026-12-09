@@ -26,6 +26,7 @@ Phase labels identify the intended delivery phase:
 - **P1:** Phase 1 — Local Workspace Intelligence.
 - **P2:** Phase 2 — Shared Project Registry.
 - **P3:** Phase 3 — Remote Repository Discovery.
+- **P4:** Phase 4 — Local Project Workforce.
 
 Each scenario describes observable behaviour rather than prescribing internal implementation details unless a specific implementation constraint is essential.
 
@@ -61,6 +62,13 @@ Each scenario describes observable behaviour rather than prescribing internal im
 | FR-026 | Comprehensive project profile | P1 | [project-profile](project-profile/requirement.md) |
 | FR-027 | Profile context for coding agents | P1 | [project-profile](project-profile/requirement.md) |
 | FR-028 | Project report | P1 | [project-report](project-report/requirement.md) |
+| FR-029 | Scope definition | P4 | [project-workforce](project-workforce/requirement.md) |
+| FR-030 | Team and stage definitions | P4 | [project-workforce](project-workforce/requirement.md) |
+| FR-031 | Reusable template catalogue | P4 | [project-workforce](project-workforce/requirement.md) |
+| FR-032 | Workflow definition | P4 | [project-workforce](project-workforce/requirement.md) |
+| FR-033 | AI employee records | P4 | [project-workforce](project-workforce/requirement.md) |
+| FR-034 | Project planning | P4 | [project-workforce](project-workforce/requirement.md) |
+| FR-035 | Task briefs and work records | P4 | [project-workforce](project-workforce/requirement.md) |
 
 # 4. Where the requirements live
 
@@ -84,6 +92,7 @@ apply to every area, the deferred decisions, and the traceability rules.
 | [project-report](project-report/requirement.md) | FR-028 | P1 |
 | [shared-registry](shared-registry/requirement.md) | FR-016, FR-017 | P2 |
 | [remote-discovery](remote-discovery/requirement.md) | FR-018, FR-019 | P3 |
+| [project-workforce](project-workforce/requirement.md) | FR-029–035 | P4 |
 
 Each package holds `requirement.md` (the statements), `features/` (the scenarios as Gherkin, tagged `@FR-nnn` and
 `@FR-nnn-Sn`), `grill-log.md`, and `diagrams.md`. Cross-cutting packages cover

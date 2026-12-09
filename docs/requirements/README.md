@@ -23,6 +23,7 @@ as Gherkin, a grill log, and diagrams. The baseline documents (`functional-requi
 | [project-report](project-report/requirement.md) | FR-028 | P1 |
 | [shared-registry](shared-registry/requirement.md) | FR-016, FR-017, NFR-018, 035 | P2 |
 | [remote-discovery](remote-discovery/requirement.md) | FR-018, FR-019, NFR-022, 036, 037 | P3 |
+| [project-workforce](project-workforce/requirement.md) | FR-029–035 | P4 |
 | [data-ownership](data-ownership/requirement.md) | DOR-001–012 | P1–P3 |
 | [security-and-privacy](security-and-privacy/requirement.md) | NFR-016, 017, 019, 020, SEC-001–052 | P1–P3 |
 | [quality-attributes](quality-attributes/requirement.md) | NFR-006–015, 023–034, 040–043 | P1–P3 |

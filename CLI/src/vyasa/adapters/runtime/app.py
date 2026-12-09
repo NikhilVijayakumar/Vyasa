@@ -87,6 +87,52 @@ def create_app(environ: Mapping[str, str] | None = None, name: str = "vyasa") ->
     action("skill.get", lambda p: operations.skill_get(env, p["root"], p["id"]), required=("root", "id"))
     action("skill.save", lambda p: operations.skill_save(env, p["root"], p["skill"]), required=("root", "skill"))
     action("skill.delete", lambda p: operations.skill_delete(env, p["root"], p["id"]), required=("root", "id"))
+    action("workforce.scope.list", lambda p: operations.workforce_scope_list(env, p["root"]), required=("root",))
+    action("workforce.scope.get", lambda p: operations.workforce_scope_get(env, p["root"], p["id"]), required=("root", "id"))
+    action("workforce.scope.save", lambda p: operations.workforce_scope_save(env, p["root"], p["scope"]), required=("root", "scope"))
+    action("workforce.scope.delete", lambda p: operations.workforce_scope_delete(env, p["root"], p["id"]), required=("root", "id"))
+    action("workforce.scope.copy", lambda p: operations.workforce_scope_copy(env, p["from_root"], p["to_root"], p["scope_id"]),
+           required=("from_root", "to_root", "scope_id"))
+    action("workforce.team.save", lambda p: operations.workforce_team_save(env, p["root"], p["team"]), required=("root", "team"))
+    action("workforce.team.delete", lambda p: operations.workforce_team_delete(env, p["root"], p["id"]), required=("root", "id"))
+    action("workforce.role.save", lambda p: operations.workforce_role_save(env, p["root"], p["role"]), required=("root", "role"))
+    action("workforce.role.delete", lambda p: operations.workforce_role_delete(env, p["root"], p["id"]), required=("root", "id"))
+    action("workforce.task.save", lambda p: operations.workforce_task_save(env, p["root"], p["task"]), required=("root", "task"))
+    action("workforce.task.delete", lambda p: operations.workforce_task_delete(env, p["root"], p["id"]), required=("root", "id"))
+    action("workforce.workflow.list", lambda p: operations.workforce_workflow_list(env, p["root"], p.get("scope_id")),
+           ("scope_id",), ("root",))
+    action("workforce.workflow.get", lambda p: operations.workforce_workflow_get(env, p["root"], p["id"]), required=("root", "id"))
+    action("workforce.workflow.save", lambda p: operations.workforce_workflow_save(env, p["root"], p["workflow"]), required=("root", "workflow"))
+    action("workforce.workflow.delete", lambda p: operations.workforce_workflow_delete(env, p["root"], p["id"]), required=("root", "id"))
+    action("workforce.workflow.approve", lambda p: operations.workforce_workflow_approve(env, p["root"], p["id"], p["hash"]),
+           required=("root", "id", "hash"))
+    action("workforce.employee.list", lambda p: operations.workforce_employee_list(env, p["root"], p["scope_id"], p.get("status")),
+           ("status",), ("root", "scope_id"))
+    action("workforce.employee.get", lambda p: operations.workforce_employee_get(env, p["root"], p["id"]), required=("root", "id"))
+    action("workforce.employee.save", lambda p: operations.workforce_employee_save(env, p["root"], p["employee"]), required=("root", "employee"))
+    action("workforce.employee.retire", lambda p: operations.workforce_employee_retire(env, p["root"], p["id"]), required=("root", "id"))
+    action("workforce.project.plan", lambda p: operations.workforce_project_plan(env, p["root"], p["plan"]), required=("root", "plan"))
+    action("workforce.project.start", lambda p: operations.workforce_project_start(env, p["plan_id"]), required=("plan_id",))
+    action("workforce.project.list", lambda p: operations.workforce_project_list(env, p["root"], p.get("scope_id")),
+           ("scope_id",), ("root",))
+    action("workforce.project.get", lambda p: operations.workforce_project_get(env, p["root"], p["id"]), required=("root", "id"))
+    action("workforce.task.list", lambda p: operations.workforce_task_list(env, p["root"], p.get("project_id")),
+           ("project_id",), ("root",))
+    action("workforce.task.get", lambda p: operations.workforce_task_get(env, p["root"], p["id"]), required=("root", "id"))
+    action("workforce.task.brief", lambda p: operations.workforce_task_brief(env, p["root"], p["id"], p.get("openspec_change")),
+           ("openspec_change",), ("root", "id"))
+    action("workforce.task.work", lambda p: operations.workforce_task_work(env, p["root"], p["id"]), required=("root", "id"))
+    action("workforce.run.start", lambda p: operations.workforce_run_start(env, p["root"], p["id"], p["harness"], p.get("openspec_change")),
+           ("openspec_change",), ("root", "id", "harness"))
+    action("workforce.run.submit", lambda p: operations.workforce_run_submit(env, p["run_id"], p["result"]), required=("run_id", "result"))
+    action("workforce.run.cancel", lambda p: operations.workforce_run_cancel(env, p["root"], p["id"]), required=("root", "id"))
+    action("workforce.run.list", lambda p: operations.workforce_run_list(env, p["root"], p.get("task_id"), p.get("project_id"), p.get("limit", 100)),
+           ("task_id", "project_id", "limit"), ("root",))
+    action("workforce.run.get", lambda p: operations.workforce_run_get(env, p["root"], p["id"]), required=("root", "id"))
+    action("workforce.portfolio.list", lambda p: operations.workforce_portfolio_list(env, p["root"], p.get("limit", 100)),
+           ("limit",), ("root",))
+    action("workforce.portfolio.get", lambda p: operations.workforce_portfolio_get(env, p["root"], p["scope_id"]),
+           required=("root", "scope_id"))
     action("rule.list", lambda p: operations.rule_list(env, p["root"]), required=("root",))
     action("rule.get", lambda p: operations.rule_get(env, p["root"], p["id"]), required=("root", "id"))
     action("rule.save", lambda p: operations.rule_save(env, p["root"], p["rule"]), required=("root", "rule"))

@@ -18,3 +18,4 @@
 * [Agent Token Usage](agent-token-usage.md) - Locally logged agent tokens and estimated cost, attributed to repositories by working folder.
 * [Repository Analysis Facts](repository-analysis-facts.md) - One flat evidence-backed row per project for judging workspace health; unknown is never a pass or a fail.
 * [Workspace Rules](workspace-rules.md) - Per-workspace evaluation rules judged by coding agents through an approved workflow; results are agent-made and untrusted.
+* [Local Project Workforce](local-workforce.md) - Locally defined scopes, teams, workflows and AI employees that plan and brief project work; Chakra is a reference, not a dependency.

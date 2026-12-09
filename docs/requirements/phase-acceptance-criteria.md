@@ -56,3 +56,23 @@ Phase 3 is complete when:
 7. Credentials are never written to shared registry records.
 8. Inaccessible repositories are distinguished from confirmed absence.
 9. Tests cover public access, authenticated access, pagination, permissions, and rate limits.
+
+---
+
+## Phase 4 — Local Project Workforce
+
+Phase 4 is complete when:
+
+1. A scope, its teams, stages, role templates, task templates, skills, workflows and AI employees can be defined offline with no Chakra login, package, database or shared company service.
+2. Definitions are OKF markdown under the data folder and are portable: a written and re-read definition matches the validated model.
+3. Cross-scope references, duplicate stage positions, later-step or missing dependencies, repeated step keys, and empty workflows are refused with a named reason.
+4. A workflow starts only after approval of its exact version, and editing it withdraws the approval.
+5. A plan is previewed before anything is created; a missing employee blocks the plan and names the missing role and step.
+6. Confirming a plan creates one task per step, assigns the employee for each role, wires dependencies, and repeating the start creates no duplicate tasks.
+7. A task brief is assembled from the employee, template, skills, OKF knowledge paths, OpenSpec context and earlier outputs, is bounded, and reports what was cut.
+8. Project, task, run, outcome, evidence, time and token records are stored locally, and agent output is marked untrusted.
+9. Retiring an employee preserves the projects, tasks, runs and evidence already recorded for them, and a retired identifier is never reused.
+10. The first release writes nothing into any repository and does not execute deployments.
+11. The existing workspace-rules data, approvals, runs and results still work after the engine is generalised.
+12. An automated test proves the offline and no-Chakra boundary, backed by an import scan.
+13. Tests cover the definition, validation, planning, briefing and work-record behaviour, including the negative cases above.

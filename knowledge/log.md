@@ -1,5 +1,9 @@
 # Knowledge Update Log
 
+## 2026-12-09
+* **Creation**: Added the draft decision [A Local Workforce Layer Is Phase 4, Native to Vyasa](/decisions/local-workforce-phase.md) and the concept [Local Project Workforce](/concepts/local-workforce.md).
+* **Creation**: Added [Phase 4: Local Project Workforce](/product/scope-and-roadmap/phase-4.md) to the roadmap and updated the [Product Vision](/product/vision.md) from three phases to four, clarifying that the workforce does not replace general-purpose project management.
+
 ## 2026-12-03
 * **Creation**: Added the draft decision [Scans, Writes, and Integrations Are Separate Explicit Actions](/decisions/explicit-operations-are-separate-actions.md); it supersedes [Refresh and Integration Tools Are Disabled by Default](/decisions/explicit-tools-disabled-by-default.md), which is deprecated because the refresh is an always-available explicit job.
 * **Creation**: Added the draft decisions [The Backend Runtime Is an AdharaSutra Application](/decisions/cli-runtime-on-adhara-sutra.md) and [Vyasa Exposes No MCP Server; the Command Line Is the Interface](/decisions/mcp-removed-cli-is-the-interface.md), and the technology concept [AdharaSutra and its Line Protocol](/technologies/adhara-sutra.md).
@@ -67,3 +71,9 @@
 * **Creation (2026-12-03):** Added [Repository Analysis Facts](/concepts/repository-analysis-facts.md), the flat per-project facts behind workspace health analysis.
 
 * **Creation (2026-12-03):** Added [Workspace Rules](/concepts/workspace-rules.md), per-workspace agent-judged rules with approval.
+
+* **Creation (2026-12-09):** Added [Local Project Workforce](/concepts/local-workforce.md), [A Local Workforce Layer Is Phase 4, Native to Vyasa](/decisions/local-workforce-phase.md), and [Phase 4](/product/scope-and-roadmap/phase-4.md).
+* **Creation (2026-12-09):** Added [Workforce Definitions Belong to One Workspace](/decisions/workforce-definitions-per-workspace.md) and [Workforce Identifiers Are Readable and Never Reused](/decisions/workforce-identifiers-stable.md).
+* **Creation (2026-12-09):** Added [Planning Blocks on a Missing Employee, Never Guesses](/decisions/workforce-planning-blocks-on-missing-employees.md) and [Starting a Workforce Project Is Idempotent](/decisions/workforce-starts-are-idempotent.md).
+* **Creation (2026-12-09):** Added [Workforce Briefs Are Bounded and Report What Was Cut](/decisions/workforce-briefs-are-bounded.md) and [The First Workforce Release Reads OpenSpec Context Only](/decisions/workforce-reads-openspec-context-only.md).
+* **Creation (2026-12-09):** Added [The Workforce Portfolio Is a Read-Only Projection](/decisions/workforce-portfolio-is-a-read-only-projection.md) and a portfolio section to [Local Project Workforce](/concepts/local-workforce.md).
