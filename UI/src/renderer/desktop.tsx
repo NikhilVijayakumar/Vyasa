@@ -10,6 +10,7 @@ import { RuleDetail } from './rules/RuleDetail';
 import { SkillDetail } from './rules/SkillDetail';
 import { SkillsPanel } from './rules/SkillsPanel';
 import { WorkspaceBrief } from './rules/WorkspaceBrief';
+import { WorkforcePanel } from './workforce/WorkforcePanel';
 import { useRuleQueue } from './rules/queue';
 import { DataTable, ThemeToggle, useLanguage, useTheme } from '@nikhilvijayakumar/prati';
 import {
@@ -72,7 +73,7 @@ function DataBlock({ title, data }: { title: string; data: unknown }): React.JSX
 export function Desktop(): React.JSX.Element {
   const { literal: t } = useLanguage();
   const themeContext = useTheme();
-  const [page, setPage] = useState<'workspaces' | 'work' | 'apps' | 'analysis' | 'settings'>('workspaces');
+  const [page, setPage] = useState<'workspaces' | 'work' | 'apps' | 'analysis' | 'workforce' | 'settings'>('workspaces');
   const [query, setQuery] = useState('');
   const [technology, setTechnology] = useState('');
   const [workspace, setWorkspace] = useState('');
@@ -222,7 +223,7 @@ export function Desktop(): React.JSX.Element {
 
   const noIndex = (message?: string): boolean => /not available|run a scan|no configuration file/i.test(message || '');
   const workspaces = workspaceState.data?.data?.workspaces || [];
-  const pageTitle: Record<string, string> = { workspaces: 'nav.workspaces', work: 'nav.work', apps: 'nav.apps', analysis: 'nav.analysis', settings: 'nav.settings' };
+  const pageTitle: Record<string, string> = { workspaces: 'nav.workspaces', work: 'nav.work', apps: 'nav.apps', analysis: 'nav.analysis', workforce: 'nav.workforce', settings: 'nav.settings' };
   // Any new terminal session (an agent from a project, or an app from Apps) moves the window to Work, where it runs.
   useEffect(() => on('terminal:opened', () => setPage('work')), []);
   const agentScope = selected && detail ? { projectId: selected, label: detail.display_name, checkouts: checkoutsState.data?.data?.checkouts || [] } : null;
@@ -295,6 +296,7 @@ export function Desktop(): React.JSX.Element {
         <NavItem id="workspaces" />
         <NavItem id="work" />
         <NavItem id="analysis" />
+        <NavItem id="workforce" />
         <Divider sx={{ my: 1 }} />
         <NavItem id="settings" />
       </List>
@@ -310,7 +312,7 @@ export function Desktop(): React.JSX.Element {
       </AppBar>
       <Box component="main" sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 3, display: page === 'work' ? 'none' : 'block' }}>
         <Box sx={{ maxWidth: 1500, mx: 'auto' }}>
-          {page !== 'settings' && <Box sx={{ mb: 3 }}>
+          {page !== 'settings' && page !== 'workforce' && <Box sx={{ mb: 3 }}>
             <Typography variant="h4" component="h1" gutterBottom>{t[pageTitle[page] + '.title']}</Typography>
             <Typography color="text.secondary">{t[pageTitle[page] + '.about']}</Typography>
           </Box>}
@@ -383,6 +385,9 @@ export function Desktop(): React.JSX.Element {
           </Stack>)}
           {page === 'apps' && <Apps />}
           {page === 'analysis' && <AnalysisShell capabilities={capabilities} workspaces={workspaces} technologies={technologyState.data?.data.technologies || []} technologiesDisabled={technologyState.isError || technologyState.state === StateType.LOADING} refreshKey={analysisRefresh} onScan={() => { setScanWorkspace(''); setScanOpen(true); }} />}
+          {page === 'workforce' && (workspace || workspaces[0]?.root
+            ? <WorkforcePanel root={workspace || workspaces[0].root} />
+            : <Paper variant="outlined" sx={{ p: 4, textAlign: 'center' }}><Typography color="text.secondary">{t['workspace.none']}</Typography></Paper>)}
           {page === 'settings' && <Paper variant="outlined" sx={{ p: 3 }}>
             <Typography variant="h5" gutterBottom>{t['settings.title']}</Typography>
             <Typography color="text.secondary">{t['settings.description']}</Typography>
