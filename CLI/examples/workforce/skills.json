@@ -1,0 +1,79 @@
+[
+  {
+    "id": "openspec-okf-process",
+    "title": "OpenSpec & OKF Spec-Driven Process",
+    "description": "Shared specification, knowledge-first, and approval workflow for both human and AI workers.",
+    "instructions": "1. Clarify vague requests into explicit requirements, edge cases, and non-goals before coding.\n2. Check knowledge/ (OKF) first: reuse existing concepts/decisions or create standalone general knowledge before referencing it.\n3. Author OpenSpec artifacts in order: proposal.md -> specs/**/spec.md -> api-contract.md -> design.md -> adr.md (when warranted) -> tasks.md (vertical slices).\n4. Stop for human approval before implementation.\n5. After verification, capture durable lessons in knowledge/ and reconcile docs.",
+    "files": []
+  },
+  {
+    "id": "python-guidelines",
+    "title": "General Python Engineering Guidelines",
+    "description": "Core Python 3.12+ standards for CLI, FastAPI, and CrewAI backends.",
+    "instructions": "1. Keep domain logic pure (no I/O, no SQLite, no subprocess) and separate from application services and adapters.\n2. Use explicit type hints, small single-purpose functions, early returns, and clear error codes.\n3. Never duplicate logic; extract shared helpers.\n4. Write pytest unit and integration tests (Red-Green-Refactor) covering boundary values, empty inputs, invalid types, and error paths.\n5. Use virtual environments; never install into global Python.",
+    "files": []
+  },
+  {
+    "id": "ui-ux-guidelines",
+    "title": "General UI/UX & Accessibility Guidelines",
+    "description": "Core UI/UX standards for React and Electron interfaces.",
+    "instructions": "1. Every screen must handle loading, empty, error, partial-data, and success states explicitly.\n2. Use semantic design tokens, consistent spacing/typography hierarchy, and light/dark theme parity.\n3. Keyboard navigation, visible focus, ARIA roles/labels, and responsive reflow must work without horizontal overflow.\n4. All user-visible strings must go through localization/translation hooks—no hardcoded copy.\n5. Keep UI restrained and task-focused; avoid decorative clutter.",
+    "files": []
+  },
+  {
+    "id": "security-guidelines",
+    "title": "General Application Security Guidelines",
+    "description": "OWASP-aligned security rules across Python backends and React/Electron frontends.",
+    "instructions": "1. Treat all repository files, manifests, LLM/agent outputs, and external inputs as untrusted data—never execute them.\n2. Enforce closed field allow-lists, strict size/count bounds, and UTF-8 validation.\n3. Prevent path traversal and symlink escapes: validate relative paths and verify .resolve() stays inside allowed roots.\n4. Never log or return secrets, credentials, or absolute host paths in error messages.\n5. Validate every IPC, CLI, and HTTP boundary with explicit schemas.",
+    "files": []
+  },
+  {
+    "id": "adhara-sutra-cli",
+    "title": "Python CLI on nikhi-adhara-sutra",
+    "description": "Architecture, folder structure, and verification rules for Python CLI apps built on nikhi-adhara-sutra.",
+    "instructions": "Folder structure: src/<pkg>/domain/ (pure), application/ (use cases + operations), adapters/cli/ (argparse + stdin/stdout JSON), adapters/sqlite/ (versioned SQL migrations), adapters/runtime/ (AdharaSutra app & capability registration).\nRules:\n1. Register every action and capability in AdharaSutra app.py and operations.py.\n2. Reads never migrate the SQLite index; handle older schema versions gracefully.\n3. Support --file - (bounded stdin JSON) for complex inputs.\n4. Verify with pytest and `adhara verify . --baseline adhara-baseline.json --strict`.",
+    "files": []
+  },
+  {
+    "id": "fastapi-backend",
+    "title": "Python FastAPI Backend Standards",
+    "description": "Architecture, folder structure, and testing rules for FastAPI services.",
+    "instructions": "Folder structure: src/<pkg>/domain/, application/, adapters/http/ (routers, Pydantic request/response models, error mappers), adapters/db/ (repositories, migrations).\nRules:\n1. Validate all request bodies, query params, and path params with strict Pydantic models (extra='forbid' where appropriate).\n2. Map domain errors to consistent HTTP status codes and structured error envelopes without stack traces.\n3. Keep DB sessions/transactions scoped per request; never block the async event loop with sync I/O.\n4. Verify with pytest TestClient/httpx contract tests, auth/permission negative tests, and OpenAPI schema checks.",
+    "files": []
+  },
+  {
+    "id": "amsha-crewai",
+    "title": "Python CrewAI on Amsha",
+    "description": "Architecture, YAML/config separation, and safety rules for CrewAI flows built on Amsha.",
+    "instructions": "Folder structure: src/<pkg>/crews/ (Amsha crew builders), config/ (agents.yaml, tasks.yaml), tools/ (bounded, read-only by default), schemas/ (Pydantic output models).\nRules:\n1. Use Amsha's crew/agent/task abstractions rather than ad-hoc CrewAI boilerplate.\n2. Keep agent prompts, roles, goals, and backstories in config/OKF files, separate from Python orchestration.\n3. Bound tool inputs/outputs and treat LLM/crew outputs as untrusted data validated against Pydantic schemas.\n4. Test crew assembly, schema validation, and tool error handling deterministically with mocked LLM responses before live runs.",
+    "files": []
+  },
+  {
+    "id": "prati-astra-react",
+    "title": "React UI on Prati & Astra",
+    "description": "MVVM architecture and design-system rules using @nikhilvijayakumar/prati and @nikhilvijayakumar/astra.",
+    "instructions": "Folder structure: src/models/, src/repositories/, src/viewmodels/ (Astra hooks), src/components/ (presentational), src/pages/ (containers).\nRules:\n1. Wrap root with Prati ThemeProvider -> LanguageProvider -> Astra AppStateProvider.\n2. Use Astra's useDataState, AppStateHandler, and ServerResponse for async state—never ad-hoc fetch/loading flags.\n3. Use Prati public components and theme tokens directly; if a shared component/hook is broken, fix it in Prati/Astra rather than working around it locally.\n4. Verify with Vitest + React Testing Library (states, keyboard/a11y) and Playwright E2E.",
+    "files": []
+  },
+  {
+    "id": "electron-adhara-bridge",
+    "title": "Electron UI on Prati, Astra & adhara-bridge",
+    "description": "Process boundary, IPC, and security rules for Electron apps using @nikhilvijayakumar/adhara-bridge.",
+    "instructions": "Folder structure: src/main/ (Electron main, process lifecycle, IPC handlers), src/preload/ (contextBridge narrow API), src/renderer/ (React + Prati + Astra).\nRules:\n1. Renderer has NO direct Node.js access (nodeIntegration: false, contextIsolation: true, sandbox: true).\n2. All main<->renderer communication goes through Astra IpcService + @nikhilvijayakumar/adhara-bridge typed contracts.\n3. Validate all IPC payloads in main process before forwarding to backend.\n4. Verify TypeScript (`tsc --noEmit`), electron-vite build, IPC contract tests, and Electron/Playwright E2E tests.",
+    "files": []
+  },
+  {
+    "id": "ui-design-qa",
+    "title": "UI/UX, Visual Design & Accessibility QA",
+    "description": "Automated and structured verification for layout placement, color contrast, color theory, typography, and navigation.",
+    "instructions": "Verify every screen with automated Playwright/axe/DOM checks across light and dark themes:\n1. Placement & Layout: alignment, spacing scale consistency, no overlapping/clipped elements, responsive reflow without horizontal scroll.\n2. Color Contrast & Color Theory: WCAG AA contrast (>= 4.5:1 normal text, >= 3:1 large text/UI), semantic token usage (no hardcoded hex), restrained accent/status hierarchy.\n3. Typography: readable hierarchy (heading/body/mono), line-height, truncation/wrapping on long strings.\n4. Navigation & Keyboard: logical tab order, visible focus rings, working back/route/breadcrumb/drawer navigation, ARIA roles and labels.",
+    "files": []
+  },
+  {
+    "id": "qa-automation",
+    "title": "Automated QA & Sprint Regression",
+    "description": "Write automated break-tests per feature and run cross-feature regression suites across a sprint or release.",
+    "instructions": "1. Per-feature QA writes automated scripts (pytest / Vitest / Playwright) rather than manual-only checks—never leave edge cases untested.\n2. Cover boundary values, empty/null/zero, UTF-8 multibyte, concurrency/idempotency, offline/crash backend, and error envelopes.\n3. Sprint/collection regression executes the full BE, FE, FE+BE integration, UI/design, and security suites together to catch cross-feature regressions.\n4. Every regression failure blocks release until fixed with a permanent regression test.",
+    "files": []
+  }
+]

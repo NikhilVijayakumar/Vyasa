@@ -1,0 +1,681 @@
+{
+  "scope": {
+    "slug": "internal-stack",
+    "name": "Internal Engineering Stack",
+    "objective": "Common step-by-step delivery workflows for human and AI workers across OpenSpec/OKF, Python (CLI/AdharaSutra, FastAPI, CrewAI/Amsha), and Frontend (React/Prati/Astra, Electron/adhara-bridge).",
+    "technologies": [
+      "python",
+      "nikhi-adhara-sutra",
+      "fastapi",
+      "crewai",
+      "amsha",
+      "react",
+      "electron",
+      "prati",
+      "astra",
+      "adhara-bridge",
+      "openspec",
+      "okf"
+    ],
+    "project_ids": []
+  },
+  "teams": [
+    {
+      "slug": "spec-knowledge",
+      "name": "Specification and Knowledge",
+      "stages": [
+        {"name": "clarify-and-grill", "position": 1, "output": "Clarified requirements, corner cases, and non-goals"},
+        {"name": "okf-knowledge", "position": 2, "output": "Updated OKF knowledge concepts and decisions"},
+        {"name": "openspec-backlog", "position": 3, "output": "Approved OpenSpec proposal, specs, contract, design, and vertical-slice tasks"}
+      ]
+    },
+    {
+      "slug": "backend-eng",
+      "name": "Backend Engineering",
+      "stages": [
+        {"name": "architecture-layout", "position": 1, "output": "Module boundaries, folder structure, and schema/migration plan"},
+        {"name": "implement-unit", "position": 2, "output": "Implemented feature with unit tests and corner-case coverage"},
+        {"name": "integration-e2e", "position": 3, "output": "End-to-end CLI/API/crew integration tests passing"}
+      ]
+    },
+    {
+      "slug": "frontend-eng",
+      "name": "Frontend Engineering",
+      "stages": [
+        {"name": "architecture-layout", "position": 1, "output": "MVVM boundaries, design-system mapping, and IPC/API layout"},
+        {"name": "implement-unit", "position": 2, "output": "Implemented components/viewmodels with Vitest/RTL unit tests"},
+        {"name": "e2e-a11y", "position": 3, "output": "Playwright/Electron E2E and accessibility checks passing"}
+      ]
+    },
+    {
+      "slug": "qa-security",
+      "name": "QA and Security Audit",
+      "stages": [
+        {"name": "qa-break", "position": 1, "output": "Adversarial QA test report covering boundary and failure cases"},
+        {"name": "platform-audit", "position": 2, "output": "Platform-specific code, architecture, and OWASP security audit findings"},
+        {"name": "fix-and-capture", "position": 3, "output": "Verified fixes, passing regression suite, and captured OKF knowledge"}
+      ]
+    }
+  ],
+  "roles": [
+    {
+      "slug": "spec-architect",
+      "name": "Spec and Knowledge Architect",
+      "level": "lead",
+      "goal": "Turn vague requests into grilled requirements, standalone OKF knowledge, and strict OpenSpec artifacts.",
+      "responsibility": "Clarify corner cases, enforce knowledge-first, write OpenSpec specs/contracts/design/tasks, and obtain approval before coding.",
+      "reports_to_level": "owner",
+      "skills": ["openspec-okf-process", "security-guidelines"]
+    },
+    {
+      "slug": "python-cli-dev",
+      "name": "Python CLI Engineer (AdharaSutra)",
+      "level": "senior",
+      "goal": "Deliver local-first Python CLI features on nikhi-adhara-sutra with clean domain/application/adapter separation.",
+      "responsibility": "Design folder layout, SQLite migrations, pure domain rules, AdharaSutra actions, CLI subcommands, and pytest suites.",
+      "reports_to_level": "lead",
+      "skills": ["python-guidelines", "adhara-sutra-cli", "security-guidelines"]
+    },
+    {
+      "slug": "python-fastapi-dev",
+      "name": "Python FastAPI Engineer",
+      "level": "senior",
+      "goal": "Deliver type-safe, contract-verified FastAPI services with strict Pydantic validation and DB transactions.",
+      "responsibility": "Design routers, Pydantic schemas, dependency injection, error mappers, migrations, and pytest API tests.",
+      "reports_to_level": "lead",
+      "skills": ["python-guidelines", "fastapi-backend", "security-guidelines"]
+    },
+    {
+      "slug": "python-crewai-dev",
+      "name": "Python CrewAI Engineer (Amsha)",
+      "level": "senior",
+      "goal": "Deliver deterministic, config-driven CrewAI workflows on Amsha with bounded tools and untrusted output validation.",
+      "responsibility": "Separate YAML/OKF configs from Amsha crew builders, enforce Pydantic output schemas, and write deterministic tests.",
+      "reports_to_level": "lead",
+      "skills": ["python-guidelines", "amsha-crewai", "security-guidelines"]
+    },
+    {
+      "slug": "react-ui-dev",
+      "name": "React UI Engineer (Prati + Astra)",
+      "level": "senior",
+      "goal": "Deliver accessible, restrained React interfaces using Prati design system and Astra MVVM.",
+      "responsibility": "Compose Prati components, implement Astra ViewModels/repositories, handle all UI states, and write Vitest + Playwright tests.",
+      "reports_to_level": "lead",
+      "skills": ["ui-ux-guidelines", "prati-astra-react", "security-guidelines"]
+    },
+    {
+      "slug": "electron-ui-dev",
+      "name": "Electron UI Engineer (Prati + Astra + adhara-bridge)",
+      "level": "senior",
+      "goal": "Deliver secure Electron desktop features with strict main/preload/renderer isolation and typed IPC.",
+      "responsibility": "Implement adhara-bridge/IpcService contracts, preload contextBridge, React renderer views, and Electron E2E tests.",
+      "reports_to_level": "lead",
+      "skills": ["ui-ux-guidelines", "electron-adhara-bridge", "security-guidelines"]
+    },
+    {
+      "slug": "qa-breaker",
+      "name": "Adversarial QA Engineer",
+      "level": "senior",
+      "goal": "Try to break every implemented feature with boundary values, invalid inputs, concurrency, and failure modes.",
+      "responsibility": "Design and run adversarial edge-case, negative, and E2E break tests; reject silent failures or untested corner cases.",
+      "reports_to_level": "lead",
+      "skills": ["python-guidelines", "ui-ux-guidelines", "security-guidelines"]
+    },
+    {
+      "slug": "security-auditor",
+      "name": "Platform Code and Security Auditor",
+      "level": "lead",
+      "goal": "Audit architecture, folder boundaries, design-system compliance, and OWASP security before release.",
+      "responsibility": "Run platform-specific audits (AdharaSutra strict, FastAPI OWASP, Amsha tool safety, Prati/Astra ownership, Electron IPC/CSP).",
+      "reports_to_level": "owner",
+      "skills": ["security-guidelines", "openspec-okf-process"]
+    },
+    {
+      "slug": "be-qa-auto",
+      "name": "Backend QA Automation Engineer",
+      "level": "senior",
+      "goal": "Author and run automated pytest contract, persistence, concurrency, and boundary-value break-tests.",
+      "responsibility": "Write automated BE test scripts covering invalid payloads, migrations, idempotency, and cross-feature regressions.",
+      "reports_to_level": "lead",
+      "skills": ["qa-automation", "python-guidelines", "security-guidelines"]
+    },
+    {
+      "slug": "fe-qa-auto",
+      "name": "Frontend Functional QA Automation Engineer",
+      "level": "senior",
+      "goal": "Author and run automated Vitest/Playwright E2E scripts across FE and FE+BE integration flows.",
+      "responsibility": "Write automated UI journey, loading/empty/error state, and real FE+BE integration scripts.",
+      "reports_to_level": "lead",
+      "skills": ["qa-automation", "ui-ux-guidelines"]
+    },
+    {
+      "slug": "ui-design-qa-eng",
+      "name": "UI/UX and Visual Design QA Engineer",
+      "level": "senior",
+      "goal": "Verify layout placement, color contrast, color theory, typography, navigation, and light/dark parity via automated checks.",
+      "responsibility": "Run Playwright/axe/DOM checks for WCAG contrast, semantic tokens, typography hierarchy, reflow, and keyboard navigation.",
+      "reports_to_level": "lead",
+      "skills": ["ui-design-qa", "ui-ux-guidelines", "qa-automation"]
+    }
+  ],
+  "tasks": [
+    {
+      "slug": "spec-and-okf",
+      "role_slug": "spec-architect",
+      "team_slug": "spec-knowledge",
+      "stage_position": 3,
+      "kind": "documentation",
+      "objective": "Clarify requirements and corner cases, update OKF knowledge/, author OpenSpec proposal/specs/contract/design/tasks, and obtain user approval.",
+      "input": "Feature request or one-liner, existing knowledge/ bundle, and target platform context.",
+      "output_schema": "Approved OpenSpec change (proposal, spec with Gherkin scenarios, api-contract, design, tasks) and updated OKF concepts/decisions.",
+      "acceptance_criteria": [
+        "All ambiguous requirements and corner cases are explicitly resolved",
+        "knowledge/ concepts are reused or created standalone first",
+        "openspec validate --strict passes and user approval is recorded"
+      ],
+      "skills": ["openspec-okf-process"]
+    },
+    {
+      "slug": "cli-arch",
+      "role_slug": "python-cli-dev",
+      "team_slug": "backend-eng",
+      "stage_position": 1,
+      "kind": "work",
+      "objective": "Define Python CLI architecture and folder layout: pure domain/, application/ services, SQLite migration, AdharaSutra actions, and CLI subcommands.",
+      "input": "Approved OpenSpec contract and design, plus existing CLI/src/ layout.",
+      "output_schema": "Confirmed module layout, SQLite migration plan, and AdharaSutra action/capability map.",
+      "acceptance_criteria": [
+        "Domain layer has zero I/O or SQLite imports",
+        "Migrations are additive and read queries never migrate",
+        "Capabilities and actions follow nikhi-adhara-sutra conventions"
+      ],
+      "skills": ["adhara-sutra-cli", "python-guidelines"]
+    },
+    {
+      "slug": "cli-impl",
+      "role_slug": "python-cli-dev",
+      "team_slug": "backend-eng",
+      "stage_position": 2,
+      "kind": "work",
+      "objective": "Implement Python CLI feature slice-by-slice (Red-Green-Refactor) with unit tests covering all domain corner cases.",
+      "input": "OpenSpec tasks, module layout, and nikhi-adhara-sutra runtime.",
+      "output_schema": "Implemented domain/application/CLI/migration code and passing pytest unit tests.",
+      "acceptance_criteria": [
+        "All domain boundary, empty, malformed, and cross-scope corner cases have unit tests",
+        "CLI supports --file - bounded JSON stdin where applicable",
+        "No global Python packages or undocumented dependencies added"
+      ],
+      "skills": ["adhara-sutra-cli", "python-guidelines", "security-guidelines"]
+    },
+    {
+      "slug": "cli-e2e",
+      "role_slug": "python-cli-dev",
+      "team_slug": "backend-eng",
+      "stage_position": 3,
+      "kind": "quality-check",
+      "objective": "Run CLI end-to-end, migration-chain, and AdharaSutra contract tests.",
+      "input": "Implemented Python CLI feature and test database.",
+      "output_schema": "Passing pytest integration/CLI/migration-chain report and adhara verify status.",
+      "acceptance_criteria": [
+        "CLI subcommand round-trip and error exit codes verified",
+        "Migration chain from older index version passes",
+        "adhara verify --strict passes or absence of runtime is explicitly recorded"
+      ],
+      "skills": ["adhara-sutra-cli", "python-guidelines"]
+    },
+    {
+      "slug": "fastapi-arch",
+      "role_slug": "python-fastapi-dev",
+      "team_slug": "backend-eng",
+      "stage_position": 1,
+      "kind": "work",
+      "objective": "Design FastAPI architecture: domain/, application/, adapters/http/ routers & Pydantic schemas, adapters/db/ repositories & migrations.",
+      "input": "Approved OpenSpec API contract and design.",
+      "output_schema": "Router layout, Pydantic request/response models, error-to-HTTP mapping, and DB transaction plan.",
+      "acceptance_criteria": [
+        "Every endpoint has strict Pydantic input/output schemas",
+        "Error responses use structured envelopes without leaking stack traces or host paths",
+        "Async vs sync DB boundaries are explicit"
+      ],
+      "skills": ["fastapi-backend", "python-guidelines"]
+    },
+    {
+      "slug": "fastapi-impl",
+      "role_slug": "python-fastapi-dev",
+      "team_slug": "backend-eng",
+      "stage_position": 2,
+      "kind": "work",
+      "objective": "Implement FastAPI endpoints, domain rules, and unit tests covering validation, auth, and edge cases.",
+      "input": "OpenSpec tasks and FastAPI architecture plan.",
+      "output_schema": "Implemented FastAPI routers/services/models and passing unit tests.",
+      "acceptance_criteria": [
+        "Invalid payloads, missing auth, and boundary values return expected 4xx codes",
+        "Transactions roll back cleanly on failure",
+        "OpenAPI schema matches api-contract.md"
+      ],
+      "skills": ["fastapi-backend", "python-guidelines", "security-guidelines"]
+    },
+    {
+      "slug": "fastapi-e2e",
+      "role_slug": "python-fastapi-dev",
+      "team_slug": "backend-eng",
+      "stage_position": 3,
+      "kind": "quality-check",
+      "objective": "Run FastAPI contract and end-to-end HTTP integration tests against a real test database.",
+      "input": "Implemented FastAPI app and disposable test DB.",
+      "output_schema": "Passing pytest httpx/TestClient integration and contract test results.",
+      "acceptance_criteria": [
+        "All happy-path and error-path HTTP contracts pass",
+        "Concurrency/idempotency and pagination limits verified",
+        "No N+1 queries or unclosed DB connections"
+      ],
+      "skills": ["fastapi-backend", "python-guidelines"]
+    },
+    {
+      "slug": "crewai-arch",
+      "role_slug": "python-crewai-dev",
+      "team_slug": "backend-eng",
+      "stage_position": 1,
+      "kind": "work",
+      "objective": "Design Amsha CrewAI architecture: config/ YAML agents/tasks, crews/ Amsha builders, bounded tools/, and Pydantic output schemas.",
+      "input": "Approved OpenSpec spec/contract and Amsha library conventions.",
+      "output_schema": "Crew/agent/task YAML layout, tool allow-list, and Pydantic output validation schema.",
+      "acceptance_criteria": [
+        "Prompts and personas live in config/YAML, not hardcoded in Python",
+        "Every tool has explicit byte/time bounds and read-only defaults",
+        "LLM output is treated as untrusted and validated via Pydantic"
+      ],
+      "skills": ["amsha-crewai", "python-guidelines", "security-guidelines"]
+    },
+    {
+      "slug": "crewai-impl",
+      "role_slug": "python-crewai-dev",
+      "team_slug": "backend-eng",
+      "stage_position": 2,
+      "kind": "work",
+      "objective": "Implement Amsha CrewAI builders, tools, and deterministic unit tests with mocked LLM outputs.",
+      "input": "OpenSpec tasks and Amsha architecture layout.",
+      "output_schema": "Implemented Amsha crew code, configs, tools, and passing deterministic unit tests.",
+      "acceptance_criteria": [
+        "Crew assembly, YAML loading, and schema validation pass without network calls",
+        "Malformed or oversized LLM outputs are rejected cleanly",
+        "Tool errors and timeouts are handled without crashing the crew"
+      ],
+      "skills": ["amsha-crewai", "python-guidelines", "security-guidelines"]
+    },
+    {
+      "slug": "crewai-e2e",
+      "role_slug": "python-crewai-dev",
+      "team_slug": "backend-eng",
+      "stage_position": 3,
+      "kind": "quality-check",
+      "objective": "Run end-to-end Amsha crew execution tests (stubbed and/or controlled evaluation) verifying output provenance.",
+      "input": "Implemented Amsha crew and evaluation fixtures.",
+      "output_schema": "E2E crew run report with token/time tracking and validated output artifacts.",
+      "acceptance_criteria": [
+        "Output is tagged untrusted/agent-generated and validated",
+        "Token/time metrics and failure fallback paths are verified",
+        "No unintended writes outside allowed output targets"
+      ],
+      "skills": ["amsha-crewai", "python-guidelines"]
+    },
+    {
+      "slug": "react-arch",
+      "role_slug": "react-ui-dev",
+      "team_slug": "frontend-eng",
+      "stage_position": 1,
+      "kind": "work",
+      "objective": "Design React UI architecture using Prati design system and Astra MVVM (models, repositories, ViewModels, presentational components, containers).",
+      "input": "Approved OpenSpec UI spec, Prati design tokens, and Astra public API.",
+      "output_schema": "Component hierarchy, Astra ViewModel state contract, and localization/a11y plan.",
+      "acceptance_criteria": [
+        "Prati ThemeProvider -> LanguageProvider -> Astra AppStateProvider root order preserved",
+        "Loading, empty, error, and success states are designed for every view",
+        "No local workarounds for missing Prati/Astra capabilities"
+      ],
+      "skills": ["prati-astra-react", "ui-ux-guidelines"]
+    },
+    {
+      "slug": "react-impl",
+      "role_slug": "react-ui-dev",
+      "team_slug": "frontend-eng",
+      "stage_position": 2,
+      "kind": "work",
+      "objective": "Implement React components, Astra ViewModels, localization keys, and Vitest + RTL unit tests.",
+      "input": "OpenSpec tasks and React MVVM layout.",
+      "output_schema": "Implemented React UI code and passing Vitest/RTL component and hook tests.",
+      "acceptance_criteria": [
+        "All user-visible strings use localization hooks",
+        "All async states use Astra useDataState/AppStateHandler",
+        "Vitest/RTL tests verify rendering, interactions, error states, and keyboard focus"
+      ],
+      "skills": ["prati-astra-react", "ui-ux-guidelines", "security-guidelines"]
+    },
+    {
+      "slug": "react-e2e",
+      "role_slug": "react-ui-dev",
+      "team_slug": "frontend-eng",
+      "stage_position": 3,
+      "kind": "quality-check",
+      "objective": "Run Playwright E2E, responsive reflow, light/dark theme, and accessibility checks on React UI.",
+      "input": "Built React UI and E2E test scenarios.",
+      "output_schema": "Passing Playwright E2E and accessibility verification report.",
+      "acceptance_criteria": [
+        "Core user journeys pass end-to-end in browser",
+        "Keyboard-only navigation and ARIA roles/labels pass",
+        "Light and dark themes render with no clipping or horizontal overflow"
+      ],
+      "skills": ["prati-astra-react", "ui-ux-guidelines"]
+    },
+    {
+      "slug": "electron-arch",
+      "role_slug": "electron-ui-dev",
+      "team_slug": "frontend-eng",
+      "stage_position": 1,
+      "kind": "work",
+      "objective": "Design Electron architecture: main/ process lifecycle, preload/ contextBridge, typed adhara-bridge/IpcService contracts, and Prati/Astra renderer.",
+      "input": "Approved OpenSpec spec, Electron security constraints, and adhara-bridge/Astra/Prati APIs.",
+      "output_schema": "Process-boundary diagram, typed IPC channel contract, and folder layout.",
+      "acceptance_criteria": [
+        "Renderer has zero direct Node.js or filesystem access",
+        "All IPC channels are typed via adhara-bridge and Astra IpcService",
+        "Main process validates every renderer payload before backend dispatch"
+      ],
+      "skills": ["electron-adhara-bridge", "ui-ux-guidelines", "security-guidelines"]
+    },
+    {
+      "slug": "electron-impl",
+      "role_slug": "electron-ui-dev",
+      "team_slug": "frontend-eng",
+      "stage_position": 2,
+      "kind": "work",
+      "objective": "Implement Electron main/preload IPC handlers, Astra ViewModels, Prati renderer views, and unit/IPC tests.",
+      "input": "OpenSpec tasks and Electron IPC architecture.",
+      "output_schema": "Implemented main/preload/renderer code, passing tsc typecheck, electron-vite build, and unit tests.",
+      "acceptance_criteria": [
+        "nodeIntegration is false, contextIsolation is true, sandbox is true",
+        "tsc --noEmit and electron-vite build succeed cleanly",
+        "IPC handlers reject malformed payloads without crashing main process"
+      ],
+      "skills": ["electron-adhara-bridge", "ui-ux-guidelines", "security-guidelines"]
+    },
+    {
+      "slug": "electron-e2e",
+      "role_slug": "electron-ui-dev",
+      "team_slug": "frontend-eng",
+      "stage_position": 3,
+      "kind": "quality-check",
+      "objective": "Run Electron E2E tests verifying renderer-to-main-to-backend round-trips, error states, and accessibility.",
+      "input": "Built Electron app and E2E test suite.",
+      "output_schema": "Passing Electron E2E and UI/UX verification report.",
+      "acceptance_criteria": [
+        "Real Electron window launches and completes primary journeys",
+        "Backend errors surface cleanly in Astra/Prati error states without raw paths",
+        "Keyboard navigation and light/dark themes verified"
+      ],
+      "skills": ["electron-adhara-bridge", "ui-ux-guidelines"]
+    },
+    {
+      "slug": "qa-break-test",
+      "role_slug": "qa-breaker",
+      "team_slug": "qa-security",
+      "stage_position": 1,
+      "kind": "quality-check",
+      "objective": "Adversarial QA: try to break every implemented path with boundary values, malformed inputs, missing files, concurrency, and state transitions.",
+      "input": "Implemented feature, OpenSpec spec/contract, and test suite.",
+      "output_schema": "QA break-test report listing tested attack/edge cases, pass/fail results, and defects.",
+      "acceptance_criteria": [
+        "Empty, oversized, UTF-8 multibyte, null/zero, and duplicate-submit cases tested",
+        "Cross-scope, retired/inactive, and out-of-root inputs tested",
+        "Every discovered defect is logged with reproducible steps"
+      ],
+      "skills": ["security-guidelines", "python-guidelines", "ui-ux-guidelines"]
+    },
+    {
+      "slug": "platform-audit",
+      "role_slug": "security-auditor",
+      "team_slug": "qa-security",
+      "stage_position": 2,
+      "kind": "audit",
+      "objective": "Perform platform-specific code, architecture, and OWASP security audit (path traversal, symlink escapes, untrusted data, dependency ownership).",
+      "input": "Full diff, test results, and QA break-test report.",
+      "output_schema": "Structured audit findings by severity (critical/high/medium/low) with file references.",
+      "acceptance_criteria": [
+        "No untrusted data executed or interpreted as instructions",
+        "No path traversal, symlink escape, credential leak, or absolute path in errors",
+        "Architecture boundaries (domain purity, Prati/Astra ownership, Electron isolation) verified"
+      ],
+      "skills": ["security-guidelines", "openspec-okf-process"]
+    },
+    {
+      "slug": "fix-and-capture",
+      "role_slug": "security-auditor",
+      "team_slug": "qa-security",
+      "stage_position": 3,
+      "kind": "fix",
+      "objective": "Fix all critical/high QA and audit findings, re-run full regression, update OKF knowledge/ and docs, and sign off.",
+      "input": "QA defects, audit findings, and OpenSpec change.",
+      "output_schema": "Clean regression run, reconciled docs/tasks, and updated OKF knowledge concepts.",
+      "acceptance_criteria": [
+        "Zero open critical/high QA or security findings",
+        "Full test suite and openspec validate --strict pass after final edit",
+        "python3 scripts/verify_knowledge.py passes with 0 errors"
+      ],
+      "skills": ["openspec-okf-process", "security-guidelines"]
+    },
+    {
+      "slug": "fullstack-integration",
+      "role_slug": "fe-qa-auto",
+      "team_slug": "frontend-eng",
+      "stage_position": 3,
+      "kind": "quality-check",
+      "objective": "Run automated FE+BE integration tests with real backend (Python CLI/FastAPI) wired to real frontend (React/Electron) against a disposable workspace.",
+      "input": "Implemented BE and FE slices plus shared OpenSpec api-contract.md.",
+      "output_schema": "Passing automated FE+BE integration suite covering happy paths, error envelopes, and process lifecycle.",
+      "acceptance_criteria": [
+        "No mocked backend in the integration suite; real IPC/HTTP round-trips tested",
+        "Backend errors (INVALID_INPUT, etc.) render cleanly in Astra/Prati states without raw paths",
+        "Slow, empty, and offline-backend states verified"
+      ],
+      "skills": ["qa-automation", "ui-ux-guidelines", "security-guidelines"]
+    },
+    {
+      "slug": "qa-be-auto",
+      "role_slug": "be-qa-auto",
+      "team_slug": "qa-security",
+      "stage_position": 1,
+      "kind": "quality-check",
+      "objective": "Write and run automated BE break-test scripts (boundary values, UTF-8, concurrency, idempotency, migration rollback).",
+      "input": "Implemented backend code and OpenSpec contract.",
+      "output_schema": "Automated pytest break-test suite and pass/fail defect report.",
+      "acceptance_criteria": [
+        "Automated scripts cover empty, oversized, malformed, and duplicate-request cases",
+        "Cross-scope, retired/inactive, and out-of-root inputs tested",
+        "Every discovered bug is captured as a failing regression test"
+      ],
+      "skills": ["qa-automation", "python-guidelines", "security-guidelines"]
+    },
+    {
+      "slug": "qa-fe-auto",
+      "role_slug": "fe-qa-auto",
+      "team_slug": "qa-security",
+      "stage_position": 1,
+      "kind": "quality-check",
+      "objective": "Write and run automated FE functional E2E break-test scripts (user journeys, rapid clicks, form validation, state recovery).",
+      "input": "Implemented frontend code and OpenSpec UI spec.",
+      "output_schema": "Automated Playwright/Vitest functional break-test suite and defect report.",
+      "acceptance_criteria": [
+        "Automated E2E scripts cover multi-step journeys and error recovery",
+        "Double-submit, stale data, and empty/partial state transitions tested",
+        "Zero uncaught console/page errors"
+      ],
+      "skills": ["qa-automation", "ui-ux-guidelines"]
+    },
+    {
+      "slug": "qa-ui-design",
+      "role_slug": "ui-design-qa-eng",
+      "team_slug": "qa-security",
+      "stage_position": 1,
+      "kind": "quality-check",
+      "objective": "Run automated UI/UX & visual design QA: layout placement, WCAG color contrast, color theory/tokens, typography, and keyboard navigation.",
+      "input": "Built React/Electron UI and Prati design-system tokens.",
+      "output_schema": "Automated Playwright/axe/DOM visual & accessibility report across light and dark themes.",
+      "acceptance_criteria": [
+        "WCAG AA color contrast (>= 4.5:1 normal, >= 3:1 large) verified in light and dark themes",
+        "Semantic Prati tokens used; no clipping, overlap, or horizontal overflow on reflow",
+        "Typography hierarchy, tab order, visible focus, and navigation routes verified"
+      ],
+      "skills": ["ui-design-qa", "ui-ux-guidelines", "qa-automation"]
+    },
+    {
+      "slug": "sprint-reg-integration",
+      "role_slug": "fe-qa-auto",
+      "team_slug": "qa-security",
+      "stage_position": 1,
+      "kind": "quality-check",
+      "objective": "Run full-sprint BE + FE + FE/BE integration regression suite across all completed features in the collection.",
+      "input": "Collection of completed sprint features, full pytest + Vitest + Playwright/Electron suites.",
+      "output_schema": "Cross-feature regression report showing all unit, contract, and FE+BE integration results.",
+      "acceptance_criteria": [
+        "All existing and new BE, FE, and FE+BE integration tests execute together",
+        "Cross-feature interactions and shared DB/state migrations pass without regression",
+        "Any regression is isolated to its breaking feature and test"
+      ],
+      "skills": ["qa-automation", "python-guidelines", "ui-ux-guidelines"]
+    },
+    {
+      "slug": "sprint-reg-ui-security",
+      "role_slug": "ui-design-qa-eng",
+      "team_slug": "qa-security",
+      "stage_position": 2,
+      "kind": "audit",
+      "objective": "Run sprint-wide UI/UX design regression (placement, contrast, typography, navigation) and platform security audit.",
+      "input": "Integrated sprint build and full regression results.",
+      "output_schema": "Combined UI design, accessibility, and OWASP/architecture audit report.",
+      "acceptance_criteria": [
+        "All screens pass light/dark contrast, typography, placement, and navigation checks",
+        "OWASP security, path/symlink containment, and dependency-ownership checks pass",
+        "Release blockers are explicitly tagged"
+      ],
+      "skills": ["ui-design-qa", "security-guidelines", "qa-automation"]
+    }
+  ],
+  "workflows": [
+    {
+      "slug": "python-cli-delivery",
+      "name": "Python CLI Delivery Workflow (nikhi-adhara-sutra)",
+      "kind": "delivery",
+      "steps": [
+        {"key": "spec", "task_slug": "spec-and-okf", "depends_on": []},
+        {"key": "arch", "task_slug": "cli-arch", "depends_on": ["spec"]},
+        {"key": "impl", "task_slug": "cli-impl", "depends_on": ["arch"]},
+        {"key": "e2e", "task_slug": "cli-e2e", "depends_on": ["impl"]},
+        {"key": "qa", "task_slug": "qa-break-test", "depends_on": ["e2e"]},
+        {"key": "audit", "task_slug": "platform-audit", "depends_on": ["qa"]},
+        {"key": "fix", "task_slug": "fix-and-capture", "depends_on": ["audit"]}
+      ]
+    },
+    {
+      "slug": "python-fastapi-delivery",
+      "name": "Python FastAPI Delivery Workflow",
+      "kind": "delivery",
+      "steps": [
+        {"key": "spec", "task_slug": "spec-and-okf", "depends_on": []},
+        {"key": "arch", "task_slug": "fastapi-arch", "depends_on": ["spec"]},
+        {"key": "impl", "task_slug": "fastapi-impl", "depends_on": ["arch"]},
+        {"key": "e2e", "task_slug": "fastapi-e2e", "depends_on": ["impl"]},
+        {"key": "qa", "task_slug": "qa-break-test", "depends_on": ["e2e"]},
+        {"key": "audit", "task_slug": "platform-audit", "depends_on": ["qa"]},
+        {"key": "fix", "task_slug": "fix-and-capture", "depends_on": ["audit"]}
+      ]
+    },
+    {
+      "slug": "python-crewai-delivery",
+      "name": "Python CrewAI Delivery Workflow (Amsha)",
+      "kind": "delivery",
+      "steps": [
+        {"key": "spec", "task_slug": "spec-and-okf", "depends_on": []},
+        {"key": "arch", "task_slug": "crewai-arch", "depends_on": ["spec"]},
+        {"key": "impl", "task_slug": "crewai-impl", "depends_on": ["arch"]},
+        {"key": "e2e", "task_slug": "crewai-e2e", "depends_on": ["impl"]},
+        {"key": "qa", "task_slug": "qa-break-test", "depends_on": ["e2e"]},
+        {"key": "audit", "task_slug": "platform-audit", "depends_on": ["qa"]},
+        {"key": "fix", "task_slug": "fix-and-capture", "depends_on": ["audit"]}
+      ]
+    },
+    {
+      "slug": "react-ui-delivery",
+      "name": "React UI Delivery Workflow (Prati + Astra)",
+      "kind": "delivery",
+      "steps": [
+        {"key": "spec", "task_slug": "spec-and-okf", "depends_on": []},
+        {"key": "arch", "task_slug": "react-arch", "depends_on": ["spec"]},
+        {"key": "impl", "task_slug": "react-impl", "depends_on": ["arch"]},
+        {"key": "e2e", "task_slug": "react-e2e", "depends_on": ["impl"]},
+        {"key": "qa", "task_slug": "qa-break-test", "depends_on": ["e2e"]},
+        {"key": "audit", "task_slug": "platform-audit", "depends_on": ["qa"]},
+        {"key": "fix", "task_slug": "fix-and-capture", "depends_on": ["audit"]}
+      ]
+    },
+    {
+      "slug": "electron-ui-delivery",
+      "name": "Electron UI Delivery Workflow (Prati + Astra + adhara-bridge)",
+      "kind": "delivery",
+      "steps": [
+        {"key": "spec", "task_slug": "spec-and-okf", "depends_on": []},
+        {"key": "arch", "task_slug": "electron-arch", "depends_on": ["spec"]},
+        {"key": "impl", "task_slug": "electron-impl", "depends_on": ["arch"]},
+        {"key": "e2e", "task_slug": "electron-e2e", "depends_on": ["impl"]},
+        {"key": "qa", "task_slug": "qa-break-test", "depends_on": ["e2e"]},
+        {"key": "audit", "task_slug": "platform-audit", "depends_on": ["qa"]},
+        {"key": "fix", "task_slug": "fix-and-capture", "depends_on": ["audit"]}
+      ]
+    },
+    {
+      "slug": "electron-python-fullstack",
+      "name": "Full-Stack Delivery: Electron UI + Python CLI (adhara-bridge + AdharaSutra)",
+      "kind": "delivery",
+      "steps": [
+        {"key": "spec", "task_slug": "spec-and-okf", "depends_on": []},
+        {"key": "be-arch", "task_slug": "cli-arch", "depends_on": ["spec"]},
+        {"key": "fe-arch", "task_slug": "electron-arch", "depends_on": ["spec"]},
+        {"key": "be-impl", "task_slug": "cli-impl", "depends_on": ["be-arch"]},
+        {"key": "fe-impl", "task_slug": "electron-impl", "depends_on": ["fe-arch"]},
+        {"key": "integration", "task_slug": "fullstack-integration", "depends_on": ["be-impl", "fe-impl"]},
+        {"key": "qa-be", "task_slug": "qa-be-auto", "depends_on": ["integration"]},
+        {"key": "qa-fe", "task_slug": "qa-fe-auto", "depends_on": ["integration"]},
+        {"key": "qa-design", "task_slug": "qa-ui-design", "depends_on": ["integration"]},
+        {"key": "audit", "task_slug": "platform-audit", "depends_on": ["qa-be", "qa-fe", "qa-design"]},
+        {"key": "fix", "task_slug": "fix-and-capture", "depends_on": ["audit"]}
+      ]
+    },
+    {
+      "slug": "react-fastapi-fullstack",
+      "name": "Full-Stack Delivery: React UI + Python FastAPI (Prati + Astra)",
+      "kind": "delivery",
+      "steps": [
+        {"key": "spec", "task_slug": "spec-and-okf", "depends_on": []},
+        {"key": "be-arch", "task_slug": "fastapi-arch", "depends_on": ["spec"]},
+        {"key": "fe-arch", "task_slug": "react-arch", "depends_on": ["spec"]},
+        {"key": "be-impl", "task_slug": "fastapi-impl", "depends_on": ["be-arch"]},
+        {"key": "fe-impl", "task_slug": "react-impl", "depends_on": ["fe-arch"]},
+        {"key": "integration", "task_slug": "fullstack-integration", "depends_on": ["be-impl", "fe-impl"]},
+        {"key": "qa-be", "task_slug": "qa-be-auto", "depends_on": ["integration"]},
+        {"key": "qa-fe", "task_slug": "qa-fe-auto", "depends_on": ["integration"]},
+        {"key": "qa-design", "task_slug": "qa-ui-design", "depends_on": ["integration"]},
+        {"key": "audit", "task_slug": "platform-audit", "depends_on": ["qa-be", "qa-fe", "qa-design"]},
+        {"key": "fix", "task_slug": "fix-and-capture", "depends_on": ["audit"]}
+      ]
+    },
+    {
+      "slug": "sprint-regression-release",
+      "name": "Sprint / Feature-Collection Full Regression Workflow",
+      "kind": "evaluate",
+      "steps": [
+        {"key": "reg-integration", "task_slug": "sprint-reg-integration", "depends_on": []},
+        {"key": "reg-ui-sec", "task_slug": "sprint-reg-ui-security", "depends_on": ["reg-integration"]},
+        {"key": "reg-fix", "task_slug": "fix-and-capture", "depends_on": ["reg-ui-sec"]}
+      ]
+    }
+  ]
+}
