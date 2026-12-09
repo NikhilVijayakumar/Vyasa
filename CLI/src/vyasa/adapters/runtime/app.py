@@ -129,6 +129,10 @@ def create_app(environ: Mapping[str, str] | None = None, name: str = "vyasa") ->
     action("workforce.run.list", lambda p: operations.workforce_run_list(env, p["root"], p.get("task_id"), p.get("project_id"), p.get("limit", 100)),
            ("task_id", "project_id", "limit"), ("root",))
     action("workforce.run.get", lambda p: operations.workforce_run_get(env, p["root"], p["id"]), required=("root", "id"))
+    action("workforce.portfolio.list", lambda p: operations.workforce_portfolio_list(env, p["root"], p.get("limit", 100)),
+           ("limit",), ("root",))
+    action("workforce.portfolio.get", lambda p: operations.workforce_portfolio_get(env, p["root"], p["scope_id"]),
+           required=("root", "scope_id"))
     action("rule.list", lambda p: operations.rule_list(env, p["root"]), required=("root",))
     action("rule.get", lambda p: operations.rule_get(env, p["root"], p["id"]), required=("root", "id"))
     action("rule.save", lambda p: operations.rule_save(env, p["root"], p["rule"]), required=("root", "rule"))

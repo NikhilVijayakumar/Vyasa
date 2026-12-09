@@ -80,6 +80,11 @@ def add_parser(commands) -> None:
     run_list.add_argument("--limit", type=int, default=100)
     make(run_group, "get", "show one workforce run including output text", "root", "id")
 
+    portfolio = group("portfolio", "read-only portfolio projection over scopes, links, roles, workflows and tasks")
+    p_list = make(portfolio, "list", "list scope portfolio summaries", "root")
+    p_list.add_argument("--limit", type=int, default=100)
+    make(portfolio, "get", "show one scope portfolio with gaps and missing evidence", "root", "id")
+
 
 def _json(path: str | None, stdin: TextIO) -> object:
     try:
@@ -144,6 +149,11 @@ def _call(env, args, stdin: TextIO) -> dict:
             "cancel": lambda: operations.workforce_run_cancel(env, args.root, args.id),
             "list": lambda: operations.workforce_run_list(env, args.root, args.task, args.project, args.limit),
             "get": lambda: operations.workforce_run_get(env, args.root, args.id),
+        }[action]()
+    if group == "portfolio":
+        return {
+            "list": lambda: operations.workforce_portfolio_list(env, args.root, args.limit),
+            "get": lambda: operations.workforce_portfolio_get(env, args.root, args.id),
         }[action]()
     return {
         "list": lambda: operations.workforce_workflow_list(env, args.root, args.scope),

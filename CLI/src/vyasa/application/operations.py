@@ -18,7 +18,7 @@ from vyasa.adapters.sqlite.database import open_index
 from vyasa.application import profile_context
 from vyasa.application import analysis
 from vyasa.application import query as queries
-from vyasa.application import rules, skills, usage, workforce, workforce_briefs, workforce_employees, workforce_planning
+from vyasa.application import rules, skills, usage, workforce, workforce_briefs, workforce_employees, workforce_planning, workforce_portfolio
 from vyasa.application.configuration.workspace import check_roots, data_directory, load_workspace_config
 from vyasa.application.configuration.workspace_add import add_workspace, remove_workspace
 from vyasa.application.configuration.workspace_names import read_name, write_name
@@ -30,7 +30,7 @@ from vyasa.domain.profile import profile_guide as _profile_guide
 from vyasa.domain.report import report_template as _report_template
 from vyasa.domain.workspace_config import NotConfigured
 
-CAPABILITIES = {"project_scan": 1, "project_activity": 1, "workspace_add": 1, "workspace_remove": 1, "workspace_rules": 1, "workspace_profile": 1, "workspace_skills": 1, "inventory_sort": 1, "agent_usage": 1, "repo_analysis": 1, "workspace_settings": 1, "workforce_definitions": 1, "workforce_employees": 1, "workforce_planning": 1, "workforce_briefs": 1}
+CAPABILITIES = {"project_scan": 1, "project_activity": 1, "workspace_add": 1, "workspace_remove": 1, "workspace_rules": 1, "workspace_profile": 1, "workspace_skills": 1, "inventory_sort": 1, "agent_usage": 1, "repo_analysis": 1, "workspace_settings": 1, "workforce_definitions": 1, "workforce_employees": 1, "workforce_planning": 1, "workforce_briefs": 1, "workforce_portfolio": 1}
 NO_INDEX = "The index is not available. Run a scan first."
 
 
@@ -620,4 +620,18 @@ def workforce_run_get(environ: Mapping[str, str], root: object, run_id: object) 
     root = _rule_root(environ, root)
     with _rule_reader(environ) as connection:
         return _envelope(workforce_briefs.get_run(connection, root, run_id))
+
+
+# -- local workforce portfolio -----------------------------------------------------------------------------------
+
+def workforce_portfolio_list(environ: Mapping[str, str], root: object, limit: object = 100) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_reader(environ) as connection:
+        return _envelope(workforce_portfolio.list_portfolio(environ, root, connection, limit))
+
+
+def workforce_portfolio_get(environ: Mapping[str, str], root: object, scope_id: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_reader(environ) as connection:
+        return _envelope(workforce_portfolio.get_portfolio(environ, root, connection, scope_id))
 
