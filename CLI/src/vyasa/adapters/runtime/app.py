@@ -119,6 +119,16 @@ def create_app(environ: Mapping[str, str] | None = None, name: str = "vyasa") ->
     action("workforce.task.list", lambda p: operations.workforce_task_list(env, p["root"], p.get("project_id")),
            ("project_id",), ("root",))
     action("workforce.task.get", lambda p: operations.workforce_task_get(env, p["root"], p["id"]), required=("root", "id"))
+    action("workforce.task.brief", lambda p: operations.workforce_task_brief(env, p["root"], p["id"], p.get("openspec_change")),
+           ("openspec_change",), ("root", "id"))
+    action("workforce.task.work", lambda p: operations.workforce_task_work(env, p["root"], p["id"]), required=("root", "id"))
+    action("workforce.run.start", lambda p: operations.workforce_run_start(env, p["root"], p["id"], p["harness"], p.get("openspec_change")),
+           ("openspec_change",), ("root", "id", "harness"))
+    action("workforce.run.submit", lambda p: operations.workforce_run_submit(env, p["run_id"], p["result"]), required=("run_id", "result"))
+    action("workforce.run.cancel", lambda p: operations.workforce_run_cancel(env, p["root"], p["id"]), required=("root", "id"))
+    action("workforce.run.list", lambda p: operations.workforce_run_list(env, p["root"], p.get("task_id"), p.get("project_id"), p.get("limit", 100)),
+           ("task_id", "project_id", "limit"), ("root",))
+    action("workforce.run.get", lambda p: operations.workforce_run_get(env, p["root"], p["id"]), required=("root", "id"))
     action("rule.list", lambda p: operations.rule_list(env, p["root"]), required=("root",))
     action("rule.get", lambda p: operations.rule_get(env, p["root"], p["id"]), required=("root", "id"))
     action("rule.save", lambda p: operations.rule_save(env, p["root"], p["rule"]), required=("root", "rule"))

@@ -50,6 +50,8 @@ def add_parser(commands) -> None:
     make(task, "delete", "delete a task template no workflow uses", "root", "id")
     make(task, "list", "list planned project tasks", "root", optional=("project",))
     make(task, "get", "show one planned project task", "root", "id")
+    make(task, "brief", "assemble a bounded brief for a task", "root", "id", optional=("openspec-change",))
+    make(task, "work", "show the joined work record for a task", "root", "id")
 
     workflow = group("workflow", "ordered task templates with an approval")
     make(workflow, "list", "list workflows", "root", optional=("scope",))
@@ -69,6 +71,14 @@ def add_parser(commands) -> None:
     make(project, "start", "confirm a plan and create its project and tasks", "plan")
     make(project, "list", "list started workforce projects", "root", optional=("scope",))
     make(project, "get", "show one started workforce project with its tasks", "root", "id")
+
+    run_group = group("run", "explicit local runs for planned workforce tasks")
+    make(run_group, "start", "start a local run for a task without launching an agent", "root", "id", "harness", optional=("openspec-change",))
+    make(run_group, "submit", "submit an untrusted agent result for a running run", "run", "file")
+    make(run_group, "cancel", "cancel a running run and return the task to pending", "root", "id")
+    run_list = make(run_group, "list", "list workforce runs", "root", optional=("task", "project"))
+    run_list.add_argument("--limit", type=int, default=100)
+    make(run_group, "get", "show one workforce run including output text", "root", "id")
 
 
 def _json(path: str | None, stdin: TextIO) -> object:
@@ -110,6 +120,8 @@ def _call(env, args, stdin: TextIO) -> dict:
             "delete": lambda: operations.workforce_task_delete(env, args.root, args.id),
             "list": lambda: operations.workforce_task_list(env, args.root, args.project),
             "get": lambda: operations.workforce_task_get(env, args.root, args.id),
+            "brief": lambda: operations.workforce_task_brief(env, args.root, args.id, args.openspec_change),
+            "work": lambda: operations.workforce_task_work(env, args.root, args.id),
         }[action]()
     if group == "employee":
         return {
@@ -124,6 +136,14 @@ def _call(env, args, stdin: TextIO) -> dict:
             "start": lambda: operations.workforce_project_start(env, args.plan),
             "list": lambda: operations.workforce_project_list(env, args.root, args.scope),
             "get": lambda: operations.workforce_project_get(env, args.root, args.id),
+        }[action]()
+    if group == "run":
+        return {
+            "start": lambda: operations.workforce_run_start(env, args.root, args.id, args.harness, args.openspec_change),
+            "submit": lambda: operations.workforce_run_submit(env, args.run, _json(args.file, stdin)),
+            "cancel": lambda: operations.workforce_run_cancel(env, args.root, args.id),
+            "list": lambda: operations.workforce_run_list(env, args.root, args.task, args.project, args.limit),
+            "get": lambda: operations.workforce_run_get(env, args.root, args.id),
         }[action]()
     return {
         "list": lambda: operations.workforce_workflow_list(env, args.root, args.scope),
