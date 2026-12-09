@@ -18,7 +18,7 @@ from vyasa.adapters.sqlite.database import open_index
 from vyasa.application import profile_context
 from vyasa.application import analysis
 from vyasa.application import query as queries
-from vyasa.application import rules, skills, usage, workforce, workforce_employees
+from vyasa.application import rules, skills, usage, workforce, workforce_employees, workforce_planning
 from vyasa.application.configuration.workspace import check_roots, data_directory, load_workspace_config
 from vyasa.application.configuration.workspace_add import add_workspace, remove_workspace
 from vyasa.application.configuration.workspace_names import read_name, write_name
@@ -30,7 +30,7 @@ from vyasa.domain.profile import profile_guide as _profile_guide
 from vyasa.domain.report import report_template as _report_template
 from vyasa.domain.workspace_config import NotConfigured
 
-CAPABILITIES = {"project_scan": 1, "project_activity": 1, "workspace_add": 1, "workspace_remove": 1, "workspace_rules": 1, "workspace_profile": 1, "workspace_skills": 1, "inventory_sort": 1, "agent_usage": 1, "repo_analysis": 1, "workspace_settings": 1, "workforce_definitions": 1, "workforce_employees": 1}
+CAPABILITIES = {"project_scan": 1, "project_activity": 1, "workspace_add": 1, "workspace_remove": 1, "workspace_rules": 1, "workspace_profile": 1, "workspace_skills": 1, "inventory_sort": 1, "agent_usage": 1, "repo_analysis": 1, "workspace_settings": 1, "workforce_definitions": 1, "workforce_employees": 1, "workforce_planning": 1}
 NO_INDEX = "The index is not available. Run a scan first."
 
 
@@ -540,4 +540,41 @@ def workforce_employee_retire(environ: Mapping[str, str], root: object, employee
     root = _rule_root(environ, root)
     with _rule_writer(environ) as connection:
         return _envelope(workforce_employees.retire_employee(environ, root, connection, employee_id))
+
+
+# -- local workforce planning ------------------------------------------------------------------------------------
+
+def workforce_project_plan(environ: Mapping[str, str], root: object, request: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_writer(environ) as connection:
+        return _envelope(workforce_planning.plan_project(environ, root, connection, request))
+
+
+def workforce_project_start(environ: Mapping[str, str], plan_id: object) -> dict:
+    with _rule_writer(environ) as connection:
+        return _envelope(workforce_planning.start_project(environ, connection, plan_id))
+
+
+def workforce_project_list(environ: Mapping[str, str], root: object, scope_id: object = None) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_reader(environ) as connection:
+        return _envelope({"projects": workforce_planning.list_projects(connection, root, scope_id)})
+
+
+def workforce_project_get(environ: Mapping[str, str], root: object, project_id: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_reader(environ) as connection:
+        return _envelope(workforce_planning.get_project(connection, root, project_id))
+
+
+def workforce_task_list(environ: Mapping[str, str], root: object, project_id: object = None) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_reader(environ) as connection:
+        return _envelope({"tasks": workforce_planning.list_tasks(connection, root, project_id)})
+
+
+def workforce_task_get(environ: Mapping[str, str], root: object, task_id: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_reader(environ) as connection:
+        return _envelope(workforce_planning.get_task(connection, root, task_id))
 

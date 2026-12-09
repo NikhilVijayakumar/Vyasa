@@ -111,6 +111,14 @@ def create_app(environ: Mapping[str, str] | None = None, name: str = "vyasa") ->
     action("workforce.employee.get", lambda p: operations.workforce_employee_get(env, p["root"], p["id"]), required=("root", "id"))
     action("workforce.employee.save", lambda p: operations.workforce_employee_save(env, p["root"], p["employee"]), required=("root", "employee"))
     action("workforce.employee.retire", lambda p: operations.workforce_employee_retire(env, p["root"], p["id"]), required=("root", "id"))
+    action("workforce.project.plan", lambda p: operations.workforce_project_plan(env, p["root"], p["plan"]), required=("root", "plan"))
+    action("workforce.project.start", lambda p: operations.workforce_project_start(env, p["plan_id"]), required=("plan_id",))
+    action("workforce.project.list", lambda p: operations.workforce_project_list(env, p["root"], p.get("scope_id")),
+           ("scope_id",), ("root",))
+    action("workforce.project.get", lambda p: operations.workforce_project_get(env, p["root"], p["id"]), required=("root", "id"))
+    action("workforce.task.list", lambda p: operations.workforce_task_list(env, p["root"], p.get("project_id")),
+           ("project_id",), ("root",))
+    action("workforce.task.get", lambda p: operations.workforce_task_get(env, p["root"], p["id"]), required=("root", "id"))
     action("rule.list", lambda p: operations.rule_list(env, p["root"]), required=("root",))
     action("rule.get", lambda p: operations.rule_get(env, p["root"], p["id"]), required=("root", "id"))
     action("rule.save", lambda p: operations.rule_save(env, p["root"], p["rule"]), required=("root", "rule"))

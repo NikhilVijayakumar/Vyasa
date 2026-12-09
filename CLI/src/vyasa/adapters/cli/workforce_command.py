@@ -45,9 +45,11 @@ def add_parser(commands) -> None:
     make(role, "save", "save a role template from JSON in a file or on standard input", "root", "file")
     make(role, "delete", "delete a role no task template uses", "root", "id")
 
-    task = group("task", "reusable task templates")
+    task = group("task", "reusable task templates and planned project tasks")
     make(task, "save", "save a task template from JSON in a file or on standard input", "root", "file")
     make(task, "delete", "delete a task template no workflow uses", "root", "id")
+    make(task, "list", "list planned project tasks", "root", optional=("project",))
+    make(task, "get", "show one planned project task", "root", "id")
 
     workflow = group("workflow", "ordered task templates with an approval")
     make(workflow, "list", "list workflows", "root", optional=("scope",))
@@ -61,6 +63,12 @@ def add_parser(commands) -> None:
     make(employee, "get", "show one employee with skills, knowledge paths and status", "root", "id")
     make(employee, "save", "save an employee from JSON in a file or on standard input", "root", "file")
     make(employee, "retire", "retire an employee without deleting its record or history", "root", "id")
+
+    project = group("project", "preview and start local workforce projects from approved workflows")
+    make(project, "plan", "preview a project plan from an approved workflow", "root", "file")
+    make(project, "start", "confirm a plan and create its project and tasks", "plan")
+    make(project, "list", "list started workforce projects", "root", optional=("scope",))
+    make(project, "get", "show one started workforce project with its tasks", "root", "id")
 
 
 def _json(path: str | None, stdin: TextIO) -> object:
@@ -100,6 +108,8 @@ def _call(env, args, stdin: TextIO) -> dict:
         return {
             "save": lambda: operations.workforce_task_save(env, args.root, _json(args.file, stdin)),
             "delete": lambda: operations.workforce_task_delete(env, args.root, args.id),
+            "list": lambda: operations.workforce_task_list(env, args.root, args.project),
+            "get": lambda: operations.workforce_task_get(env, args.root, args.id),
         }[action]()
     if group == "employee":
         return {
@@ -107,6 +117,13 @@ def _call(env, args, stdin: TextIO) -> dict:
             "get": lambda: operations.workforce_employee_get(env, args.root, args.id),
             "save": lambda: operations.workforce_employee_save(env, args.root, _json(args.file, stdin)),
             "retire": lambda: operations.workforce_employee_retire(env, args.root, args.id),
+        }[action]()
+    if group == "project":
+        return {
+            "plan": lambda: operations.workforce_project_plan(env, args.root, _json(args.file, stdin)),
+            "start": lambda: operations.workforce_project_start(env, args.plan),
+            "list": lambda: operations.workforce_project_list(env, args.root, args.scope),
+            "get": lambda: operations.workforce_project_get(env, args.root, args.id),
         }[action]()
     return {
         "list": lambda: operations.workforce_workflow_list(env, args.root, args.scope),
