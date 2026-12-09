@@ -149,6 +149,10 @@ def create_app(environ: Mapping[str, str] | None = None, name: str = "vyasa") ->
         ("group_by", "from", "to"), ("root",))
     action("workforce.report.sprint", lambda p: operations.workforce_report_sprint(env, p["root"], p["id"]),
            required=("root", "id"))
+    action("workforce.bundle.export", lambda p: operations.workforce_bundle_export(env, p["root"], p["scope_id"]),
+           required=("root", "scope_id"))
+    action("workforce.bundle.import", lambda p: operations.workforce_bundle_import(env, p["root"], p["bundle"]),
+           required=("root", "bundle"))
     action("rule.list", lambda p: operations.rule_list(env, p["root"]), required=("root",))
     action("rule.get", lambda p: operations.rule_get(env, p["root"], p["id"]), required=("root", "id"))
     action("rule.save", lambda p: operations.rule_save(env, p["root"], p["rule"]), required=("root", "rule"))

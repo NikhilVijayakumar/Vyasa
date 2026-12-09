@@ -99,6 +99,10 @@ def add_parser(commands) -> None:
     r_ts.add_argument("--group-by", default="person")
     make(report, "sprint", "summarize sprint estimates, hours, and tokens", "root", "id")
 
+    bundle = group("bundle", "versioned Chakra/Samanvaya/Yojana/Kaala bundle export and import")
+    make(bundle, "export", "export a scope as a chakra-bundle/1 JSON payload", "root", "scope")
+    make(bundle, "import", "import a chakra-bundle/1 JSON payload with quarantine reporting", "root", "file")
+
 
 def _json(path: str | None, stdin: TextIO) -> object:
     try:
@@ -181,6 +185,11 @@ def _call(env, args, stdin: TextIO) -> dict:
         return {
             "timesheet": lambda: operations.workforce_report_timesheet(env, args.root, args.group_by, getattr(args, "from", None), args.to),
             "sprint": lambda: operations.workforce_report_sprint(env, args.root, args.id),
+        }[action]()
+    if group == "bundle":
+        return {
+            "export": lambda: operations.workforce_bundle_export(env, args.root, args.scope),
+            "import": lambda: operations.workforce_bundle_import(env, args.root, _json(args.file, stdin)),
         }[action]()
     return {
         "list": lambda: operations.workforce_workflow_list(env, args.root, args.scope),
