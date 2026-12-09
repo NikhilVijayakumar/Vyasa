@@ -17,6 +17,7 @@ from vyasa.application import workforce_files as files
 from vyasa.application.configuration.workspace import data_directory
 from vyasa.domain.index import INTERNAL_ERROR, INVALID_INPUT, IndexStoreError
 from vyasa.domain.workforce import validate_task
+from vyasa.domain.workforce_plan import is_human_assignee
 from vyasa.domain.workforce_brief import (
     PER_SOURCE_CAP,
     RUN_CLOSED,
@@ -172,18 +173,21 @@ def brief_task(environ, root: str, connection: sqlite3.Connection | None, task_i
     change_id = validate_openspec_change(openspec_change)
     entries: list[dict] = []
 
-    # 1. Employee
+    # 1. Employee (or human)
     emp: dict | None = None
-    try:
-        emp = workforce_employees.get_employee(environ, root, task["assignee_id"])
-    except IndexStoreError as error:
-        if strict_run_start:
-            raise _bad(f"assignee {task['assignee_id']} cannot be read: {error}")
-        entries.append({"kind": "employee", "source": task["assignee_id"], "text": None, "reason": "not_found"})
+    if is_human_assignee(task["assignee_id"]):
+        entries.append({"kind": "employee", "source": task["assignee_id"], "text": f"id: {task['assignee_id']}\ntype: human\nstatus: active", "reason": None})
     else:
-        if strict_run_start and emp["status"] != "active":
-            raise _bad(f"assignee {emp['id']} is retired")
-        entries.append({"kind": "employee", "source": emp["id"], "text": _format_employee(emp), "reason": None})
+        try:
+            emp = workforce_employees.get_employee(environ, root, task["assignee_id"])
+        except IndexStoreError as error:
+            if strict_run_start:
+                raise _bad(f"assignee {task['assignee_id']} cannot be read: {error}")
+            entries.append({"kind": "employee", "source": task["assignee_id"], "text": None, "reason": "not_found"})
+        else:
+            if strict_run_start and emp["status"] != "active":
+                raise _bad(f"assignee {emp['id']} is retired")
+            entries.append({"kind": "employee", "source": emp["id"], "text": _format_employee(emp), "reason": None})
 
     # 2. Task template
     tmpl: dict | None = None
@@ -277,15 +281,26 @@ def start_run(environ, root: str, connection: sqlite3.Connection, task_id: objec
     brief = brief_task(environ, root, connection, tid, change_id, strict_run_start=True)
     run_id = uuid.uuid4().hex
     started_at = workforce._now()
+    has_parity = connection.execute("PRAGMA user_version").fetchone()[0] >= 24
+    attempt = connection.execute("SELECT COUNT(*) FROM workforce_runs WHERE task_id = ?", (tid,)).fetchone()[0] + 1
     try:
         connection.execute("BEGIN")
-        connection.execute(
-            "INSERT INTO workforce_runs"
-            " (run_id, root, project_id, task_id, employee_id, harness, state, brief_hash, brief_cut, openspec_change, started_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, 'running', ?, ?, ?, ?)",
-            (run_id, str(root), task["project_id"], tid, task["assignee_id"], clean_harness,
-             brief["hash"], json.dumps(brief["cut"]), change_id, started_at),
-        )
+        if has_parity:
+            connection.execute(
+                "INSERT INTO workforce_runs"
+                " (run_id, root, project_id, task_id, employee_id, harness, state, brief_hash, brief_cut, openspec_change, started_at, attempt)"
+                " VALUES (?, ?, ?, ?, ?, ?, 'running', ?, ?, ?, ?, ?)",
+                (run_id, str(root), task["project_id"], tid, task["assignee_id"], clean_harness,
+                 brief["hash"], json.dumps(brief["cut"]), change_id, started_at, attempt),
+            )
+        else:
+            connection.execute(
+                "INSERT INTO workforce_runs"
+                " (run_id, root, project_id, task_id, employee_id, harness, state, brief_hash, brief_cut, openspec_change, started_at)"
+                " VALUES (?, ?, ?, ?, ?, ?, 'running', ?, ?, ?, ?)",
+                (run_id, str(root), task["project_id"], tid, task["assignee_id"], clean_harness,
+                 brief["hash"], json.dumps(brief["cut"]), change_id, started_at),
+            )
         connection.execute("UPDATE workforce_tasks SET status = 'in_progress' WHERE task_id = ?", (tid,))
         connection.execute("COMMIT")
     except sqlite3.Error as error:
@@ -308,20 +323,27 @@ def start_run(environ, root: str, connection: sqlite3.Connection, task_id: objec
 
 
 def _run_summary(row: sqlite3.Row) -> dict:
+    keys = set(row.keys())
+    elapsed_ms = row["elapsed_ms"]
     return {
         "run_id": row["run_id"],
         "project_id": row["project_id"],
         "task_id": row["task_id"],
         "employee_id": row["employee_id"],
         "harness": row["harness"],
+        "model": row["model"] if "model" in keys else None,
+        "attempt": row["attempt"] if "attempt" in keys else 1,
         "state": row["state"],
         "brief_hash": row["brief_hash"],
         "brief_cut": json.loads(row["brief_cut"]),
         "openspec_change": row["openspec_change"],
         "started_at": row["started_at"],
         "submitted_at": row["submitted_at"],
-        "elapsed_ms": row["elapsed_ms"],
+        "elapsed_ms": elapsed_ms,
+        "duration_s": round(elapsed_ms / 1000.0, 3) if elapsed_ms is not None else None,
         "tokens": row["tokens"],
+        "tokens_in": row["tokens_in"] if "tokens_in" in keys else None,
+        "tokens_out": row["tokens_out"] if "tokens_out" in keys else None,
         "outcome": row["outcome"],
         "evidence": json.loads(row["evidence"]),
         "output_sha256": row["output_sha256"],
@@ -343,15 +365,27 @@ def submit_run(environ, connection: sqlite3.Connection, run_id: object, result: 
 
     submitted_at = workforce._now()
     task_status = "done" if clean["outcome"] == "completed" else "blocked"
+    has_parity = connection.execute("PRAGMA user_version").fetchone()[0] >= 24
     try:
         connection.execute("BEGIN")
-        connection.execute(
-            "UPDATE workforce_runs SET state = 'submitted', submitted_at = ?, elapsed_ms = ?, tokens = ?,"
-            " outcome = ?, evidence = ?, output = ?, output_sha256 = ?, output_source = 'agent', output_trusted = 0"
-            " WHERE run_id = ?",
-            (submitted_at, clean["elapsed_ms"], clean["tokens"], clean["outcome"],
-             json.dumps(clean["evidence"]), clean["output"], clean["output_sha256"], rid),
-        )
+        if has_parity:
+            connection.execute(
+                "UPDATE workforce_runs SET state = 'submitted', submitted_at = ?, elapsed_ms = ?, tokens = ?,"
+                " model = ?, tokens_in = ?, tokens_out = ?,"
+                " outcome = ?, evidence = ?, output = ?, output_sha256 = ?, output_source = 'agent', output_trusted = 0"
+                " WHERE run_id = ?",
+                (submitted_at, clean["elapsed_ms"], clean["tokens"], clean["model"], clean["tokens_in"],
+                 clean["tokens_out"], clean["outcome"], json.dumps(clean["evidence"]), clean["output"],
+                 clean["output_sha256"], rid),
+            )
+        else:
+            connection.execute(
+                "UPDATE workforce_runs SET state = 'submitted', submitted_at = ?, elapsed_ms = ?, tokens = ?,"
+                " outcome = ?, evidence = ?, output = ?, output_sha256 = ?, output_source = 'agent', output_trusted = 0"
+                " WHERE run_id = ?",
+                (submitted_at, clean["elapsed_ms"], clean["tokens"], clean["outcome"],
+                 json.dumps(clean["evidence"]), clean["output"], clean["output_sha256"], rid),
+            )
         connection.execute("UPDATE workforce_tasks SET status = ? WHERE task_id = ?", (task_status, row["task_id"]))
         connection.execute("COMMIT")
     except sqlite3.Error as error:

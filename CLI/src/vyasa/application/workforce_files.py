@@ -22,7 +22,7 @@ FIELDS = {
     "scope": ("id", "name", "objective", "technologies", "project_ids"),
     "team": ("id", "scope_id", "name", "stages"),
     "role": ("id", "scope_id", "name", "level", "goal", "responsibility", "reports_to_level", "skills"),
-    "task": ("id", "scope_id", "role_id", "objective", "input", "output_schema", "acceptance_criteria", "stage_ref", "kind", "skills"),
+    "task": ("id", "scope_id", "role_id", "objective", "input", "output_schema", "acceptance_criteria", "stage_ref", "kind", "skills", "retry_max", "reviewer_role_id", "validation_rules"),
     "workflow": ("id", "scope_id", "name", "kind", "steps"),
     "employee": ("id", "scope_id", "slug", "team_id", "role_id", "name", "goal", "backstory", "skills", "knowledge_paths", "reports_to", "status", "retired_at"),
 }

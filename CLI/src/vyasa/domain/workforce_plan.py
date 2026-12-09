@@ -14,6 +14,10 @@ WORKFLOW_NOT_APPROVED = "WORKFLOW_NOT_APPROVED"
 MAX_PLAN_ID = 64
 
 
+def is_human_assignee(value: object) -> bool:
+    return isinstance(value, str) and (value == "human" or (value.startswith("human:") and len(value) <= 80 and bool(value[6:].strip())))
+
+
 def validate_plan_request(request: object) -> dict:
     """Validate `{scope_id, workflow_id, name, assignments?}` for `workforce.project.plan`."""
     if not isinstance(request, dict):
@@ -26,8 +30,10 @@ def validate_plan_request(request: object) -> dict:
     assignments: dict[str, str] = {}
     for step_key, employee_id in assignments_raw.items():
         clean_key = _identifier(step_key, "assignments step_key")
-        clean_emp = _identifier(employee_id, f"assignments[{clean_key}]")
-        assignments[clean_key] = clean_emp
+        if is_human_assignee(employee_id):
+            assignments[clean_key] = str(employee_id).strip()
+        else:
+            assignments[clean_key] = _identifier(employee_id, f"assignments[{clean_key}]")
     return {
         "scope_id": _identifier(request.get("scope_id"), "scope_id"),
         "workflow_id": _identifier(request.get("workflow_id"), "workflow_id"),
@@ -76,14 +82,17 @@ def resolve_plan(workflow: dict, tasks_by_id: dict[str, dict], employees_by_id: 
         chosen: str | None = None
         if step_key in assignments:
             emp_id = assignments[step_key]
-            emp = employees_by_id.get(emp_id)
-            if emp is None or emp["scope_id"] != scope_id:
-                raise IndexStoreError(INVALID_INPUT, f"step {step_key} names an employee not in scope {scope_id}: {emp_id}")
-            if emp["status"] != "active":
-                raise IndexStoreError(INVALID_INPUT, f"step {step_key} names a retired employee: {emp_id}")
-            if emp["role_id"] != role_id:
-                raise IndexStoreError(INVALID_INPUT, f"step {step_key} employee {emp_id} has role {emp['role_id']}, expected {role_id}")
-            chosen = emp_id
+            if is_human_assignee(emp_id):
+                chosen = emp_id
+            else:
+                emp = employees_by_id.get(emp_id)
+                if emp is None or emp["scope_id"] != scope_id:
+                    raise IndexStoreError(INVALID_INPUT, f"step {step_key} names an employee not in scope {scope_id}: {emp_id}")
+                if emp["status"] != "active":
+                    raise IndexStoreError(INVALID_INPUT, f"step {step_key} names a retired employee: {emp_id}")
+                if emp["role_id"] != role_id:
+                    raise IndexStoreError(INVALID_INPUT, f"step {step_key} employee {emp_id} has role {emp['role_id']}, expected {role_id}")
+                chosen = emp_id
         elif len(candidates) == 1:
             chosen = candidates[0]
         elif len(candidates) == 0:

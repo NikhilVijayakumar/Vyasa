@@ -33,6 +33,7 @@ def ready(connection: sqlite3.Connection | None) -> bool:
 
 
 def _task_row(row: sqlite3.Row) -> dict:
+    keys = set(row.keys())
     return {
         "task_id": row["task_id"],
         "project_id": row["project_id"],
@@ -42,13 +43,15 @@ def _task_row(row: sqlite3.Row) -> dict:
         "assignee_id": row["assignee_id"],
         "status": row["status"],
         "depends_on": json.loads(row["depends_on"]),
+        "sprint_id": row["sprint_id"] if "sprint_id" in keys else None,
+        "estimate_h": row["estimate_h"] if "estimate_h" in keys else None,
+        "priority": row["priority"] if "priority" in keys else None,
     }
 
 
 def _project_tasks(connection: sqlite3.Connection, project_id: str) -> list[dict]:
     rows = connection.execute(
-        "SELECT task_id, project_id, step_key, task_template_id, role_id, assignee_id, status, depends_on"
-        " FROM workforce_tasks WHERE project_id = ? ORDER BY rowid",
+        "SELECT * FROM workforce_tasks WHERE project_id = ? ORDER BY rowid",
         (project_id,),
     ).fetchall()
     return [_task_row(r) for r in rows]
@@ -226,8 +229,7 @@ def list_tasks(connection: sqlite3.Connection | None, root: str, project_id: obj
         where += " AND project_id = ?"
         params.append(project_id.strip())
     rows = connection.execute(
-        f"SELECT task_id, project_id, step_key, task_template_id, role_id, assignee_id, status, depends_on"
-        f" FROM workforce_tasks WHERE {where} ORDER BY rowid",
+        f"SELECT * FROM workforce_tasks WHERE {where} ORDER BY rowid",
         tuple(params),
     ).fetchall()
     return [_task_row(r) for r in rows]
@@ -238,8 +240,7 @@ def get_task(connection: sqlite3.Connection | None, root: str, task_id: object) 
         raise _bad("no task has that id")
     assert connection is not None
     row = connection.execute(
-        "SELECT task_id, project_id, step_key, task_template_id, role_id, assignee_id, status, depends_on"
-        " FROM workforce_tasks WHERE root = ? AND task_id = ?",
+        "SELECT * FROM workforce_tasks WHERE root = ? AND task_id = ?",
         (str(root), task_id.strip()),
     ).fetchone()
     if row is None:

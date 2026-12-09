@@ -19,6 +19,7 @@ EARLIER_CAP = 32 * 1024
 EARLIER_MAX_TASKS = 12
 
 MAX_HARNESS = 80
+MAX_MODEL = 120
 MAX_OUTPUT = 64 * 1024
 MAX_EVIDENCE = 50
 MAX_EVIDENCE_KIND = 40
@@ -192,6 +193,22 @@ def validate_submission(result: object) -> dict:
         if isinstance(tokens, bool) or not isinstance(tokens, int) or tokens < 0 or tokens > MAX_TOKENS:
             raise IndexStoreError(INVALID_INPUT, f"tokens must be an integer between 0 and {MAX_TOKENS}")
 
+    model_raw = result.get("model")
+    model = None if model_raw in (None, "") else _text(model_raw, "model", MAX_MODEL)
+
+    tokens_in = result.get("tokens_in")
+    if tokens_in is not None:
+        if isinstance(tokens_in, bool) or not isinstance(tokens_in, int) or tokens_in < 0 or tokens_in > MAX_TOKENS:
+            raise IndexStoreError(INVALID_INPUT, f"tokens_in must be an integer between 0 and {MAX_TOKENS}")
+
+    tokens_out = result.get("tokens_out")
+    if tokens_out is not None:
+        if isinstance(tokens_out, bool) or not isinstance(tokens_out, int) or tokens_out < 0 or tokens_out > MAX_TOKENS:
+            raise IndexStoreError(INVALID_INPUT, f"tokens_out must be an integer between 0 and {MAX_TOKENS}")
+
+    if tokens is None and tokens_in is not None and tokens_out is not None:
+        tokens = tokens_in + tokens_out
+
     return {
         "outcome": outcome,
         "output": output,
@@ -199,4 +216,7 @@ def validate_submission(result: object) -> dict:
         "evidence": evidence,
         "elapsed_ms": elapsed_ms,
         "tokens": tokens,
+        "model": model,
+        "tokens_in": tokens_in,
+        "tokens_out": tokens_out,
     }
