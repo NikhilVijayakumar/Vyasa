@@ -18,7 +18,7 @@ from vyasa.adapters.sqlite.database import open_index
 from vyasa.application import profile_context
 from vyasa.application import analysis
 from vyasa.application import query as queries
-from vyasa.application import rules, skills, usage
+from vyasa.application import rules, skills, usage, workforce
 from vyasa.application.configuration.workspace import check_roots, data_directory, load_workspace_config
 from vyasa.application.configuration.workspace_add import add_workspace, remove_workspace
 from vyasa.application.configuration.workspace_names import read_name, write_name
@@ -30,7 +30,7 @@ from vyasa.domain.profile import profile_guide as _profile_guide
 from vyasa.domain.report import report_template as _report_template
 from vyasa.domain.workspace_config import NotConfigured
 
-CAPABILITIES = {"project_scan": 1, "project_activity": 1, "workspace_add": 1, "workspace_remove": 1, "workspace_rules": 1, "workspace_profile": 1, "workspace_skills": 1, "inventory_sort": 1, "agent_usage": 1, "repo_analysis": 1, "workspace_settings": 1}
+CAPABILITIES = {"project_scan": 1, "project_activity": 1, "workspace_add": 1, "workspace_remove": 1, "workspace_rules": 1, "workspace_profile": 1, "workspace_skills": 1, "inventory_sort": 1, "agent_usage": 1, "repo_analysis": 1, "workspace_settings": 1, "workforce_definitions": 1}
 NO_INDEX = "The index is not available. Run a scan first."
 
 
@@ -418,3 +418,102 @@ def skill_delete(environ: Mapping[str, str], root: object, skill_id: object) -> 
     root = _rule_root(environ, root)
     used = rules.rules_using_skill(environ, root, skill_id) if isinstance(skill_id, str) else []
     return _envelope(skills.delete_skill(environ, root, skill_id, used))
+
+# -- local workforce definitions ---------------------------------------------------------------------------------
+
+def workforce_scope_list(environ: Mapping[str, str], root: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_reader(environ) as connection:
+        return _envelope({"scopes": workforce.read_scopes(environ, root, connection)})
+
+
+def workforce_scope_get(environ: Mapping[str, str], root: object, scope_id: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_reader(environ) as connection:
+        return _envelope(workforce.get_scope(environ, root, connection, scope_id))
+
+
+def workforce_scope_save(environ: Mapping[str, str], root: object, scope: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_writer(environ) as connection:
+        return _envelope(workforce.save_scope(environ, root, connection, scope))
+
+
+def workforce_scope_delete(environ: Mapping[str, str], root: object, scope_id: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_writer(environ) as connection:
+        return _envelope(workforce.delete_scope(environ, root, connection, scope_id))
+
+
+def workforce_scope_copy(environ: Mapping[str, str], from_root: object, to_root: object, scope_id: object) -> dict:
+    source = _rule_root(environ, from_root)
+    target = _rule_root(environ, to_root)
+    with _rule_writer(environ) as connection:
+        return _envelope(workforce.copy_scope(environ, source, target, connection, scope_id))
+
+
+def workforce_team_save(environ: Mapping[str, str], root: object, team: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_writer(environ) as connection:
+        return _envelope(workforce.save_team(environ, root, connection, team))
+
+
+def workforce_team_delete(environ: Mapping[str, str], root: object, team_id: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_writer(environ) as connection:
+        return _envelope(workforce.delete_team(environ, root, connection, team_id))
+
+
+def workforce_role_save(environ: Mapping[str, str], root: object, role: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_writer(environ) as connection:
+        return _envelope(workforce.save_role(environ, root, connection, role))
+
+
+def workforce_role_delete(environ: Mapping[str, str], root: object, role_id: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_writer(environ) as connection:
+        return _envelope(workforce.delete_role(environ, root, connection, role_id))
+
+
+def workforce_task_save(environ: Mapping[str, str], root: object, task: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_writer(environ) as connection:
+        return _envelope(workforce.save_task(environ, root, connection, task))
+
+
+def workforce_task_delete(environ: Mapping[str, str], root: object, task_id: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_writer(environ) as connection:
+        return _envelope(workforce.delete_task(environ, root, connection, task_id))
+
+
+def workforce_workflow_list(environ: Mapping[str, str], root: object, scope_id: object = None) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_reader(environ) as connection:
+        return _envelope({"workflows": workforce.list_workflows(environ, root, connection, scope_id)})
+
+
+def workforce_workflow_get(environ: Mapping[str, str], root: object, workflow_id: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_reader(environ) as connection:
+        return _envelope(workforce.get_workflow(environ, root, connection, workflow_id))
+
+
+def workforce_workflow_save(environ: Mapping[str, str], root: object, workflow: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_writer(environ) as connection:
+        return _envelope(workforce.save_workflow(environ, root, connection, workflow))
+
+
+def workforce_workflow_delete(environ: Mapping[str, str], root: object, workflow_id: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_writer(environ) as connection:
+        return _envelope(workforce.delete_workflow(environ, root, connection, workflow_id))
+
+
+def workforce_workflow_approve(environ: Mapping[str, str], root: object, workflow_id: object, digest: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_writer(environ) as connection:
+        return _envelope(workforce.approve_workflow(environ, root, connection, workflow_id, digest))
+
