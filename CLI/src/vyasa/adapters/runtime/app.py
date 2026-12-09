@@ -106,6 +106,11 @@ def create_app(environ: Mapping[str, str] | None = None, name: str = "vyasa") ->
     action("workforce.workflow.delete", lambda p: operations.workforce_workflow_delete(env, p["root"], p["id"]), required=("root", "id"))
     action("workforce.workflow.approve", lambda p: operations.workforce_workflow_approve(env, p["root"], p["id"], p["hash"]),
            required=("root", "id", "hash"))
+    action("workforce.employee.list", lambda p: operations.workforce_employee_list(env, p["root"], p["scope_id"], p.get("status")),
+           ("status",), ("root", "scope_id"))
+    action("workforce.employee.get", lambda p: operations.workforce_employee_get(env, p["root"], p["id"]), required=("root", "id"))
+    action("workforce.employee.save", lambda p: operations.workforce_employee_save(env, p["root"], p["employee"]), required=("root", "employee"))
+    action("workforce.employee.retire", lambda p: operations.workforce_employee_retire(env, p["root"], p["id"]), required=("root", "id"))
     action("rule.list", lambda p: operations.rule_list(env, p["root"]), required=("root",))
     action("rule.get", lambda p: operations.rule_get(env, p["root"], p["id"]), required=("root", "id"))
     action("rule.save", lambda p: operations.rule_save(env, p["root"], p["rule"]), required=("root", "rule"))

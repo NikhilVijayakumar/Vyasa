@@ -16,14 +16,15 @@ from vyasa.application.configuration.workspace import data_directory
 from vyasa.application.rules_files import workspace_key
 from vyasa.domain.index import INTERNAL_ERROR, INVALID_INPUT, IndexStoreError
 
-KIND_FOLDERS = {"team": "teams", "role": "roles", "task": "tasks", "workflow": "workflows"}
-TYPE_NAMES = {"scope": "Scope", "team": "Team", "role": "Role", "task": "TaskTemplate", "workflow": "Workflow"}
+KIND_FOLDERS = {"team": "teams", "role": "roles", "task": "tasks", "workflow": "workflows", "employee": "employees"}
+TYPE_NAMES = {"scope": "Scope", "team": "Team", "role": "Role", "task": "TaskTemplate", "workflow": "Workflow", "employee": "Employee"}
 FIELDS = {
     "scope": ("id", "name", "objective", "technologies", "project_ids"),
     "team": ("id", "scope_id", "name", "stages"),
     "role": ("id", "scope_id", "name", "level", "goal", "responsibility", "reports_to_level", "skills"),
     "task": ("id", "scope_id", "role_id", "objective", "input", "output_schema", "acceptance_criteria", "stage_ref", "kind", "skills"),
     "workflow": ("id", "scope_id", "name", "kind", "steps"),
+    "employee": ("id", "scope_id", "slug", "team_id", "role_id", "name", "goal", "backstory", "skills", "knowledge_paths", "reports_to", "status", "retired_at"),
 }
 
 
@@ -61,6 +62,11 @@ def _body(kind: str, record: dict) -> list[str]:
                 f"Stage: {record['stage_ref']['team_id']} at position {record['stage_ref']['position']}.", "", "Input: " + record["input"], "",
                 "Output: " + record["output_schema"], "", "Acceptance criteria:"] + [f"- {c}" for c in record["acceptance_criteria"]] + \
                ["", "Skills: " + (", ".join(record["skills"]) or "none")]
+    if kind == "employee":
+        return [f"# {record['name']}", "", f"Role: {record['role_id']}. Team: {record['team_id']}. Status: {record['status']}.",
+                "", f"Goal: {record['goal']}", "", record["backstory"], "",
+                "Skills: " + (", ".join(record["skills"]) or "none"),
+                "", "Knowledge: " + (", ".join(record["knowledge_paths"]) or "none")]
     steps = [f"{i}. **{s['key']}** uses {s['task_id']}" + (f" after {', '.join(s['depends_on'])}" if s["depends_on"] else "")
              for i, s in enumerate(record["steps"], 1)]
     return [f"# {record['name']}", "", f"Kind: {record['kind']}", "", "## Steps", ""] + steps

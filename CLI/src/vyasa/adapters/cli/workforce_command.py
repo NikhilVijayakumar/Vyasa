@@ -56,6 +56,12 @@ def add_parser(commands) -> None:
     make(workflow, "delete", "delete a workflow", "root", "id")
     make(workflow, "approve", "approve the exact version of a workflow", "root", "id", "hash")
 
+    employee = group("employee", "local AI employees instantiating a role in a team")
+    make(employee, "list", "list employees in a scope", "root", "scope", optional=("status",))
+    make(employee, "get", "show one employee with skills, knowledge paths and status", "root", "id")
+    make(employee, "save", "save an employee from JSON in a file or on standard input", "root", "file")
+    make(employee, "retire", "retire an employee without deleting its record or history", "root", "id")
+
 
 def _json(path: str | None, stdin: TextIO) -> object:
     try:
@@ -94,6 +100,13 @@ def _call(env, args, stdin: TextIO) -> dict:
         return {
             "save": lambda: operations.workforce_task_save(env, args.root, _json(args.file, stdin)),
             "delete": lambda: operations.workforce_task_delete(env, args.root, args.id),
+        }[action]()
+    if group == "employee":
+        return {
+            "list": lambda: operations.workforce_employee_list(env, args.root, args.scope, args.status),
+            "get": lambda: operations.workforce_employee_get(env, args.root, args.id),
+            "save": lambda: operations.workforce_employee_save(env, args.root, _json(args.file, stdin)),
+            "retire": lambda: operations.workforce_employee_retire(env, args.root, args.id),
         }[action]()
     return {
         "list": lambda: operations.workforce_workflow_list(env, args.root, args.scope),
