@@ -111,3 +111,18 @@ assert.deepEqual(K('list').payload({ root: 'C:/w', extra: 1 }), { root: 'C:/w' }
 assert.deepEqual(K('get').payload({ root: 'C:/w', id: 'design-system' }), { root: 'C:/w', id: 'design-system' });
 assert.deepEqual(K('save').payload({ root: 'C:/w', skill: { id: 'a' }, extra: 1 }), { root: 'C:/w', skill: { id: 'a' } });
 for (const [c, bad] of [['list', null], ['list', { root: '' }], ['get', { root: 'C:/w' }], ['get', { root: 'C:/w', id: 'x'.repeat(65) }], ['save', { root: 'C:/w', skill: 'text' }], ['save', { root: 'C:/w', skill: [] }], ['save', { root: 'C:/w' }], ['delete', { root: 'C:/w' }]]) refused(() => K(c).payload(bad));
+
+// workforce (Riddhi-in-Vyasa): validated payloads with workspace root
+assert.deepEqual(COMMANDS['vyasa:workforce-scope-list'].payload({ root: 'C:/w', extra: 1 }), { root: 'C:/w' });
+assert.deepEqual(COMMANDS['vyasa:workforce-portfolio-get'].payload({ root: 'C:/w', scope_id: 'desktop-1' }), { root: 'C:/w', scope_id: 'desktop-1' });
+assert.deepEqual(COMMANDS['vyasa:workforce-project-start'].payload({ plan_id: 'p1' }), { plan_id: 'p1' });
+assert.deepEqual(COMMANDS['vyasa:workforce-chakra-push'].payload({ root: 'C:/w', scope_id: 's1', app_id: 'vyasa' }), { root: 'C:/w', scope_id: 's1', app_id: 'vyasa' });
+for (const [ch, bad] of [
+  ['vyasa:workforce-scope-list', {}],
+  ['vyasa:workforce-scope-get', { root: 'C:/w' }],
+  ['vyasa:workforce-workflow-approve', { root: 'C:/w', id: 'w1' }],
+  ['vyasa:workforce-employee-list', { root: 'C:/w' }],
+  ['vyasa:workforce-project-start', {}],
+  ['vyasa:workforce-run-submit', { run_id: 'r1' }],
+  ['vyasa:workforce-chakra-push', { root: 'C:/w', scope_id: 's1' }],
+]) refused(() => COMMANDS[ch].payload(bad));
