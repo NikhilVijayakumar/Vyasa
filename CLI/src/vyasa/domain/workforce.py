@@ -152,6 +152,14 @@ def validate_task(task: object) -> dict:
     kind = task.get("kind")
     if kind not in TASK_KINDS:
         raise _bad("kind must be one of " + ", ".join(TASK_KINDS))
+    retry_max = task.get("retry_max", 0)
+    if isinstance(retry_max, bool) or not isinstance(retry_max, int) or retry_max < 0 or retry_max > 20:
+        raise _bad("retry_max must be an integer between 0 and 20")
+    reviewer_raw = task.get("reviewer_role_id")
+    reviewer_role_id = None if reviewer_raw in (None, "") else _identifier(reviewer_raw, "reviewer_role_id")
+    validation_rules = _texts(
+        task.get("validation_rules", []), "validation_rules", MAX_ACCEPTANCE, MAX_ACCEPTANCE_ITEM, required=False,
+    )
     return {
         "id": _identifier(task.get("id"), "id", required=False),
         "scope_id": _identifier(task.get("scope_id"), "scope_id"),
@@ -164,6 +172,9 @@ def validate_task(task: object) -> dict:
         "stage_ref": validate_stage_ref(task.get("stage_ref")),
         "kind": kind,
         "skills": _identifiers(task.get("skills", []), "skills", MAX_SKILLS),
+        "retry_max": retry_max,
+        "reviewer_role_id": reviewer_role_id,
+        "validation_rules": validation_rules,
     }
 
 

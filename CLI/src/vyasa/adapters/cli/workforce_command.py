@@ -52,6 +52,9 @@ def add_parser(commands) -> None:
     make(task, "get", "show one planned project task", "root", "id")
     make(task, "brief", "assemble a bounded brief for a task", "root", "id", optional=("openspec-change",))
     make(task, "work", "show the joined work record for a task", "root", "id")
+    t_plan = make(task, "plan", "assign a planned task to a sprint, estimate, or priority", "root", "id", optional=("sprint",))
+    t_plan.add_argument("--estimate", type=float)
+    t_plan.add_argument("--priority", type=int)
 
     workflow = group("workflow", "ordered task templates with an approval")
     make(workflow, "list", "list workflows", "root", optional=("scope",))
@@ -84,6 +87,26 @@ def add_parser(commands) -> None:
     p_list = make(portfolio, "list", "list scope portfolio summaries", "root")
     p_list.add_argument("--limit", type=int, default=100)
     make(portfolio, "get", "show one scope portfolio with gaps and missing evidence", "root", "id")
+
+    sprint = group("sprint", "local sprints and unfinished task rollover")
+    make(sprint, "create", "create a planned sprint from JSON", "root", "file")
+    make(sprint, "list", "list sprints", "root", optional=("scope",))
+    make(sprint, "start", "start a planned sprint", "root", "id")
+    make(sprint, "close", "close a sprint and optionally roll unfinished tasks forward", "root", "id", optional=("carry-to",))
+
+    report = group("report", "read-only timesheet and sprint rollups")
+    r_ts = make(report, "timesheet", "summarize logged hours and tokens", "root", optional=("from", "to"))
+    r_ts.add_argument("--group-by", default="person")
+    make(report, "sprint", "summarize sprint estimates, hours, and tokens", "root", "id")
+
+    bundle = group("bundle", "versioned Chakra/Samanvaya/Yojana/Kaala bundle export and import")
+    make(bundle, "export", "export a scope as a chakra-bundle/1 JSON payload", "root", "scope")
+    make(bundle, "import", "import a chakra-bundle/1 JSON payload with quarantine reporting", "root", "file")
+
+    chakra = group("chakra", "opt-in sync with a configured Chakra CLI")
+    make(chakra, "status", "check Chakra sync configuration and pending runs", "root", "scope")
+    make(chakra, "push", "push unsynced definitions, projects, sprints, tasks, and runs to Chakra", "root", "scope", "app")
+    make(chakra, "pull", "pull Samanvaya definitions from Chakra with quarantine reporting", "root", "scope", "app")
 
 
 def _json(path: str | None, stdin: TextIO) -> object:
@@ -127,6 +150,7 @@ def _call(env, args, stdin: TextIO) -> dict:
             "get": lambda: operations.workforce_task_get(env, args.root, args.id),
             "brief": lambda: operations.workforce_task_brief(env, args.root, args.id, args.openspec_change),
             "work": lambda: operations.workforce_task_work(env, args.root, args.id),
+            "plan": lambda: operations.workforce_task_plan(env, args.root, args.id, args.sprint, args.estimate, args.priority),
         }[action]()
     if group == "employee":
         return {
@@ -154,6 +178,29 @@ def _call(env, args, stdin: TextIO) -> dict:
         return {
             "list": lambda: operations.workforce_portfolio_list(env, args.root, args.limit),
             "get": lambda: operations.workforce_portfolio_get(env, args.root, args.id),
+        }[action]()
+    if group == "sprint":
+        return {
+            "create": lambda: operations.workforce_sprint_create(env, args.root, _json(args.file, stdin)),
+            "list": lambda: operations.workforce_sprint_list(env, args.root, args.scope),
+            "start": lambda: operations.workforce_sprint_start(env, args.root, args.id),
+            "close": lambda: operations.workforce_sprint_close(env, args.root, args.id, args.carry_to),
+        }[action]()
+    if group == "report":
+        return {
+            "timesheet": lambda: operations.workforce_report_timesheet(env, args.root, args.group_by, getattr(args, "from", None), args.to),
+            "sprint": lambda: operations.workforce_report_sprint(env, args.root, args.id),
+        }[action]()
+    if group == "bundle":
+        return {
+            "export": lambda: operations.workforce_bundle_export(env, args.root, args.scope),
+            "import": lambda: operations.workforce_bundle_import(env, args.root, _json(args.file, stdin)),
+        }[action]()
+    if group == "chakra":
+        return {
+            "status": lambda: operations.workforce_chakra_status(env, args.root, args.scope),
+            "push": lambda: operations.workforce_chakra_push(env, args.root, args.scope, args.app),
+            "pull": lambda: operations.workforce_chakra_pull(env, args.root, args.scope, args.app),
         }[action]()
     return {
         "list": lambda: operations.workforce_workflow_list(env, args.root, args.scope),

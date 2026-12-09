@@ -133,6 +133,32 @@ def create_app(environ: Mapping[str, str] | None = None, name: str = "vyasa") ->
            ("limit",), ("root",))
     action("workforce.portfolio.get", lambda p: operations.workforce_portfolio_get(env, p["root"], p["scope_id"]),
            required=("root", "scope_id"))
+    action("workforce.sprint.create", lambda p: operations.workforce_sprint_create(env, p["root"], p["sprint"]),
+           required=("root", "sprint"))
+    action("workforce.sprint.list", lambda p: operations.workforce_sprint_list(env, p["root"], p.get("scope_id")),
+           ("scope_id",), ("root",))
+    action("workforce.sprint.start", lambda p: operations.workforce_sprint_start(env, p["root"], p["id"]),
+           required=("root", "id"))
+    action("workforce.sprint.close", lambda p: operations.workforce_sprint_close(env, p["root"], p["id"], p.get("carry_to")),
+           ("carry_to",), ("root", "id"))
+    action("workforce.task.plan", lambda p: operations.workforce_task_plan(
+        env, p["root"], p["id"], p.get("sprint_id"), p.get("estimate_h"), p.get("priority")),
+        ("sprint_id", "estimate_h", "priority"), ("root", "id"))
+    action("workforce.report.timesheet", lambda p: operations.workforce_report_timesheet(
+        env, p["root"], p.get("group_by", "person"), p.get("from"), p.get("to")),
+        ("group_by", "from", "to"), ("root",))
+    action("workforce.report.sprint", lambda p: operations.workforce_report_sprint(env, p["root"], p["id"]),
+           required=("root", "id"))
+    action("workforce.bundle.export", lambda p: operations.workforce_bundle_export(env, p["root"], p["scope_id"]),
+           required=("root", "scope_id"))
+    action("workforce.bundle.import", lambda p: operations.workforce_bundle_import(env, p["root"], p["bundle"]),
+           required=("root", "bundle"))
+    action("workforce.chakra.status", lambda p: operations.workforce_chakra_status(env, p["root"], p["scope_id"]),
+           required=("root", "scope_id"))
+    action("workforce.chakra.push", lambda p: operations.workforce_chakra_push(env, p["root"], p["scope_id"], p["app_id"]),
+           required=("root", "scope_id", "app_id"))
+    action("workforce.chakra.pull", lambda p: operations.workforce_chakra_pull(env, p["root"], p["scope_id"], p["app_id"]),
+           required=("root", "scope_id", "app_id"))
     action("rule.list", lambda p: operations.rule_list(env, p["root"]), required=("root",))
     action("rule.get", lambda p: operations.rule_get(env, p["root"], p["id"]), required=("root", "id"))
     action("rule.save", lambda p: operations.rule_save(env, p["root"], p["rule"]), required=("root", "rule"))
