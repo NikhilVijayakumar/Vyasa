@@ -18,7 +18,7 @@ from vyasa.adapters.sqlite.database import open_index
 from vyasa.application import profile_context
 from vyasa.application import analysis
 from vyasa.application import query as queries
-from vyasa.application import rules, skills, usage, workforce, workforce_briefs, workforce_bundle, workforce_employees, workforce_planning, workforce_portfolio, workforce_sprints
+from vyasa.application import rules, skills, usage, workforce, workforce_briefs, workforce_bundle, workforce_chakra_sync, workforce_employees, workforce_planning, workforce_portfolio, workforce_sprints
 from vyasa.application.configuration.workspace import check_roots, data_directory, load_workspace_config
 from vyasa.application.configuration.workspace_add import add_workspace, remove_workspace
 from vyasa.application.configuration.workspace_names import read_name, write_name
@@ -30,7 +30,7 @@ from vyasa.domain.profile import profile_guide as _profile_guide
 from vyasa.domain.report import report_template as _report_template
 from vyasa.domain.workspace_config import NotConfigured
 
-CAPABILITIES = {"project_scan": 1, "project_activity": 1, "workspace_add": 1, "workspace_remove": 1, "workspace_rules": 1, "workspace_profile": 1, "workspace_skills": 1, "inventory_sort": 1, "agent_usage": 1, "repo_analysis": 1, "workspace_settings": 1, "workforce_definitions": 1, "workforce_employees": 1, "workforce_planning": 1, "workforce_briefs": 1, "workforce_portfolio": 1, "workforce_chakra_parity": 1, "workforce_chakra_bundle": 1}
+CAPABILITIES = {"project_scan": 1, "project_activity": 1, "workspace_add": 1, "workspace_remove": 1, "workspace_rules": 1, "workspace_profile": 1, "workspace_skills": 1, "inventory_sort": 1, "agent_usage": 1, "repo_analysis": 1, "workspace_settings": 1, "workforce_definitions": 1, "workforce_employees": 1, "workforce_planning": 1, "workforce_briefs": 1, "workforce_portfolio": 1, "workforce_chakra_parity": 1, "workforce_chakra_bundle": 1, "workforce_chakra_sync": 1}
 NO_INDEX = "The index is not available. Run a scan first."
 
 
@@ -694,4 +694,24 @@ def workforce_bundle_import(environ: Mapping[str, str], root: object, bundle: ob
     root = _rule_root(environ, root)
     with _rule_writer(environ) as connection:
         return _envelope(workforce_bundle.import_bundle(environ, root, connection, bundle))
+
+
+# -- opt-in chakra cli sync --------------------------------------------------------------------------------------
+
+def workforce_chakra_status(environ: Mapping[str, str], root: object, scope_id: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_reader(environ) as connection:
+        return _envelope(workforce_chakra_sync.chakra_status(environ, root, connection, scope_id))
+
+
+def workforce_chakra_push(environ: Mapping[str, str], root: object, scope_id: object, app_id: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_writer(environ) as connection:
+        return _envelope(workforce_chakra_sync.chakra_push(environ, root, connection, scope_id, app_id))
+
+
+def workforce_chakra_pull(environ: Mapping[str, str], root: object, scope_id: object, app_id: object) -> dict:
+    root = _rule_root(environ, root)
+    with _rule_writer(environ) as connection:
+        return _envelope(workforce_chakra_sync.chakra_pull(environ, root, connection, scope_id, app_id))
 

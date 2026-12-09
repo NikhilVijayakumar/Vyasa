@@ -103,6 +103,11 @@ def add_parser(commands) -> None:
     make(bundle, "export", "export a scope as a chakra-bundle/1 JSON payload", "root", "scope")
     make(bundle, "import", "import a chakra-bundle/1 JSON payload with quarantine reporting", "root", "file")
 
+    chakra = group("chakra", "opt-in sync with a configured Chakra CLI")
+    make(chakra, "status", "check Chakra sync configuration and pending runs", "root", "scope")
+    make(chakra, "push", "push unsynced definitions, projects, sprints, tasks, and runs to Chakra", "root", "scope", "app")
+    make(chakra, "pull", "pull Samanvaya definitions from Chakra with quarantine reporting", "root", "scope", "app")
+
 
 def _json(path: str | None, stdin: TextIO) -> object:
     try:
@@ -190,6 +195,12 @@ def _call(env, args, stdin: TextIO) -> dict:
         return {
             "export": lambda: operations.workforce_bundle_export(env, args.root, args.scope),
             "import": lambda: operations.workforce_bundle_import(env, args.root, _json(args.file, stdin)),
+        }[action]()
+    if group == "chakra":
+        return {
+            "status": lambda: operations.workforce_chakra_status(env, args.root, args.scope),
+            "push": lambda: operations.workforce_chakra_push(env, args.root, args.scope, args.app),
+            "pull": lambda: operations.workforce_chakra_pull(env, args.root, args.scope, args.app),
         }[action]()
     return {
         "list": lambda: operations.workforce_workflow_list(env, args.root, args.scope),
