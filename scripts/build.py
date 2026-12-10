@@ -142,7 +142,7 @@ def build_cli(root: Path, skip_deps: bool = False) -> int:
 
 
 def build_ui(root: Path, dev: bool) -> int:
-    """Build the desktop UI. Dev: electron-vite build in place and a run-ui.cmd. Release: electron-builder with the CLI build inside."""
+    """Build the desktop UI. Dev: electron-vite build in place and a run-ui launcher. Release: electron-builder with the CLI build inside."""
     cli_build = root / PRODUCT / CLI_BUILD
     launcher = cli_build / LAUNCHER_NAME
     if not (UI / "node_modules").is_dir() and subprocess.call("npm install", cwd=UI, shell=True):
@@ -150,13 +150,32 @@ def build_ui(root: Path, dev: bool) -> int:
     if dev:
         if subprocess.call("npm run build", cwd=UI, shell=True):
             return 1
-        run = root / PRODUCT / "run-ui.cmd"
-        lines = ["@echo off", f'set "VYASA_CLI={launcher}"', f'cd /d "{UI}"', f'"{UI / "node_modules" / ".bin" / "electron.cmd"}" .']
-        run.write_text("\r\n".join(lines) + "\r\n", encoding="ascii")
+        if WINDOWS:
+            run = root / PRODUCT / "run-ui.cmd"
+            lines = ["@echo off", f'set "VYASA_CLI={launcher}"', f'cd /d "{UI}"', f'"{UI / "node_modules" / ".bin" / "electron.cmd"}" .']
+            run.write_text("\r\n".join(lines) + "\r\n", encoding="ascii")
+        else:
+            run = root / PRODUCT / "run-ui.sh"
+            lines = ["#!/bin/sh", f'export VYASA_CLI="{launcher}"', f'cd "{UI}"', f'exec "{UI / "node_modules" / ".bin" / "electron"}" . "$@"']
+            run.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            run.chmod(0o755)
         print(chr(10) + f"dev UI built. Run: {run}   (CLI: {launcher})")
         return 0
     env = {**os.environ, "VYASA_CLI_BUNDLE": str(cli_build)}
-    return subprocess.call("npm run dist", cwd=UI, shell=True, env=env)
+    if WINDOWS:
+        return subprocess.call("npm run dist", cwd=UI, shell=True, env=env)
+    if subprocess.call("npm run build && npx electron-builder --linux dir --config electron-builder.config.cjs", cwd=UI, shell=True, env=env):
+        return 1
+    unpacked = UI / "dist" / "linux-unpacked"
+    if unpacked.is_dir():
+        app_dest = root / PRODUCT / "Vyasa-App"
+        shutil.rmtree(app_dest, ignore_errors=True)
+        shutil.copytree(unpacked, app_dest, symlinks=True)
+        run = root / PRODUCT / "run-ui.sh"
+        run.write_text("#!/bin/sh\nhere=\"$(cd \"$(dirname \"$0\")\" && pwd)\"\nexec \"$here/Vyasa-App/vyasa-ui\" \"$@\"\n", encoding="utf-8")
+        run.chmod(0o755)
+        print(f"\nrelease UI built at {app_dest}. Run: {run}")
+    return 0
 
 
 def resolve_target(explicit: Path | None, dev: bool) -> tuple[Path | None, str]:
