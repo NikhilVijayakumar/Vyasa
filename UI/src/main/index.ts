@@ -12,6 +12,10 @@ import { parseProjectScan, summarizeScan, supportsProjectScan } from './project-
 let activeWindow: BrowserWindow | null = null;
 let activeScan: Promise<string> | null = null;
 
+// Inside Chakra this module runs without a window of its own: its page is a Chakra tab and its data is the folder Chakra gives it.
+const hosted = Boolean(process.env.CHAKRA_APP_NAME);
+if (hosted && process.env.CHAKRA_APP_DATA) process.env.VYASA_HOME ||= process.env.CHAKRA_APP_DATA;
+
 const configPath = (): string => join(app.getPath('userData'), 'vyasa-backend.json');
 const launcherName = process.platform === 'win32' ? 'vyasa-cli.cmd' : 'vyasa-cli';
 
@@ -23,8 +27,8 @@ function resolveLauncher(): { path: string; source: LauncherSource } | undefined
     if (typeof config.launcher === 'string' && config.launcher) return { path: config.launcher, source: 'chosen' };
   } catch { /* nothing chosen: auto-detect */ }
   if (process.env.VYASA_CLI) return { path: process.env.VYASA_CLI, source: 'environment' };
-  const bundled = join(process.resourcesPath ?? '', 'Vyasa-CLI', launcherName);
-  return app.isPackaged && existsSync(bundled) ? { path: bundled, source: 'installed' } : undefined;
+  const bundled = join(hosted ? __dirname : (process.resourcesPath ?? ''), 'Vyasa-CLI', launcherName);
+  return (hosted || app.isPackaged) && existsSync(bundled) ? { path: bundled, source: 'installed' } : undefined;
 }
 const launcher = (): string | undefined => resolveLauncher()?.path;
 
@@ -56,8 +60,13 @@ function failure(message: string): object {
 }
 /** Run one handler; a bad request or a backend failure becomes a failure response, never an exception in the renderer. */
 async function guarded(run: () => Promise<unknown>): Promise<object> {
-  try { return response(await run()); }
-  catch (error) { return failure(error instanceof BadRequest || error instanceof JobCancelled ? error.message : failureMessage(error)); }
+  // Chakra's bridge carries the data or the error itself; this app's own preload reads the response shape.
+  try { const data = await run(); return (hosted ? data : response(data)) as object; }
+  catch (error) {
+    const message = error instanceof BadRequest || error instanceof JobCancelled ? error.message : failureMessage(error);
+    if (hosted) throw new Error(message);
+    return failure(message);
+  }
 }
 
 function sendProgress(data: unknown): void {
@@ -158,6 +167,7 @@ function createWindow(): void {
     width: 1280, height: 820, minWidth: 800, minHeight: 600, title: 'Vyasa UI',
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: join(__dirname, '../preload/index.js') }
   });
+  if (hosted) return; // Chakra's stand-in window: `webContents.send` reaches the app's tab
   activeWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   activeWindow.webContents.on('will-navigate', (event) => event.preventDefault());
   activeWindow.on('closed', () => { activeWindow = null; });
@@ -182,4 +192,6 @@ app.on('before-quit', (event) => {
   }
   terminals.closeAll(); void backend.close();
 });
+/** Chakra calls this when the tab closes. */
+export function dispose(): void { terminals.closeAll(); void backend.close(); }
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
