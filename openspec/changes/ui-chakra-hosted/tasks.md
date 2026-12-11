@@ -1,0 +1,4 @@
+- [x] Hosted behaviour in `UI/src/main/index.ts`
+- [x] `scripts/chakra-build.py`
+- [x] Chakra variant `vyasa`
+- [ ] Opened in the Chakra window by the owner
