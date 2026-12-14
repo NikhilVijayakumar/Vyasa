@@ -16,7 +16,7 @@ from typing import TextIO
 
 from vyasa import __version__
 from vyasa.adapters.sqlite.database import open_index
-from vyasa.application import analysis, operations, profile_context
+from vyasa.application import analysis, codegraph, conformance, operations, profile_context, team
 from vyasa.application.operations import selected_root
 from vyasa.application import query as queries
 from vyasa.application.configuration.workspace import load_workspace_config, check_roots, data_directory
@@ -228,6 +228,16 @@ def main(argv: Sequence[str] | None = None, environ: Mapping[str, str] | None = 
     set_name_parser = workspace_commands.add_parser("set-name")
     set_name_parser.add_argument("--root", required=True)
     set_name_parser.add_argument("--name", required=True)
+    conform_parser = commands.add_parser("conform", help="check a repository against the conformance rules of its frameworks")
+    conform_parser.add_argument("path")
+    conform_parser.add_argument("--framework", action="append", required=True, help="framework folder holding conformance/rules.json")
+    graph_parser = commands.add_parser("graph", help="the import graph of a repository: cycles, central files and what a change can affect")
+    graph_parser.add_argument("path")
+    graph_parser.add_argument("--impact", action="append", default=[], help="a source file (relative to the repository) whose dependents to list")
+    team_parser = commands.add_parser("team", help="the stacks and team proposed for a repository, and your corrections")
+    team_parser.add_argument("path", nargs="?", help="the repository; without it, list the teams there are")
+    team_parser.add_argument("--add", action="append", default=[], help="add a stack (kept)")
+    team_parser.add_argument("--remove", action="append", default=[], help="remove a stack (kept)")
     rule_command.add_parser(commands)
     rule_command.add_skill_parser(commands)
     workforce_command.add_parser(commands)
@@ -354,6 +364,31 @@ def main(argv: Sequence[str] | None = None, environ: Mapping[str, str] | None = 
                 out.write(json.dumps({"error": {"code": error.code if isinstance(error, IndexStoreError) else INVALID_INPUT, "message": str(error).split(": ", 1)[-1]}}) + chr(10))
                 return INDEX
         return name_workspace(args.root, args.name, os.environ if environ is None else environ, out)
+    if args.command == "conform":
+        try:
+            report = conformance.check(args.path, args.framework)
+        except IndexStoreError as error:
+            out.write(json.dumps({"error": {"code": error.code, "message": str(error).split(": ", 1)[-1]}}) + "\n")
+            return INDEX
+        out.write(json.dumps(report) + "\n")
+        return PARTIAL if report["findings"] or report["skipped"] or report["truncated"] else OK
+    if args.command == "graph":
+        try:
+            report = codegraph.report(args.path, args.impact)
+        except IndexStoreError as error:
+            out.write(json.dumps({"error": {"code": error.code, "message": str(error).split(": ", 1)[-1]}}) + "\n")
+            return INDEX
+        out.write(json.dumps(report) + "\n")
+        return OK
+    if args.command == "team":
+        env = os.environ if environ is None else environ
+        try:
+            report = team.propose(args.path, args.add, args.remove, env) if args.path else team.available(env)
+        except IndexStoreError as error:
+            out.write(json.dumps({"error": {"code": error.code, "message": str(error).split(": ", 1)[-1]}}) + "\n")
+            return INDEX
+        out.write(json.dumps(report) + "\n")
+        return OK
     if args.command == "skill":
         return rule_command.run_skill(args, environ, out)
     if args.command == "rule":
