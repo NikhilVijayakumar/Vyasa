@@ -10,7 +10,9 @@ import { RuleDetail } from './rules/RuleDetail';
 import { SkillDetail } from './rules/SkillDetail';
 import { SkillsPanel } from './rules/SkillsPanel';
 import { WorkspaceBrief } from './rules/WorkspaceBrief';
-import { WorkforcePanel } from './workforce/WorkforcePanel';
+import { NewRepository } from './studio/NewRepository';
+import { Overall } from './studio/Overall';
+import { RepoWork } from './studio/RepoWork';
 import { useRuleQueue } from './rules/queue';
 import { DataTable, ThemeToggle, useLanguage, useTheme } from '@nikhilvijayakumar/prati';
 import {
@@ -73,7 +75,7 @@ function DataBlock({ title, data }: { title: string; data: unknown }): React.JSX
 export function Desktop(): React.JSX.Element {
   const { literal: t } = useLanguage();
   const themeContext = useTheme();
-  const [page, setPage] = useState<'workspaces' | 'work' | 'apps' | 'analysis' | 'workforce' | 'settings'>('workspaces');
+  const [page, setPage] = useState<'workspaces' | 'work' | 'apps' | 'analysis' | 'settings'>('workspaces');
   const [query, setQuery] = useState('');
   const [technology, setTechnology] = useState('');
   const [workspace, setWorkspace] = useState('');
@@ -114,6 +116,7 @@ export function Desktop(): React.JSX.Element {
   const [code, setCode] = useState('');   // '' | 'yes' | 'no': does the repository have source code
   const [docs, setDocs] = useState('');   // '' | 'yes' | 'no': does it have documentation
   const [addOpen, setAddOpen] = useState(false);
+  const [newRepository, setNewRepository] = useState(false);
   const [addName, setAddName] = useState('');
   const [addPath, setAddPath] = useState('');
   const [addError, setAddError] = useState('');
@@ -223,7 +226,7 @@ export function Desktop(): React.JSX.Element {
 
   const noIndex = (message?: string): boolean => /not available|run a scan|no configuration file/i.test(message || '');
   const workspaces = workspaceState.data?.data?.workspaces || [];
-  const pageTitle: Record<string, string> = { workspaces: 'nav.workspaces', work: 'nav.work', apps: 'nav.apps', analysis: 'nav.analysis', workforce: 'nav.workforce', settings: 'nav.settings' };
+  const pageTitle: Record<string, string> = { workspaces: 'nav.workspaces', work: 'nav.work', apps: 'nav.apps', analysis: 'nav.analysis', settings: 'nav.settings' };
   // Any new terminal session (an agent from a project, or an app from Apps) moves the window to Work, where it runs.
   useEffect(() => on('terminal:opened', () => setPage('work')), []);
   const agentScope = selected && detail ? { projectId: selected, label: detail.display_name, checkouts: checkoutsState.data?.data?.checkouts || [] } : null;
@@ -254,6 +257,7 @@ export function Desktop(): React.JSX.Element {
         {selected && detail && <Stack spacing={2}>
           <Typography variant="h5">{detail.display_name}</Typography>
           {agentScope && <AgentBar scope={agentScope} />}
+          <RepoWork key={selected} id={selected} name={detail.display_name} />
           {capabilities.project_activity && <Button onClick={() => { void markActivity(detail.activity === 'active' ? 'inactive' : 'active'); }}>{detail.activity === 'active' ? t['activity.markInactive'] : t['activity.markActive']}</Button>}
           {capabilities.project_activity && detail.activity_mark && <Button onClick={() => { void markActivity('auto'); }}>{t['dash.clearOverride']}</Button>}
           <Button variant="outlined" disabled={!projectScanSupported} onClick={() => setProjectScanOpen(true)}>{t['project.scan']}</Button>
@@ -292,11 +296,10 @@ export function Desktop(): React.JSX.Element {
     <Paper square elevation={0} component="nav" sx={{ width: 220, flexShrink: 0, borderRight: 1, borderColor: 'divider', p: 2, overflowY: 'auto' }}>
       <Typography variant="h6" sx={{ px: 1, py: 2, fontWeight: 700 }}>{t['app.title']}</Typography>
       <List>
-        <NavItem id="apps" />
         <NavItem id="workspaces" />
         <NavItem id="work" />
+        <NavItem id="apps" />
         <NavItem id="analysis" />
-        <NavItem id="workforce" />
         <Divider sx={{ my: 1 }} />
         <NavItem id="settings" />
       </List>
@@ -312,7 +315,7 @@ export function Desktop(): React.JSX.Element {
       </AppBar>
       <Box component="main" sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 3, display: page === 'work' ? 'none' : 'block' }}>
         <Box sx={{ maxWidth: 1500, mx: 'auto' }}>
-          {page !== 'settings' && page !== 'workforce' && <Box sx={{ mb: 3 }}>
+          {page !== 'settings' && <Box sx={{ mb: 3 }}>
             <Typography variant="h4" component="h1" gutterBottom>{t[pageTitle[page] + '.title']}</Typography>
             <Typography color="text.secondary">{t[pageTitle[page] + '.about']}</Typography>
           </Box>}
@@ -329,7 +332,10 @@ export function Desktop(): React.JSX.Element {
             <Stack direction="row" spacing={1} sx={{ mb: 2 }}>
               <Button variant="contained" disabled={!capabilities.workspace_add} onClick={openAdd}>{t['workspace.add']}</Button>
               <Button disabled={!workspaces.length} onClick={() => { setScanWorkspace(''); setScanOpen(true); }}>{t['workspace.scanAll']}</Button>
+              <Button disabled={!workspaces.length} onClick={() => setNewRepository(true)}>{t['repo.new']}</Button>
             </Stack>
+            <Overall />
+            {newRepository && <NewRepository roots={workspaces.map((w) => w.root)} onClose={() => setNewRepository(false)} onMade={(root) => { setNewRepository(false); setScanWorkspace(root); setScanOpen(true); }} />}
             {!workspaces.length && <Paper variant="outlined" sx={{ p: 4, textAlign: 'center' }}><Typography color="text.secondary">{t['workspace.none']}</Typography></Paper>}
             <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 2 }}>
               {workspaces.map((item) => <Card key={item.root} elevation={2} sx={{ position: 'relative', transition: 'box-shadow .15s, transform .15s', '&:hover': { boxShadow: 8, transform: 'translateY(-2px)' } }}>
@@ -385,9 +391,6 @@ export function Desktop(): React.JSX.Element {
           </Stack>)}
           {page === 'apps' && <Apps />}
           {page === 'analysis' && <AnalysisShell capabilities={capabilities} workspaces={workspaces} technologies={technologyState.data?.data.technologies || []} technologiesDisabled={technologyState.isError || technologyState.state === StateType.LOADING} refreshKey={analysisRefresh} onScan={() => { setScanWorkspace(''); setScanOpen(true); }} />}
-          {page === 'workforce' && (workspace || workspaces[0]?.root
-            ? <WorkforcePanel root={workspace || workspaces[0].root} />
-            : <Paper variant="outlined" sx={{ p: 4, textAlign: 'center' }}><Typography color="text.secondary">{t['workspace.none']}</Typography></Paper>)}
           {page === 'settings' && <Paper variant="outlined" sx={{ p: 3 }}>
             <Typography variant="h5" gutterBottom>{t['settings.title']}</Typography>
             <Typography color="text.secondary">{t['settings.description']}</Typography>

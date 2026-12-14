@@ -8,11 +8,26 @@ assert.deepEqual(Object.fromEntries(Object.entries(COMMANDS).map(([c, v]) => [c,
   'vyasa:workspaces': 'workspace.list', 'vyasa:technologies': 'technology.list', 'vyasa:search': 'project.search',
   'vyasa:project': 'project.get', 'vyasa:context': 'project.context', 'vyasa:report': 'project.report',
   'vyasa:checkouts': 'project.checkouts', 'vyasa:dependencies': 'project.dependencies', 'vyasa:activity': 'project.set_activity', 'vyasa:workspace-name': 'workspace.set_name', 'vyasa:workspace-remove': 'workspace.remove', 'vyasa:skill-list': 'skill.list', 'vyasa:skill-get': 'skill.get', 'vyasa:skill-save': 'skill.save', 'vyasa:skill-delete': 'skill.delete', 'vyasa:workspace-profile': 'workspace.set_profile', 'vyasa:rule-list': 'rule.list', 'vyasa:rule-get': 'rule.get', 'vyasa:rule-save': 'rule.save', 'vyasa:rule-delete': 'rule.delete', 'vyasa:rule-approve': 'rule.approve', 'vyasa:rule-author': 'rule.author.start', 'vyasa:rule-plan': 'rule.run.plan', 'vyasa:rule-start': 'rule.run.start', 'vyasa:rule-next': 'rule.run.next', 'vyasa:rule-cancel': 'rule.run.cancel', 'vyasa:rule-runs': 'rule.run.list', 'vyasa:rule-results': 'rule.results', 'vyasa:workspace-activity-days': 'workspace.set_activity_days',
-  'analysis:repos': 'analysis.repos', 'usage:refresh': 'usage.refresh', 'usage:summary': 'usage.summary', 'usage:query': 'usage.query'
+  'analysis:repos': 'analysis.repos', 'usage:refresh': 'usage.refresh', 'usage:summary': 'usage.summary', 'usage:query': 'usage.query',
+  'vyasa:delivery-view': 'delivery.view', 'vyasa:delivery-link': 'delivery.link', 'vyasa:delivery-time': 'delivery.add_time', 'vyasa:repository-create': 'delivery.create_repository',
+  'vyasa:workforce-scope-list': 'workforce.scope.list', 'vyasa:workforce-scope-get': 'workforce.scope.get', 'vyasa:workforce-scope-save': 'workforce.scope.save',
+  'vyasa:workforce-workflow-list': 'workforce.workflow.list', 'vyasa:workforce-workflow-approve': 'workforce.workflow.approve',
+  'vyasa:workforce-employee-list': 'workforce.employee.list', 'vyasa:workforce-employee-save': 'workforce.employee.save', 'vyasa:workforce-employee-retire': 'workforce.employee.retire',
+  'vyasa:workforce-project-plan': 'workforce.project.plan', 'vyasa:workforce-project-start': 'workforce.project.start', 'vyasa:workforce-project-list': 'workforce.project.list',
+  'vyasa:workforce-task-list': 'workforce.task.list', 'vyasa:workforce-task-brief': 'workforce.task.brief',
+  'vyasa:workforce-sprint-list': 'workforce.sprint.list', 'vyasa:workforce-sprint-create': 'workforce.sprint.create', 'vyasa:workforce-sprint-start': 'workforce.sprint.start', 'vyasa:workforce-sprint-close': 'workforce.sprint.close',
+  'vyasa:workforce-run-start': 'workforce.run.start', 'vyasa:workforce-run-submit': 'workforce.run.submit', 'vyasa:workforce-run-cancel': 'workforce.run.cancel', 'vyasa:workforce-run-list': 'workforce.run.list',
+  'vyasa:workforce-report-timesheet': 'workforce.report.timesheet', 'vyasa:workforce-portfolio-list': 'workforce.portfolio.list', 'vyasa:workforce-portfolio-get': 'workforce.portfolio.get',
+  'vyasa:workforce-bundle-export': 'workforce.bundle.export', 'vyasa:workforce-bundle-import': 'workforce.bundle.import',
+  'vyasa:workforce-chakra-status': 'workforce.chakra.status', 'vyasa:workforce-chakra-push': 'workforce.chakra.push', 'vyasa:workforce-chakra-pull': 'workforce.chakra.pull'
 });
 const refused = (fn) => assert.throws(fn, BadRequest);
 
 // read commands take no input
+assert.deepEqual(COMMANDS['vyasa:delivery-view'].payload({ id: 'p1', user: 'LOCAL', path: '/etc' }), { project_id: 'p1', user: 'LOCAL' });
+assert.deepEqual(COMMANDS['vyasa:delivery-time'].payload({ id: 'p1', user: 'LOCAL', seconds: 15 }), { project_id: 'p1', user: 'LOCAL', seconds: 15 });
+for (const bad of [null, { id: '', user: 'u' }, { id: 'p1', user: 'u', add: 'Python CLI' }]) refused(() => COMMANDS['vyasa:delivery-view'].payload(bad));
+refused(() => COMMANDS['vyasa:repository-create'].payload({ root: '/w', name: 'x', stacks: 'Python CLI' }));
 for (const c of ['vyasa:version', 'vyasa:capabilities', 'vyasa:status', 'vyasa:workspaces', 'vyasa:technologies']) assert.deepEqual(COMMANDS[c].payload('ignored'), {});
 
 // project ids

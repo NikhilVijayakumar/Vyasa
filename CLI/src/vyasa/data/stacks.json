@@ -1,0 +1,14 @@
+{
+  "frameworks": {
+    "astra": {"steward": "Framework change: Astra", "npm": ["@nikhilvijayakumar/astra"]},
+    "prati": {"steward": "Framework change: Prati", "npm": ["@nikhilvijayakumar/prati"]},
+    "adhara-sutra": {"steward": "Framework change: AdharaSutra", "npm": ["@nikhilvijayakumar/adhara-bridge"], "python": ["nikhi-adhara-sutra"]},
+    "amsha": {"steward": "Framework change: Amsha", "python": ["amsha"]}
+  },
+  "stacks": [
+    {"name": "Desktop app (Electron)", "npm": ["electron", "@nikhilvijayakumar/chakra-ui"], "files": ["chakra-app.json"]},
+    {"name": "Static web (React)", "npm": ["react"], "unless": "Desktop app (Electron)"},
+    {"name": "Python CLI", "python": ["nikhi-adhara-sutra"], "scripts": true},
+    {"name": "Agent backend (Amsha)", "python": ["amsha", "crewai"]}
+  ]
+}

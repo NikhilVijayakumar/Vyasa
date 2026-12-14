@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Frameworks and rules</title>
+<style>
+:root{--bg:#f7f7f8;--card:#fff;--text:#17181c;--muted:#5d606b;--line:#e3e4e8;--action:#b3261e;--attention:#8a5a00;--info:#1f5fbf;color-scheme:light}
+[data-theme=dark]{--bg:#111215;--card:#1a1c21;--text:#eceef2;--muted:#a3a7b3;--line:#2c2f37;--action:#ff8a80;--attention:#f0bd5c;--info:#8ab4ff;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}
+main{max-width:860px;margin:auto;padding:24px 16px}
+header{display:flex;gap:8px;flex-wrap:wrap;align-items:center}h1{font-size:22px;margin:0 auto 0 0}
+input,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+#q{width:100%;box-sizing:border-box;margin:16px 0}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;padding:12px 16px}
+summary{cursor:pointer;font-weight:600}summary span,p{color:var(--muted)}
+li{margin:10px 0}.action{color:var(--action)}.attention{color:var(--attention)}.info{color:var(--info)}
+</style></head><body><main>
+<header><h1 id="h"></h1><select id="lang" aria-label="Language"><option value="en">English</option><option value="hi">हिन्दी</option><option value="ml">മലയാളം</option></select><button id="theme"></button></header>
+<input id="q" type="search"><div id="list"></div>
+</main><script>
+const DATA=[{"name": "AdharaSutra", "rules": []}, {"name": "Amsha", "rules": []}, {"name": "Astra", "rules": [{"id": "renderer-no-node", "title": "Renderer reaches Node or Electron directly", "severity": "action", "kind": "forbid", "recommendation": "Go through the preload bridge"}]}, {"name": "Prati", "rules": [{"id": "no-hard-coded-color", "title": "Hard-coded color", "severity": "action", "kind": "forbid", "recommendation": "Use a theme token so light and dark both work"}, {"id": "no-raw-mui", "title": "Component imported from MUI, not Prati", "severity": "attention", "kind": "forbid", "recommendation": "Use the Prati component; add it to Prati if missing"}, {"id": "language-keys-match", "title": "Language files have different keys", "severity": "action", "kind": "same-keys", "recommendation": "Add the missing translations"}]}],T={"en": {"h": "Frameworks and rules", "f": "Filter rules", "n": "No rules yet", "fix": "Fix", "t": "Theme", "c": "rules"}, "hi": {"h": "फ़्रेमवर्क और नियम", "f": "नियम खोजें", "n": "अभी कोई नियम नहीं", "fix": "सुधार", "t": "थीम", "c": "नियम"}, "ml": {"h": "ഫ്രെയിംവർക്കുകളും നിയമങ്ങളും", "f": "നിയമങ്ങൾ തിരയുക", "n": "നിയമങ്ങൾ ഇതുവരെ ഇല്ല", "fix": "പരിഹാരം", "t": "തീം", "c": "നിയമങ്ങൾ"}},$=i=>document.getElementById(i),el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e}
+function draw(){const t=T[$('lang').value],q=$('q').value.toLowerCase();document.documentElement.lang=$('lang').value
+$('h').textContent=t.h;$('theme').textContent=t.t;$('q').placeholder=t.f;$('q').setAttribute('aria-label',t.f);$('list').replaceChildren(...DATA.map(f=>{
+const rules=f.rules.filter(r=>(r.title+r.id+r.recommendation).toLowerCase().includes(q)),d=el('details');d.open=true
+const s=el('summary',f.name+' ');s.append(el('span',rules.length+' '+t.c));d.append(s)
+if(!rules.length){d.append(el('p',t.n));return d}
+const ul=el('ul');for(const r of rules){const li=el('li');li.append(el('strong',r.title),' ',el('span',r.severity,r.severity),el('p',r.id+' · '+r.kind+' · '+t.fix+': '+r.recommendation));ul.append(li)}d.append(ul);return d}))}
+$('q').oninput=$('lang').onchange=draw
+document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'
+$('theme').onclick=()=>{const d=document.documentElement.dataset;d.theme=d.theme==='dark'?'light':'dark'}
+draw()
+</script></body></html>

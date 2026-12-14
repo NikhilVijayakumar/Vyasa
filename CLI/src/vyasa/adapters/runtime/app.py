@@ -13,7 +13,7 @@ from nikhi.adhara_sutra import Application, ProtocolError
 
 from vyasa import __version__
 from vyasa.adapters.runtime import scan_job
-from vyasa.application import operations
+from vyasa.application import delivery, operations
 from vyasa.domain.index import INVALID_INPUT, IndexStoreError
 from vyasa.domain.workspace_config import ConfigError
 
@@ -71,6 +71,10 @@ def create_app(environ: Mapping[str, str] | None = None, name: str = "vyasa") ->
     action("project.search", search, SEARCH_FIELDS)
     action("project.get", lambda p: operations.get_project(env, p["project_id"]), required=("project_id",))
     action("project.checkouts", lambda p: operations.project_checkouts(env, p["project_id"]), required=("project_id",))
+    action("delivery.view", lambda p: delivery.view(env, p["project_id"], p.get("user", "local"), p.get("add"), p.get("remove")), ("user", "add", "remove"), ("project_id",))
+    action("delivery.link", lambda p: delivery.link(env, p["project_id"], p["studio_project"]), required=("project_id", "studio_project"))
+    action("delivery.add_time", lambda p: delivery.add_time(env, p["project_id"], p["user"], p["seconds"]), required=("project_id", "user", "seconds"))
+    action("delivery.create_repository", lambda p: delivery.create_repository(env, p["root"], p["name"], p["stacks"]), required=("root", "name", "stacks"))
     action("project.dependencies", lambda p: operations.project_dependencies(env, p["project_id"]), required=("project_id",))
     action("project.context", lambda p: operations.project_context(env, p["project_id"]), required=("project_id",))
     action("project.report", lambda p: operations.project_report(env, p["project_id"], p.get("section")),

@@ -7,7 +7,7 @@ name = "vyasa"
 dynamic = ["version"]
 description = "Local-first workspace intelligence CLI."
 requires-python = ">=3.12"
-dependencies = ["nikhi-adhara-sutra>=1.0.1"]
+dependencies = ["nikhi-adhara-sutra>=1.0.1", "networkx>=3.2"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]

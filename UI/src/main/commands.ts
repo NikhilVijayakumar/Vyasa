@@ -17,6 +17,15 @@ const text = (value: unknown, max: number): boolean => typeof value === 'string'
 
 export const projectId = (input: unknown): Payload => (validProjectId(input) ? { project_id: input } : bad('Invalid project identifier.'));
 
+/** The repository page: every delivery request is checked here and again by the backend. */
+const names = (value: unknown): value is string[] => Array.isArray(value) && value.length <= 8 && value.every((v) => typeof v === 'string' && v.length > 0 && v.length <= 80);
+const deliveryRequest = (build: (o: Record<string, unknown>) => Payload | null) => (input: unknown): Payload => build(object(input, 'Invalid request.')) ?? bad('Invalid request.');
+const deliveryView = deliveryRequest((o) => (validProjectId(o.id) && text(o.user, 80) && (o.add === undefined || names(o.add)) && (o.remove === undefined || names(o.remove))
+  ? { project_id: o.id, user: o.user, ...(o.add ? { add: o.add } : {}), ...(o.remove ? { remove: o.remove } : {}) } : null));
+const deliveryLink = deliveryRequest((o) => (validProjectId(o.id) && text(o.studioProject, 40) ? { project_id: o.id, studio_project: o.studioProject } : null));
+const deliveryTime = deliveryRequest((o) => (validProjectId(o.id) && text(o.user, 80) && Number.isInteger(o.seconds) ? { project_id: o.id, user: o.user, seconds: o.seconds } : null));
+const deliveryRepository = deliveryRequest((o) => (text(o.root, 500) && text(o.name, 80) && names(o.stacks) ? { root: o.root, name: o.name, stacks: o.stacks } : null));
+
 const activity = (input: unknown): Payload => {
   const { id, activity: value } = object(input, 'Invalid activity request.');
   // 'auto' clears the mark, so the activity is derived from the evidence again
@@ -77,6 +86,10 @@ const RULE_COMMANDS: Record<string, Command> = {
   'vyasa:rule-cancel': { action: 'rule.run.cancel', payload: ruleRequest('Invalid request.', () => ({})) },
   'vyasa:rule-runs': { action: 'rule.run.list', payload: ruleRequest('Invalid request.', (o) => (o.limit === undefined ? { limit: 100 } : Number.isInteger(o.limit) && (o.limit as number) >= 1 && (o.limit as number) <= 500 ? { limit: o.limit } : null)) },
   'vyasa:rule-results': { action: 'rule.results', payload: ruleRequest('Invalid request.', () => ({})) },
+  'vyasa:delivery-view': { action: 'delivery.view', payload: deliveryView },
+  'vyasa:delivery-link': { action: 'delivery.link', payload: deliveryLink },
+  'vyasa:delivery-time': { action: 'delivery.add_time', payload: deliveryTime },
+  'vyasa:repository-create': { action: 'delivery.create_repository', payload: deliveryRepository },
   'vyasa:workforce-scope-list': { action: 'workforce.scope.list', payload: ruleRequest('Invalid workforce request.', () => ({})) },
   'vyasa:workforce-scope-get': { action: 'workforce.scope.get', payload: ruleRequest('Invalid scope request.', (o) => (ruleText(o.id, 160) ? { id: o.id } : null)) },
   'vyasa:workforce-scope-save': { action: 'workforce.scope.save', payload: ruleRequest('Invalid scope.', (o) => (o.scope && typeof o.scope === 'object' && !Array.isArray(o.scope) ? { scope: o.scope } : null)) },
