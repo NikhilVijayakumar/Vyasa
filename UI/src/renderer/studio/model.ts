@@ -2,7 +2,7 @@
 
 export interface Employee { id: string; name: string; role_template_id: string; section?: string; role_name?: string }
 export interface Workflow { id: string; name: string; status: string; steps: { role: string; roleTemplateId: string }[] }
-export interface Task { id: string; status: string; review_status?: string; kind?: string; title?: string; description?: string; output_ref?: string; blocker_reason?: string }
+export interface Task { id: string; status: string; depends_on?: string; assignee_id?: string; runtime?: string; model?: string; review_status?: string; kind?: string; title?: string; description?: string; output_ref?: string; blocker_reason?: string }
 export interface Run { duration_s: string; tokens: string }
 
 export const ASSESSMENT = 'Existing project assessment';
@@ -65,4 +65,20 @@ export function productOwners(people: Employee[], repository: string): Owner[] {
   const owners = people.filter((p) => p.section === 'Product').map((p) => ({ id: p.id, name: p.name, product: (p.role_name ?? '').replace(/ Product Owner$/, '') }));
   const fits = (o: Owner): number => (key(o.product) === key(repository) ? 0 : o.product === GENERAL_OWNER ? 2 : 1);
   return owners.sort((a, b) => fits(a) - fits(b) || a.product.localeCompare(b.product));
+}
+
+export const HARNESSES: [string, string][] = [['lmstudio', 'Strata (local)'], ['opencode', 'OpenCode'], ['agy', 'Antigravity'], ['claude', 'Claude'], ['codex', 'Codex']];
+export const GROUPS = ['plan', 'work', 'qa', 'audit'] as const;
+export type Group = (typeof GROUPS)[number];
+
+/** The stage a task belongs to, from its kind. */
+export function groupOf(kind?: string): Group {
+  const k = kind ?? '';
+  return k.startsWith('plan') ? 'plan' : k.startsWith('qa') ? 'qa' : k.startsWith('audit') || k === 'fix' ? 'audit' : 'work';
+}
+
+/** Ready to run: todo, and every task it depends on (ids split by ; or ,) is done. */
+export function runnable(task: Task, all: Task[]): boolean {
+  const needs = (task.depends_on ?? '').split(/[;,]/).map((x) => x.trim()).filter(Boolean);
+  return task.status === 'todo' && needs.every((id) => all.find((t) => t.id === id)?.status === 'done');
 }
