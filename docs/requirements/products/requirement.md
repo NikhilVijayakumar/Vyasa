@@ -57,6 +57,20 @@ A proposal is a task of kind `proposal` in the product's Yojana project (Riddhi)
 
 Vyasa only writes its request to its own app's Yojana in Riddhi and reads the answer there. **Dhi reads the request, writes the human proposal into Dharma's Yojana, and writes the approval or decline back onto the Riddhi task.** Vyasa never reads or writes Dharma (see Data boundary).
 
+## Proposal task contract (for Dhi and the AI employees)
+
+Create and move proposals with Chakra's studio ops, in the product's Yojana project (the one linked to the product's repository):
+
+| Step | Op | Record |
+|---|---|---|
+| Product owner drafts and passes it on | `studio.taskAdd` | `title`, `description` (up to 2000 characters), `kind: "proposal"`, `assignee_id` = the Operations employee |
+| Operations and the teams discuss | `studio.taskUpdate` | `status: "doing"`; discussion notes go in the task's comments or `output_ref` is left empty |
+| Held by an AI employee | `studio.taskUpdate` | `status: "blocked"`, `blocker_kind: "other"`, `blocker_reason` (shown to the person) |
+| AI director shares it with the person | `studio.taskUpdate` | `status: "waiting_on_human"`; Dhi also writes the human proposal into Dharma's Yojana |
+| The person decides (Vyasa) | `studio.taskUpdate` | `status: "done"`, `output_ref: "approved"` or `"declined"` |
+
+Only a task in `waiting_on_human` shows Approve and Decline in Vyasa. Dhi reads `output_ref` to learn the decision and then closes its Dharma task. A decided proposal gets no artifact review.
+
 ## Data boundary
 
 Vyasa builds the apps with virtual employees (it replaces Claude with OpenSpec and OKF). It reads and writes only the Software Solution studio data: the Riddhi rows of app `vyasa`, plus Dhi's company, division and Operations data (read-only). It never reads Dharma human data, Karma, or the entertainment Riddhi data (kathasutra, chitrakathasutra, naradasutra, vani). All development employees stay under app `vyasa`; the other tools get no studio of their own.
