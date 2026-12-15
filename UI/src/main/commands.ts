@@ -88,6 +88,10 @@ const RULE_COMMANDS: Record<string, Command> = {
   'vyasa:rule-results': { action: 'rule.results', payload: ruleRequest('Invalid request.', () => ({})) },
   'vyasa:delivery-view': { action: 'delivery.view', payload: deliveryView },
   'vyasa:delivery-link': { action: 'delivery.link', payload: deliveryLink },
+  'vyasa:product-list': { action: 'product.list', payload: deliveryRequest(() => ({})) },
+  'vyasa:product-link': { action: 'product.link', payload: deliveryRequest((o) => (typeof o.product === 'string' && /^[a-z0-9]{1,40}$/.test(o.product) && validProjectId(o.id) && typeof o.name === 'string' && o.name.length >= 1 && o.name.length <= 200 ? { product: o.product, project_id: o.id, name: o.name } : null)) },
+  'vyasa:product-approve': { action: 'product.approve', payload: deliveryRequest((o) => (typeof o.product === 'string' && /^[a-z0-9]{1,40}$/.test(o.product) && validProjectId(o.id) && names(o.stacks) && names(o.employees) && text(o.user, 80) && (o.user as string).length > 0
+    ? { product: o.product, project_id: o.id, stacks: o.stacks, employees: o.employees, user: o.user } : null)) },
   'vyasa:delivery-time': { action: 'delivery.add_time', payload: deliveryTime },
   'vyasa:repository-create': { action: 'delivery.create_repository', payload: deliveryRepository },
   'vyasa:workforce-scope-list': { action: 'workforce.scope.list', payload: ruleRequest('Invalid workforce request.', () => ({})) },

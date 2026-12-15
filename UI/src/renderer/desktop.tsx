@@ -13,6 +13,7 @@ import { WorkspaceBrief } from './rules/WorkspaceBrief';
 import { NewRepository } from './studio/NewRepository';
 import { Overall } from './studio/Overall';
 import { RepoWork } from './studio/RepoWork';
+import { Products } from './products';
 import { useRuleQueue } from './rules/queue';
 import { DataTable, ThemeToggle, useLanguage, useTheme } from '@nikhilvijayakumar/prati';
 import {
@@ -75,7 +76,7 @@ function DataBlock({ title, data }: { title: string; data: unknown }): React.JSX
 export function Desktop(): React.JSX.Element {
   const { literal: t } = useLanguage();
   const themeContext = useTheme();
-  const [page, setPage] = useState<'workspaces' | 'work' | 'apps' | 'analysis' | 'settings'>('workspaces');
+  const [page, setPage] = useState<'products' | 'workspaces' | 'work' | 'apps' | 'analysis' | 'settings'>('products');
   const [query, setQuery] = useState('');
   const [technology, setTechnology] = useState('');
   const [workspace, setWorkspace] = useState('');
@@ -226,7 +227,7 @@ export function Desktop(): React.JSX.Element {
 
   const noIndex = (message?: string): boolean => /not available|run a scan|no configuration file/i.test(message || '');
   const workspaces = workspaceState.data?.data?.workspaces || [];
-  const pageTitle: Record<string, string> = { workspaces: 'nav.workspaces', work: 'nav.work', apps: 'nav.apps', analysis: 'nav.analysis', settings: 'nav.settings' };
+  const pageTitle: Record<string, string> = { products: 'nav.products', workspaces: 'nav.workspaces', work: 'nav.work', apps: 'nav.apps', analysis: 'nav.analysis', settings: 'nav.settings' };
   // Any new terminal session (an agent from a project, or an app from Apps) moves the window to Work, where it runs.
   useEffect(() => on('terminal:opened', () => setPage('work')), []);
   const agentScope = selected && detail ? { projectId: selected, label: detail.display_name, checkouts: checkoutsState.data?.data?.checkouts || [] } : null;
@@ -296,6 +297,7 @@ export function Desktop(): React.JSX.Element {
     <Paper square elevation={0} component="nav" sx={{ width: 220, flexShrink: 0, borderRight: 1, borderColor: 'divider', p: 2, overflowY: 'auto' }}>
       <Typography variant="h6" sx={{ px: 1, py: 2, fontWeight: 700 }}>{t['app.title']}</Typography>
       <List>
+        <NavItem id="products" />
         <NavItem id="workspaces" />
         <NavItem id="work" />
         <NavItem id="apps" />
@@ -326,6 +328,7 @@ export function Desktop(): React.JSX.Element {
           {scanResult && <Alert severity={scanResult.status === 'partial' ? 'warning' : 'success'} sx={{ mb: 2 }}>{scanResult.status === 'partial' ? t['index.partial'] : t['index.completed']}: {scanResult.output}</Alert>}
           {page !== 'settings' && workspaceState.isError && !noIndex(workspaceState.statusMessage) && <Alert severity="error" sx={{ mb: 2 }}>{workspaceState.statusMessage} <Button onClick={loadStatus}>{t['common.retry']}</Button></Alert>}
 
+          {page === 'products' && <Products />}
           {page === 'workspaces' && wsDetail && workspace && ruleScreen && <RuleDetail root={workspace} ruleId={ruleScreen.id} onBack={() => setRuleScreen(null)} onChanged={() => setAnalysisRefresh((n) => n + 1)} />}
           {page === 'workspaces' && wsDetail && workspace && skillScreen && <SkillDetail root={workspace} skillId={skillScreen.id} onBack={() => setSkillScreen(null)} onChanged={() => setAnalysisRefresh((n) => n + 1)} />}
           {page === 'workspaces' && !ruleScreen && !skillScreen && (!wsDetail || !workspace ? <>

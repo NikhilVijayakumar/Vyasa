@@ -4,12 +4,12 @@ import {
   Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, LinearProgress, MenuItem, Paper, Stack, TextField, Typography
 } from '@mui/material';
 import { backend, currentUser, hosted, studio, useLoad } from './api';
-import { ASSESSMENT, STACKS, duration, progress, spent, teamOf, type Employee, type Run, type Task, type Workflow } from './model';
+import { ASSESSMENT, STACKS, duration, productOwners, progress, spent, teamOf, type Employee, type Run, type Task, type Workflow } from './model';
 
-interface View { path: string; stacks: { stack: string; source: string; evidence: string[] }[]; removed: string[]; isFramework: string | null; studioProject: string; seconds: number }
+export interface View { path: string; stacks: { stack: string; source: string; evidence: string[] }[]; removed: string[]; isFramework: string | null; studioProject: string; seconds: number }
 const TICK = 15; // seconds
 
-async function loadRepository(id: string) {
+export async function loadRepository(id: string) {
   const user = await currentUser();
   const view = await backend<View>('vyasa:delivery-view', { id, user });
   const none = { user, view, workflows: [] as Workflow[], people: [] as Employee[], divisionId: '', tasks: [] as Task[], runs: [] as Run[] };
@@ -48,6 +48,7 @@ export function RepoWork({ id, name }: { id: string; name: string }): React.JSX.
   const mine = useTimeSpent(id, data?.user, data?.view.seconds ?? 0);
   const [starting, setStarting] = useState(false);
   const [workflowId, setWorkflowId] = useState('');
+  const [ownerId, setOwnerId] = useState('');
   const [title, setTitle] = useState('');
   const [detail, setDetail] = useState('');
   const [busy, setBusy] = useState(false);
@@ -64,13 +65,14 @@ export function RepoWork({ id, name }: { id: string; name: string }): React.JSX.
     setFailed('');
     try { await backend('vyasa:delivery-view', { id, user: data.user, ...change }); reload(); } catch (e) { setFailed((e as Error).message); }
   };
-  const open = (): void => { setWorkflowId(suggested?.id ?? ''); setTitle(''); setDetail(''); setFailed(''); setStarting(true); };
+  const owners = productOwners(people, name);
+  const open = (): void => { setOwnerId(owners[0]?.id ?? ''); setWorkflowId(suggested?.id ?? ''); setTitle(''); setDetail(''); setFailed(''); setStarting(true); };
   const start = async (): Promise<void> => {
     setBusy(true);
     setFailed('');
     try {
       const made = await studio<{ projectId: string }>('repoWork', {
-        projectId: view.studioProject || undefined, name, divisionId, workflowId, title: title.trim(), description: `Repository: ${view.path}\n${detail.trim()}` });
+        projectId: view.studioProject || undefined, name, divisionId, workflowId, productOwnerId: ownerId || undefined, title: title.trim(), description: `Repository: ${view.path}\n${detail.trim()}` });
       if (made.projectId !== view.studioProject) await backend('vyasa:delivery-link', { id, studioProject: made.projectId });
       setStarting(false);
       reload();
@@ -123,6 +125,9 @@ export function RepoWork({ id, name }: { id: string; name: string }): React.JSX.
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
           {failed && <Alert severity="error">{failed}</Alert>}
+          {!view.studioProject && owners.length > 0 && <TextField select label={t['repo.owner']} value={ownerId} onChange={(e) => setOwnerId(e.target.value)} helperText={t['repo.ownerHelp']}>
+            {owners.map((o) => <MenuItem key={o.id} value={o.id}>{`${o.name} (${o.product})`}</MenuItem>)}
+          </TextField>}
           <TextField select label={t['repo.workflow']} value={workflowId} onChange={(e) => setWorkflowId(e.target.value)}>
             {workflows.map((w) => <MenuItem key={w.id} value={w.id}>{w.name}</MenuItem>)}
           </TextField>

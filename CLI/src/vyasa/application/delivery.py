@@ -26,7 +26,7 @@ def _read(environ: Mapping[str, str]) -> dict:
         saved = json.loads(_store(environ).read_text(encoding="utf-8"))
     except FileNotFoundError:
         saved = {}
-    return {"links": saved.get("links", {}), "time": saved.get("time", {})}
+    return {"links": saved.get("links", {}), "time": saved.get("time", {}), "products": saved.get("products", {}), "approvals": saved.get("approvals", {})}
 
 
 def _write(environ: Mapping[str, str], saved: dict) -> None:
