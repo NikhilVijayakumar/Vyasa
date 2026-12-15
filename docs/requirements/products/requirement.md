@@ -43,14 +43,17 @@ Design improvement, product development, performance improvement, security impro
 
 Dhi's Operations team is **AI employees**. There are no hold or escalate buttons in Vyasa: holding, escalating and flagging blockers happen between the AI employees (Dhi and the product owner), recorded on the Yojana task. Vyasa shows the result, read-only.
 
-## Feature proposals (the human approves last)
+## Feature proposals (two gates before the human)
 
-1. The product owner studies the app and **proposes related features to the Dhi team**.
-2. Dhi reviews them and discusses with the technical and other teams.
-3. When every team has approved, the **Operations team proposes the feature to the user**.
-4. The user approves or declines. Only then does development start.
+AI work is tracked in Riddhi's Yojana; human work in Dharma's Yojana. A proposal crosses from one to the other.
 
-Vyasa shows the proposal and its state, and takes the user's approval at step 4. Nothing reaches the user before step 3 is complete.
+1. The product owner studies the app and drafts a proposal. **The product owner decides whether to pass it to the Operations team.**
+2. It travels as a task in **Riddhi's Yojana** to the AI Operations team. AI employees discuss it: functional, technical and design as needed.
+3. It moves into the **Dhi workflow**. A human-facing proposal lives in Dhi's common operations project (the "human proposal" project) in **Dharma's Yojana**.
+4. **The AI director decides whether to share it with the human user.** Declined proposals never reach the user.
+5. The user approves or declines. Only then does development start.
+
+Vyasa tracks each proposal's state through its own app's Yojana in Riddhi, and takes the user's decision. It does not read Dharma human data (see Data boundary).
 
 ## Data boundary
 
@@ -59,6 +62,6 @@ Vyasa builds the apps with virtual employees (it replaces Claude with OpenSpec a
 ## Not yet decided
 
 - Steps and environments of each workflow.
-- Where proposals and their per-team approvals are stored (Yojana tasks or a Dhi record).
+- How Vyasa learns the state of the human proposal in Dharma's Yojana without reading Dharma data (Dhi writes the state back to the Riddhi task?).
 - Which Yojana fields hold model, tokens and time for a product owner's report (reuse Riddhi's).
 - How each app gets its own product owner inside app `vyasa`: one role per app in the shared engineering division (needs `repo_work` in Chakra to pick the app's owner), or a division per app.
