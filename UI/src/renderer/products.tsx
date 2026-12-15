@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { useLanguage } from '@nikhilvijayakumar/prati';
 import { Alert, Box, Button, Card, CardContent, Chip, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { backend, hosted, useLoad } from './studio/api';
+import { ProductProposals } from './studio/ProductProposals';
 import { ProductReport } from './studio/ProductReport';
 import { ProductStart, type Approval } from './studio/ProductStart';
 
@@ -20,6 +21,7 @@ export function Products(): React.JSX.Element {
   }, []);
   const [failed, setFailed] = useState('');
   const [starting, setStarting] = useState<Product | null>(null);
+  const [proposing, setProposing] = useState<Product | null>(null);
   const [reporting, setReporting] = useState<Product | null>(null);
   const link = async (product: string, id: string): Promise<void> => {
     const repo = data?.repositories.find((r) => r.project_id === id);
@@ -47,10 +49,12 @@ export function Products(): React.JSX.Element {
         </TextField>
         <Button variant="contained" sx={{ mt: 2 }} disabled={!hosted() || !p.repository || !p.owner} onClick={() => setStarting(p)}>{t['product.startButton']}</Button>
         <Button sx={{ mt: 2, ml: 1 }} disabled={!hosted() || !p.repository} onClick={() => setReporting(p)}>{t['report.button']}</Button>
+        <Button sx={{ mt: 2, ml: 1 }} disabled={!hosted() || !p.repository} onClick={() => setProposing(p)}>{t['proposal.button']}</Button>
       </CardContent></Card>)}
     </Box>
     {starting?.repository && starting.owner && <ProductStart product={starting.key} name={starting.name} ownerId={starting.owner.id} ownerName={starting.owner.name} repository={starting.repository} approval={starting.approval}
       onClose={() => setStarting(null)} onDone={() => { setStarting(null); reload(); }} />}
+    {proposing?.repository && <ProductProposals name={proposing.name} repositoryId={proposing.repository.id} onClose={() => setProposing(null)} />}
     {reporting?.repository && <ProductReport name={reporting.name} repositoryId={reporting.repository.id} onClose={() => setReporting(null)} />}
   </Box>;
 }

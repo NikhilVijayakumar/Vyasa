@@ -19,3 +19,7 @@ assert.deepEqual(m.productOwners(owners, 'some-poc').map((o) => o.id), ['o2', 'o
 
 assert.deepEqual(m.standing([{ id: '1', status: 'done', review_status: 'approved' }, { id: '2', status: 'done', review_status: 'pending' }, { id: '3', status: 'doing' }, { id: '4', status: 'todo' }, { id: '5', status: 'blocked' }]),
   { completed: 2, pending: 2, blocked: 1, tested: 1 }, 'completed, pending, blocked and tested');
+
+const states = [['todo', ''], ['doing', ''], ['blocked', ''], ['waiting_on_human', ''], ['done', 'approved'], ['done', 'declined']].map(([status, output_ref]) => m.proposalState({ id: '1', status, output_ref }));
+assert.deepEqual(states, ['discussing', 'discussing', 'held', 'awaiting', 'approved', 'declined'], 'proposal states');
+assert.deepEqual(m.proposals([{ id: '1', status: 'todo', kind: 'proposal' }, { id: '2', status: 'todo', kind: 'work' }]).map((t) => t.id), ['1']);

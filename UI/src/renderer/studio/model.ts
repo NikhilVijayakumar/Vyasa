@@ -2,7 +2,7 @@
 
 export interface Employee { id: string; name: string; role_template_id: string; section?: string; role_name?: string }
 export interface Workflow { id: string; name: string; status: string; steps: { role: string; roleTemplateId: string }[] }
-export interface Task { id: string; status: string; review_status?: string }
+export interface Task { id: string; status: string; review_status?: string; kind?: string; title?: string; description?: string; output_ref?: string; blocker_reason?: string }
 export interface Run { duration_s: string; tokens: string }
 
 export const ASSESSMENT = 'Existing project assessment';
@@ -31,6 +31,17 @@ export function standing(tasks: Task[]): Standing {
   return { completed: done.length, pending: tasks.filter((t) => t.status !== 'done' && t.status !== 'blocked').length,
     blocked: tasks.filter((t) => t.status === 'blocked').length, tested: done.filter((t) => t.review_status === 'approved').length };
 }
+
+export type ProposalState = 'discussing' | 'held' | 'awaiting' | 'approved' | 'declined';
+export const DECISION = { approved: 'approved', declined: 'declined' } as const; // kept in the task's output_ref
+
+/** A feature proposal is a Yojana task of kind "proposal": todo/doing = AI teams discuss it, blocked = held, waiting_on_human = the AI director shared it with the person. */
+export function proposalState(task: Task): ProposalState {
+  if (task.status === 'done') return task.output_ref === DECISION.declined ? 'declined' : 'approved';
+  return task.status === 'waiting_on_human' ? 'awaiting' : task.status === 'blocked' ? 'held' : 'discussing';
+}
+
+export const proposals = (tasks: Task[]): Task[] => tasks.filter((t) => t.kind === 'proposal');
 
 /** What the AI employees spent, from the work log. A run that reported no number adds nothing. */
 export function spent(runs: Run[]): { seconds: number; tokens: number } {
