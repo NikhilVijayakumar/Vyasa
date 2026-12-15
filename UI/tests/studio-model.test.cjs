@@ -16,3 +16,6 @@ const owners = [{ id: 'o1', name: 'Gita', role_template_id: 'R1', section: 'Prod
   { id: 'o3', name: 'Ila', role_template_id: 'R3', section: 'Product', role_name: 'Dhi Product Owner' }, { id: 'e1', name: 'Asha', role_template_id: 'RT1', section: 'Engineering', role_name: 'Developer' }];
 assert.deepEqual(m.productOwners(owners, 'chakra').map((o) => o.id), ['o2', 'o3', 'o1'], 'the fitting product first, general last, engineers left out');
 assert.deepEqual(m.productOwners(owners, 'some-poc').map((o) => o.id), ['o2', 'o3', 'o1']);
+
+assert.deepEqual(m.standing([{ id: '1', status: 'done', review_status: 'approved' }, { id: '2', status: 'done', review_status: 'pending' }, { id: '3', status: 'doing' }, { id: '4', status: 'todo' }, { id: '5', status: 'blocked' }]),
+  { completed: 2, pending: 2, blocked: 1, tested: 1 }, 'completed, pending, blocked and tested');

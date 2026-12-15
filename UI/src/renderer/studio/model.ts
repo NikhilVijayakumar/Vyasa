@@ -2,7 +2,7 @@
 
 export interface Employee { id: string; name: string; role_template_id: string; section?: string; role_name?: string }
 export interface Workflow { id: string; name: string; status: string; steps: { role: string; roleTemplateId: string }[] }
-export interface Task { id: string; status: string }
+export interface Task { id: string; status: string; review_status?: string }
 export interface Run { duration_s: string; tokens: string }
 
 export const ASSESSMENT = 'Existing project assessment';
@@ -21,6 +21,15 @@ export interface Progress { done: number; total: number; blocked: number; percen
 export function progress(tasks: Task[]): Progress {
   const done = tasks.filter((t) => t.status === 'done').length;
   return { done, total: tasks.length, blocked: tasks.filter((t) => t.status === 'blocked').length, percent: tasks.length ? Math.round((done * 100) / tasks.length) : 0 };
+}
+
+export interface Standing { completed: number; pending: number; blocked: number; tested: number }
+
+/** What a product owner reports: completed, pending (not done, not blocked), blocked, and tested (done and approved in review). */
+export function standing(tasks: Task[]): Standing {
+  const done = tasks.filter((t) => t.status === 'done');
+  return { completed: done.length, pending: tasks.filter((t) => t.status !== 'done' && t.status !== 'blocked').length,
+    blocked: tasks.filter((t) => t.status === 'blocked').length, tested: done.filter((t) => t.review_status === 'approved').length };
 }
 
 /** What the AI employees spent, from the work log. A run that reported no number adds nothing. */
