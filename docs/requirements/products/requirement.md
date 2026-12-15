@@ -28,9 +28,10 @@ Later starts reuse the approval; a changed framework or stack asks again.
 ## Dedicated product owner (in Samanvaya)
 
 One AI employee per product, in the product's own division, created in Samanvaya (seed script in Chakra, as for Dhi, edited afterwards in Samanvaya). Not the entertainment product owner: different company, different work (development). The product owner:
-- talks to Dhi and the Operations team on everything;
-- reports what is **completed, pending and tested**, and the hours;
-- receives work from Dhi with definite hours (later; until then work is started directly).
+- talks to Dhi and the Operations team on everything, AI to AI;
+- reports through **Yojana**, the same way Riddhi does: per task the **model used, tokens burned and time**, plus what is completed, pending and tested. Hours alone say nothing about AI work;
+- receives work from Dhi with definite budgets (later; until then work is started directly);
+- **proposes features** (see below).
 
 The general product owner covers workspace repositories.
 
@@ -40,7 +41,16 @@ Design improvement, product development, performance improvement, security impro
 
 ## Operations team in the work
 
-Operations can **hold** work (with a reason), **escalate** it to a director in Dhi, and flag blockers. Recorded on the studio task, not in Vyasa (Vyasa has no project management).
+Dhi's Operations team is **AI employees**. There are no hold or escalate buttons in Vyasa: holding, escalating and flagging blockers happen between the AI employees (Dhi and the product owner), recorded on the Yojana task. Vyasa shows the result, read-only.
+
+## Feature proposals (the human approves last)
+
+1. The product owner studies the app and **proposes related features to the Dhi team**.
+2. Dhi reviews them and discusses with the technical and other teams.
+3. When every team has approved, the **Operations team proposes the feature to the user**.
+4. The user approves or declines. Only then does development start.
+
+Vyasa shows the proposal and its state, and takes the user's approval at step 4. Nothing reaches the user before step 3 is complete.
 
 ## Data boundary
 
@@ -49,5 +59,6 @@ Vyasa builds the apps with virtual employees (it replaces Claude with OpenSpec a
 ## Not yet decided
 
 - Steps and environments of each workflow.
-- Hold and escalation states: new task statuses in Chakra, or notes only.
+- Where proposals and their per-team approvals are stored (Yojana tasks or a Dhi record).
+- Which Yojana fields hold model, tokens and time for a product owner's report (reuse Riddhi's).
 - How each app gets its own product owner inside app `vyasa`: one role per app in the shared engineering division (needs `repo_work` in Chakra to pick the app's owner), or a division per app.
