@@ -6,7 +6,7 @@ import { Desktop } from './desktop';
 
 const translations = { en: {
   'app.title': 'Vyasa', 'app.tagline': 'Workspace intelligence',
-  'nav.workspaces': 'Workspaces', 'nav.work': 'Work', 'nav.apps': 'Apps', 'nav.analysis': 'Analysis', 'nav.usage': 'Usage analysis', 'nav.technologies': 'Technologies', 'nav.spec': 'Spec-driven', 'nav.tokens': 'Token usage', 'nav.settings': 'Settings',
+  'nav.products': 'Products', 'nav.workspaces': 'Workspaces', 'nav.work': 'Work', 'nav.apps': 'Apps', 'nav.analysis': 'Analysis', 'nav.usage': 'Usage analysis', 'nav.technologies': 'Technologies', 'nav.spec': 'Spec-driven', 'nav.tokens': 'Token usage', 'nav.settings': 'Settings',
   'analysis.usageTitle': 'Usage analysis', 'analysis.refresh': 'Refresh usage', 'analysis.refreshing': 'Reading agent logs…', 'analysis.refreshed': 'Last refreshed', 'analysis.neverRefreshed': 'Usage has not been read yet.',
   'analysis.neverRefreshedHelp': 'Usage has not been read yet. Refresh reads the local logs of Claude Code, Codex and OpenCode.', 'analysis.costNote': 'Cost is an estimate, not billing.',
   'analysis.unsupported': 'This backend does not provide usage analysis. Update the Vyasa backend.', 'analysis.noMatch': 'No usage matches these filters.', 'analysis.first200': 'Showing the first 200 rows.',
@@ -68,6 +68,8 @@ const translations = { en: {
   'settings.source.installed': 'found automatically in the install folder', 'settings.source.environment': 'found automatically (development build)',
   'settings.source.chosen': 'chosen by you', 'settings.source.none': 'nothing found: choose the CLI',
   'settings.uiVersion': 'UI version', 'settings.pending': 'Not available',
+  'nav.products.title': 'Products', 'nav.products.about': 'The products of the company, each with its own product owner. A workspace repository that is not a product takes the general owner.',
+  'products.none': 'No company lists Vyasa yet. Products come from the company in Dhi; workspaces still work.', 'products.general': 'General product owner', 'products.owner': 'Product owner', 'products.noOwner': 'none yet', 'products.repository': 'Repository', 'products.repositoryHelp': 'Pick the repository this product is built in.',
   'nav.workspaces.title': 'Workspaces', 'nav.workspaces.about': 'The folders Vyasa looks in for projects. Add a folder, scan it, then open a project.',
   'common.create': 'Create', 'common.refresh': 'Refresh',
   'repo.title': 'Work on this repository', 'repo.start': 'Start work', 'repo.new': 'New repository', 'repo.needsChakra': 'Teams and work are available when Vyasa runs inside Chakra.',
