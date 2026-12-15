@@ -64,7 +64,7 @@ Create and move proposals with Chakra's studio ops, in the product's Yojana proj
 | Step | Op | Record |
 |---|---|---|
 | Product owner drafts and passes it on | `studio.taskAdd` | `title`, `description` (up to 2000 characters), `kind: "proposal"`, `assignee_id` = the Operations employee |
-| Operations and the teams discuss | `studio.taskUpdate` | `status: "doing"`; discussion notes go in the task's comments or `output_ref` is left empty |
+| Operations and the teams discuss | `studio.taskUpdate` | `status: "doing"`; keep `output_ref` empty until the person decides |
 | Held by an AI employee | `studio.taskUpdate` | `status: "blocked"`, `blocker_kind: "other"`, `blocker_reason` (shown to the person) |
 | AI director shares it with the person | `studio.taskUpdate` | `status: "waiting_on_human"`; Dhi also writes the human proposal into Dharma's Yojana |
 | The person decides (Vyasa) | `studio.taskUpdate` | `status: "done"`, `output_ref: "approved"` or `"declined"` |
