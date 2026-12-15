@@ -1,6 +1,6 @@
 /** Shapes what Chakra's studio returns into what the repository page shows. Pure functions. */
 
-export interface Employee { id: string; name: string; role_template_id: string }
+export interface Employee { id: string; name: string; role_template_id: string; section?: string; role_name?: string }
 export interface Workflow { id: string; name: string; status: string; steps: { role: string; roleTemplateId: string }[] }
 export interface Task { id: string; status: string }
 export interface Run { duration_s: string; tokens: string }
@@ -33,4 +33,16 @@ export function duration(seconds: number): string {
   const minutes = Math.round(seconds / 60);
   if (seconds < 60) return `${seconds}s`;
   return minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+}
+
+export const GENERAL_OWNER = 'General';
+
+export interface Owner { id: string; name: string; product: string }
+
+/** The dedicated product owners (section "Product"), each for one app, with the one that fits the repository name first. */
+export function productOwners(people: Employee[], repository: string): Owner[] {
+  const key = (text: string): string => text.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const owners = people.filter((p) => p.section === 'Product').map((p) => ({ id: p.id, name: p.name, product: (p.role_name ?? '').replace(/ Product Owner$/, '') }));
+  const fits = (o: Owner): number => (key(o.product) === key(repository) ? 0 : o.product === GENERAL_OWNER ? 2 : 1);
+  return owners.sort((a, b) => fits(a) - fits(b) || a.product.localeCompare(b.product));
 }

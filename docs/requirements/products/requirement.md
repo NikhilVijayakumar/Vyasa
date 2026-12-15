@@ -1,0 +1,53 @@
+# Products in Vyasa (draft, not grilled)
+
+Decided with the owner on 2026-12-15. Vyasa moves from workspaces to products. Delivery flow: [delivery-workflow](../delivery-workflow/requirement.md). Company and division data live in Dhi; employees, roles and workflows live in Samanvaya (Riddhi studio).
+
+## Company
+
+Vyasa and every internal tool and product belong to **Software Solution** (Dhi company `CO002`, its `apps` list). Entertainment is the other company. **Dhi's Operations team is shared by both companies.** It is not a Vyasa team; Vyasa reads it from Dhi, read-only.
+
+## Product and workspace
+
+| | Product | Workspace repository |
+|---|---|---|
+| What | An internal tool or product of the company (the "client project") | A proof of concept or other code with no client |
+| Owner | Its own **dedicated product owner** | The general product owner |
+| Focus | Primary: the landing page of Vyasa | Supporting: workspaces stay as the way to develop more |
+
+Both are supported. A product starts directly from Vyasa: select the repository, start the product.
+
+## First start needs human approval
+
+The first time a repository is started as a product, the person approves:
+1. the **repository** (path, remote);
+2. the **framework and stacks**, detected from `package.json` and `pyproject.toml` (existing detection, see `team.py` and `stacks.json`);
+3. the **employees assigned**, chosen from the stacks.
+
+Later starts reuse the approval; a changed framework or stack asks again.
+
+## Dedicated product owner (in Samanvaya)
+
+One AI employee per product, in the product's own division, created in Samanvaya (seed script in Chakra, as for Dhi, edited afterwards in Samanvaya). Not the entertainment product owner: different company, different work (development). The product owner:
+- talks to Dhi and the Operations team on everything;
+- reports what is **completed, pending and tested**, and the hours;
+- receives work from Dhi with definite hours (later; until then work is started directly).
+
+The general product owner covers workspace repositories.
+
+## Workflows (one per kind, each with its own list of environments and reason)
+
+Design improvement, product development, performance improvement, security improvement, code improvement, prototype. Each is a Samanvaya workflow with its own stages, roles and **environments** (where it runs and what it may touch, for example prototype: HTML in a scratch folder, no production code), and the reason it exists. The exact steps and environments per workflow are to be agreed before they are seeded.
+
+## Operations team in the work
+
+Operations can **hold** work (with a reason), **escalate** it to a director in Dhi, and flag blockers. Recorded on the studio task, not in Vyasa (Vyasa has no project management).
+
+## Data boundary
+
+Vyasa builds the apps with virtual employees (it replaces Claude with OpenSpec and OKF). It reads and writes only the Software Solution studio data: the Riddhi rows of app `vyasa`, plus Dhi's company, division and Operations data (read-only). It never reads Dharma human data, Karma, or the entertainment Riddhi data (kathasutra, chitrakathasutra, naradasutra, vani). All development employees stay under app `vyasa`; the other tools get no studio of their own.
+
+## Not yet decided
+
+- Steps and environments of each workflow.
+- Hold and escalation states: new task statuses in Chakra, or notes only.
+- How each app gets its own product owner inside app `vyasa`: one role per app in the shared engineering division (needs `repo_work` in Chakra to pick the app's owner), or a division per app.

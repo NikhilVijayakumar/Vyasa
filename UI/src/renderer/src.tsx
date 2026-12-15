@@ -74,6 +74,7 @@ const translations = { en: {
   'repo.framework': 'This is the {name} framework. Its steward team works on it.', 'repo.addedByYou': 'Added by you', 'repo.noStack': 'No stack recognised. Add one.', 'repo.addStack': 'Add stack', 'repo.team': 'Team for {stack}',
   'repo.progress': '{done} of {total} tasks done, {blocked} blocked', 'repo.progressLabel': 'Progress', 'repo.noWork': 'No work started yet.',
   'repo.aiTime': 'AI time', 'repo.aiTokens': 'AI tokens', 'repo.yourTime': 'Your time on this page', 'repo.reviewTime': 'Your review time', 'repo.notTracked': 'Not tracked yet',
+  'repo.owner': 'Product owner', 'repo.ownerHelp': 'Leads the work on this repository and reports what is done, pending and tested. A repository that is not a product takes the general owner.',
   'repo.workflow': 'Workflow', 'repo.workTitle': 'What is this piece of work', 'repo.workDetail': 'Details and how you will know it is done',
   'repo.startHelp': 'This creates the tasks for the AI team. They are not run from here yet.', 'repo.name': 'Repository name', 'repo.stacks': 'Stacks',
   'repo.newHelp': 'Creates a folder with a README and an empty git repository, then offers a scan. Open it and press Start work to build the rest.',

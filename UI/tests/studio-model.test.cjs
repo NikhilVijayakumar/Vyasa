@@ -11,3 +11,8 @@ assert.deepEqual(m.progress([]), { done: 0, total: 0, blocked: 0, percent: 0 });
 assert.deepEqual(m.spent([{ duration_s: '12.5', tokens: '100' }, { duration_s: '', tokens: '' }]), { seconds: 13, tokens: 100 });
 assert.deepEqual([m.duration(5), m.duration(600), m.duration(3720)], ['5s', '10m', '1h 2m']);
 console.log('studio model tests passed');
+
+const owners = [{ id: 'o1', name: 'Gita', role_template_id: 'R1', section: 'Product', role_name: 'General Product Owner' }, { id: 'o2', name: 'Hari', role_template_id: 'R2', section: 'Product', role_name: 'Chakra Product Owner' },
+  { id: 'o3', name: 'Ila', role_template_id: 'R3', section: 'Product', role_name: 'Dhi Product Owner' }, { id: 'e1', name: 'Asha', role_template_id: 'RT1', section: 'Engineering', role_name: 'Developer' }];
+assert.deepEqual(m.productOwners(owners, 'chakra').map((o) => o.id), ['o2', 'o3', 'o1'], 'the fitting product first, general last, engineers left out');
+assert.deepEqual(m.productOwners(owners, 'some-poc').map((o) => o.id), ['o2', 'o3', 'o1']);
