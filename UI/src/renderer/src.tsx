@@ -70,6 +70,7 @@ const translations = { en: {
   'settings.uiVersion': 'UI version', 'settings.pending': 'Not available',
   'nav.products.title': 'Products', 'nav.products.about': 'The products of the company, each with its own product owner. A workspace repository that is not a product takes the general owner.',
   'products.none': 'No company lists Vyasa yet. Products come from the company in Dhi; workspaces still work.', 'products.general': 'General product owner', 'products.owner': 'Product owner', 'products.noOwner': 'none yet', 'products.repository': 'Repository', 'products.repositoryHelp': 'Pick the repository this product is built in.',
+  'product.startButton': 'Start product', 'product.start': 'Start {name}', 'product.approveHelp': 'First start: approve the repository, its framework and the employees who will work on it. You are asked again if the stacks change.', 'product.repository': 'Repository', 'product.framework': 'Framework and stacks', 'product.employees': 'Employees', 'product.noTeam': 'no team in Samanvaya yet', 'product.approve': 'Approve', 'product.approved': 'Repository, framework and employees are approved.',
   'nav.workspaces.title': 'Workspaces', 'nav.workspaces.about': 'The folders Vyasa looks in for projects. Add a folder, scan it, then open a project.',
   'common.create': 'Create', 'common.refresh': 'Refresh',
   'repo.title': 'Work on this repository', 'repo.start': 'Start work', 'repo.new': 'New repository', 'repo.needsChakra': 'Teams and work are available when Vyasa runs inside Chakra.',

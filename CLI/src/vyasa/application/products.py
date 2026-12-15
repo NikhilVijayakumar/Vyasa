@@ -75,8 +75,8 @@ def listing(environ: Mapping[str, str]) -> dict:
     firm = company(environ)
     if firm is None:
         return {"company": None, "products": [], "generalOwner": None}
-    people, links = owners(environ), delivery._read(environ)["products"]  # noqa: SLF001
-    products = [{"key": a, "name": a.title(), "owner": people.get(a), "repository": links.get(a)} for a in firm["apps"]]
+    people, saved = owners(environ), delivery._read(environ)  # noqa: SLF001
+    products = [{"key": a, "name": a.title(), "owner": people.get(a), "repository": saved["products"].get(a), "approval": saved["approvals"].get(a)} for a in firm["apps"]]
     return {"company": {"id": firm["id"], "name": firm["name"]}, "products": products, "generalOwner": people.get(_key(GENERAL))}
 
 
@@ -90,3 +90,22 @@ def link(environ: Mapping[str, str], product: str, project_id: str, name: str) -
     saved["products"][product] = {"id": project_id, "name": name}
     delivery._write(environ, saved)  # noqa: SLF001
     return {"repository": saved["products"][product]}
+
+
+def approve(environ: Mapping[str, str], product: str, project_id: str, stacks: list[str], employees: list[str], user: str) -> dict:
+    """The person's approval of a product's repository, framework and employees. Asked again when the repository or stacks change."""
+    firm = company(environ)
+    if firm is None or product not in firm["apps"]:
+        raise IndexStoreError(INVALID_INPUT, "not a product of the company")
+    if _links_to(environ, product) != project_id:
+        raise IndexStoreError(INVALID_INPUT, "link the repository to the product first")
+    if not user or len(user) > 80:
+        raise IndexStoreError(INVALID_INPUT, "approval needs a user")
+    saved = delivery._read(environ)  # noqa: SLF001
+    saved["approvals"][product] = {"id": project_id, "stacks": sorted(stacks), "employees": sorted(employees), "by": user}
+    delivery._write(environ, saved)  # noqa: SLF001
+    return {"approval": saved["approvals"][product]}
+
+
+def _links_to(environ: Mapping[str, str], product: str) -> str:
+    return (delivery._read(environ)["products"].get(product) or {}).get("id", "")  # noqa: SLF001

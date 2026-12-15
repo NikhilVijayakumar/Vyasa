@@ -1,12 +1,13 @@
 // The landing page: the products of the company (the apps Dhi lists), each with its own product owner and its repository.
 import React, { useState } from 'react';
 import { useLanguage } from '@nikhilvijayakumar/prati';
-import { Alert, Box, Card, CardContent, Chip, MenuItem, Stack, TextField, Typography } from '@mui/material';
-import { backend, useLoad } from './studio/api';
+import { Alert, Box, Button, Card, CardContent, Chip, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { backend, hosted, useLoad } from './studio/api';
+import { ProductStart, type Approval } from './studio/ProductStart';
 
 interface Owner { id: string; name: string }
 interface Repository { id: string; name: string }
-interface Product { key: string; name: string; owner: Owner | null; repository: Repository | null }
+interface Product { key: string; name: string; owner: Owner | null; repository: Repository | null; approval: Approval | null }
 interface Listing { company: { id: string; name: string } | null; products: Product[]; generalOwner: Owner | null }
 interface Found { schema_version: string; data: { projects: { project_id: string; display_name: string }[] } }
 
@@ -17,6 +18,7 @@ export function Products(): React.JSX.Element {
     return { list, repositories: found.data.projects };
   }, []);
   const [failed, setFailed] = useState('');
+  const [starting, setStarting] = useState<Product | null>(null);
   const link = async (product: string, id: string): Promise<void> => {
     const repo = data?.repositories.find((r) => r.project_id === id);
     if (!repo) return;
@@ -41,7 +43,10 @@ export function Products(): React.JSX.Element {
           {p.repository && !data?.repositories.some((r) => r.project_id === p.repository!.id) && <MenuItem value={p.repository.id}>{p.repository.name}</MenuItem>}
           {data?.repositories.map((r) => <MenuItem key={r.project_id} value={r.project_id}>{r.display_name}</MenuItem>)}
         </TextField>
+        <Button variant="contained" sx={{ mt: 2 }} disabled={!hosted() || !p.repository || !p.owner} onClick={() => setStarting(p)}>{t['product.startButton']}</Button>
       </CardContent></Card>)}
     </Box>
+    {starting?.repository && starting.owner && <ProductStart product={starting.key} name={starting.name} ownerId={starting.owner.id} ownerName={starting.owner.name} repository={starting.repository} approval={starting.approval}
+      onClose={() => setStarting(null)} onDone={() => { setStarting(null); reload(); }} />}
   </Box>;
 }

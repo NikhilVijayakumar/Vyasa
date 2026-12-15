@@ -41,6 +41,11 @@ class Products(unittest.TestCase):
             self.assertEqual(products.listing(env)["products"][0]["repository"], {"id": "p1", "name": "Chakra"})
             with self.assertRaises(IndexStoreError):
                 products.link(env, "entertainment", "p1", "x")
+            with self.assertRaises(IndexStoreError):  # the repository must be the linked one
+                products.approve(env, "chakra", "other", ["Python CLI"], ["Ada"], "LOCAL")
+            products.approve(env, "chakra", "p1", ["Python CLI", "Agent backend"], ["Ada"], "LOCAL")
+            self.assertEqual(products.listing(env)["products"][0]["approval"], {"id": "p1", "stacks": ["Agent backend", "Python CLI"], "employees": ["Ada"], "by": "LOCAL"})
+            self.assertEqual(products.listing(env)["products"][0]["repository"]["id"], "p1")
 
     def test_no_dhi_means_no_products(self):
         with tempfile.TemporaryDirectory() as tmp:

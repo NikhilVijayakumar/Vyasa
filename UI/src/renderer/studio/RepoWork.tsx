@@ -6,10 +6,10 @@ import {
 import { backend, currentUser, hosted, studio, useLoad } from './api';
 import { ASSESSMENT, STACKS, duration, productOwners, progress, spent, teamOf, type Employee, type Run, type Task, type Workflow } from './model';
 
-interface View { path: string; stacks: { stack: string; source: string; evidence: string[] }[]; removed: string[]; isFramework: string | null; studioProject: string; seconds: number }
+export interface View { path: string; stacks: { stack: string; source: string; evidence: string[] }[]; removed: string[]; isFramework: string | null; studioProject: string; seconds: number }
 const TICK = 15; // seconds
 
-async function loadRepository(id: string) {
+export async function loadRepository(id: string) {
   const user = await currentUser();
   const view = await backend<View>('vyasa:delivery-view', { id, user });
   const none = { user, view, workflows: [] as Workflow[], people: [] as Employee[], divisionId: '', tasks: [] as Task[], runs: [] as Run[] };

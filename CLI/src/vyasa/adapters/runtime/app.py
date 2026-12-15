@@ -76,6 +76,7 @@ def create_app(environ: Mapping[str, str] | None = None, name: str = "vyasa") ->
     action("delivery.add_time", lambda p: delivery.add_time(env, p["project_id"], p["user"], p["seconds"]), required=("project_id", "user", "seconds"))
     action("product.list", lambda p: products.listing(env))
     action("product.link", lambda p: products.link(env, p["product"], p["project_id"], p["name"]), required=("product", "project_id", "name"))
+    action("product.approve", lambda p: products.approve(env, p["product"], p["project_id"], p["stacks"], p["employees"], p["user"]), required=("product", "project_id", "stacks", "employees", "user"))
     action("delivery.create_repository", lambda p: delivery.create_repository(env, p["root"], p["name"], p["stacks"]), required=("root", "name", "stacks"))
     action("project.dependencies", lambda p: operations.project_dependencies(env, p["project_id"]), required=("project_id",))
     action("project.context", lambda p: operations.project_context(env, p["project_id"]), required=("project_id",))
