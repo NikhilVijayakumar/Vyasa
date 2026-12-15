@@ -10,6 +10,9 @@ assert.deepEqual(m.progress([{ status: 'done' }, { status: 'todo' }, { status: '
 assert.deepEqual(m.progress([]), { done: 0, total: 0, blocked: 0, percent: 0 });
 assert.deepEqual(m.spent([{ duration_s: '12.5', tokens: '100' }, { duration_s: '', tokens: '' }]), { seconds: 13, tokens: 100 });
 assert.deepEqual([m.duration(5), m.duration(600), m.duration(3720)], ['5s', '10m', '1h 2m']);
+const ts = [{ id: 'a', status: 'done', depends_on: '' }, { id: 'b', status: 'todo', depends_on: 'a' }, { id: 'c', status: 'todo', depends_on: 'a;b' }, { id: 'd', status: 'blocked', depends_on: '' }];
+assert.deepEqual(ts.map((k) => m.runnable(k, ts)), [false, true, false, false], 'ready only when todo and every dependency is done');
+assert.deepEqual(['plan_x', 'qa_check', 'audit_report', 'fix', 'write', undefined].map((k) => m.groupOf(k)), ['plan', 'qa', 'audit', 'audit', 'work', 'work']);
 console.log('studio model tests passed');
 
 const owners = [{ id: 'o1', name: 'Gita', role_template_id: 'R1', section: 'Product', role_name: 'General Product Owner' }, { id: 'o2', name: 'Hari', role_template_id: 'R2', section: 'Product', role_name: 'Chakra Product Owner' },
