@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useLanguage } from '@nikhilvijayakumar/prati';
 import { Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { backend, studio, useLoad } from './api';
-import { ASSESSMENT, teamOf } from './model';
+import { ASSESSMENT, STACKS, teamOf } from './model';
 import { loadRepository } from './RepoWork';
 
 export interface Approval { id: string; stacks: string[]; employees: string[]; by: string }
@@ -11,7 +11,7 @@ interface Props { product: string; name: string; ownerId: string; ownerName: str
 /** Start a product. The first time (or when the repository's stacks change) the person approves the repository, framework and employees. */
 export function ProductStart({ product, name, ownerId, ownerName, repository, approval, onClose, onDone }: Props): React.JSX.Element {
   const { literal: t } = useLanguage();
-  const { data, error, loading } = useLoad(() => loadRepository(repository.id), [repository.id]);
+  const { data, error, loading, reload } = useLoad(() => loadRepository(repository.id), [repository.id]);
   const [workflowId, setWorkflowId] = useState('');
   const [title, setTitle] = useState('');
   const [detail, setDetail] = useState('');
@@ -28,6 +28,11 @@ export function ProductStart({ product, name, ownerId, ownerName, repository, ap
   const suggested = data?.workflows.find((w) => w.name === view?.stacks[0]?.stack) ?? data?.workflows.find((w) => w.name === ASSESSMENT) ?? data?.workflows[0];
   const chosen = workflowId || suggested?.id || '';
 
+  const correct = async (change: { add?: string[]; remove?: string[] }): Promise<void> => {
+    if (!data) return;
+    setFailed('');
+    try { await backend('vyasa:delivery-view', { id: repository.id, user: data.user, ...change }); reload(); } catch (e) { setFailed((e as Error).message); }
+  };
   const approve = async (): Promise<void> => {
     if (!data || !view) return;
     setBusy(true); setFailed('');
@@ -57,7 +62,13 @@ export function ProductStart({ product, name, ownerId, ownerName, repository, ap
           <Box><Typography variant="body2" fontWeight={600}>{t['product.repository']}</Typography><Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{repository.name} · {view.path}</Typography></Box>
           <Box><Typography variant="body2" fontWeight={600}>{t['product.framework']}</Typography>
             {view.isFramework && <Typography variant="body2">{t['repo.framework'].replace('{name}', view.isFramework)}</Typography>}
-            <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">{stacks.map((s) => <Chip key={s} label={s} />)}{!stacks.length && <Typography variant="body2" color="warning.main">{t['repo.noStack']}</Typography>}</Stack></Box>
+            <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" alignItems="center">
+              {stacks.map((s) => <Chip key={s} label={s} onDelete={view.isFramework ? undefined : () => void correct({ remove: [s] })} />)}
+              {!stacks.length && <Typography variant="body2" color="warning.main">{t['repo.noStack']}</Typography>}
+              {!view.isFramework && <TextField select size="small" label={t['repo.addStack']} value="" sx={{ minWidth: 200 }} onChange={(e) => void correct({ add: [e.target.value] })}>
+                {STACKS.filter((s) => !stacks.includes(s)).map((s) => <MenuItem key={s} value={s}>{s}</MenuItem>)}
+              </TextField>}
+            </Stack></Box>
           <Box><Typography variant="body2" fontWeight={600}>{t['product.employees']}</Typography>
             <Typography variant="body2">{t['products.owner']}: {ownerName}</Typography>
             {crews.map((c) => <Typography key={c.stack} variant="body2" color="text.secondary">{c.stack}: {c.team.map((m) => `${m.name} (${m.role})`).join(' · ') || t['product.noTeam']}</Typography>)}</Box>
