@@ -53,7 +53,7 @@ AI work is tracked in Riddhi's Yojana; human work in Dharma's Yojana. A proposal
 4. **The AI director decides whether to share it with the human user.** Declined proposals never reach the user.
 5. The user approves or declines. Only then does development start.
 
-Vyasa tracks each proposal's state through its own app's Yojana in Riddhi, and takes the user's decision. It does not read Dharma human data (see Data boundary).
+Vyasa only writes its request to its own app's Yojana in Riddhi and reads the answer there. **Dhi reads the request, writes the human proposal into Dharma's Yojana, and writes the approval or decline back onto the Riddhi task.** Vyasa never reads or writes Dharma (see Data boundary).
 
 ## Data boundary
 
@@ -62,6 +62,5 @@ Vyasa builds the apps with virtual employees (it replaces Claude with OpenSpec a
 ## Not yet decided
 
 - Steps and environments of each workflow.
-- How Vyasa learns the state of the human proposal in Dharma's Yojana without reading Dharma data (Dhi writes the state back to the Riddhi task?).
 - Which Yojana fields hold model, tokens and time for a product owner's report (reuse Riddhi's).
 - How each app gets its own product owner inside app `vyasa`: one role per app in the shared engineering division (needs `repo_work` in Chakra to pick the app's owner), or a division per app.
