@@ -231,9 +231,15 @@ def main(argv: Sequence[str] | None = None, environ: Mapping[str, str] | None = 
     conform_parser = commands.add_parser("conform", help="check a repository against the conformance rules of its frameworks")
     conform_parser.add_argument("path")
     conform_parser.add_argument("--framework", action="append", required=True, help="framework folder holding conformance/rules.json")
-    principles_parser = commands.add_parser("principles", help="audit a repository against the principles you have locked")
+    principles_parser = commands.add_parser("principles", help="audit a repository against the guideline versions that bind it")
     principles_parser.add_argument("path")
     principles_parser.add_argument("--aspect", default="", help="one aspect; without it, all")
+    submit_parser = commands.add_parser("guideline-submit", help="publish a new guideline version from JSON on standard input")
+    submit_parser.add_argument("project_id")
+    submit_parser.add_argument("aspect")
+    show_parser = commands.add_parser("guideline-show", help="the latest version of a guideline, as JSON")
+    show_parser.add_argument("project_id")
+    show_parser.add_argument("aspect")
     graph_parser = commands.add_parser("graph", help="the import graph of a repository: cycles, central files and what a change can affect")
     graph_parser.add_argument("path")
     graph_parser.add_argument("--impact", action="append", default=[], help="a source file (relative to the repository) whose dependents to list")
@@ -384,6 +390,23 @@ def main(argv: Sequence[str] | None = None, environ: Mapping[str, str] | None = 
         out.write(json.dumps(report) + "\n")
         failed = any(p["status"] == "fail" for r in report["results"] for p in r["principles"])
         return PARTIAL if failed or report["skipped"] or report["truncated"] else OK
+    if args.command == "guideline-submit":
+        try:
+            principles.submit(os.environ if environ is None else environ, args.project_id, args.aspect, json.loads(sys.stdin.read()))
+        except (IndexStoreError, ValueError) as error:
+            code = error.code if isinstance(error, IndexStoreError) else INVALID_INPUT
+            out.write(json.dumps({"error": {"code": code, "message": str(error).split(": ", 1)[-1]}}) + "\n")
+            return INDEX
+        out.write(json.dumps({"saved": True}) + "\n")
+        return OK
+    if args.command == "guideline-show":
+        try:
+            report = principles.get(os.environ if environ is None else environ, args.project_id, args.aspect)
+        except IndexStoreError as error:
+            out.write(json.dumps({"error": {"code": error.code, "message": str(error).split(": ", 1)[-1]}}) + "\n")
+            return INDEX
+        out.write(json.dumps(report) + "\n")
+        return OK
     if args.command == "graph":
         try:
             report = codegraph.report(args.path, args.impact)

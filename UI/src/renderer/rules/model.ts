@@ -100,6 +100,20 @@ export function agentLine(launcher: string, runId: string, kind: 'evaluate' | 'a
   return `Run ${exe} rule task ${runId} to read your task, ${what} as it says, then hand your answer back with ${exe} rule submit ${runId} (JSON on standard input). Write no files in this folder.`;
 }
 
+/** What an agent is told to chat as a guideline's lead: a change is published only when both agree. */
+export function chatLine(launcher: string, lead: string, scope: string, aspect: string): string {
+  const exe = quote(launcher);
+  return `You are Vyasa's ${lead}. Read the guideline with ${exe} guideline-show ${scope} ${aspect} , then discuss with me what I want to change. Say plainly when you disagree and why. Only when you agree with a change and I say yes, publish the new version with ${exe} guideline-submit ${scope} ${aspect} , as JSON on standard input: {"intent": "...", "principles": [{"text": "...", "check": "code|graph|judgement", "rule": "", "partly": false}], "good": "...", "bad": "..."}, keeping every principle we did not change. Write no files in this folder.`;
+}
+
+/** The lead who owns a guideline. */
+export function leadOf(scope: string, aspect: string): string {
+  const frameworks: Record<string, string> = { prati: 'Prati Lead', astra: 'Astra Lead', amsha: 'Amsha Lead', 'adhara-sutra': 'AdharaSutra Lead', python: 'Python Lead', typescript: 'TypeScript Lead' };
+  if (aspect === 'security' || aspect.startsWith('build')) return 'Security Lead';
+  if (frameworks[scope]) return frameworks[scope];
+  return ['design', 'theme-and-color', 'spacing-and-placement', 'components', 'localization', 'design-direction'].includes(aspect) ? 'Design Lead' : 'Software Architect';
+}
+
 export interface Coverage { repositories: number; skipped: number; judged: number; pass: number; fail: number; unknown: number; stale: number; outdated: number; notRun: number; applied: number | null }
 /** How far a rule has been verified: judged = submitted, not stale and not outdated; `applied` is the share of judged repositories that pass, or null when none is decided. */
 export function coverage(ruleId: string, results: RuleResult[]): Coverage {

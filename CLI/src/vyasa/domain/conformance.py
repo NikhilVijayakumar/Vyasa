@@ -30,8 +30,7 @@ def validate_rules(data: object) -> list[dict]:
             if kind not in KINDS or severity not in SEVERITIES:
                 raise ValueError(f"unknown kind or severity in rule {rule['id']}")
             item = {"framework": str(framework), "rule": str(rule["id"]), "kind": kind, "severity": severity,
-                    "title": str(rule["title"]), "recommendation": str(rule["recommendation"]), "aspect": str(rule.get("aspect", "")),
-                    "principle": int(rule.get("principle", 0)), "partial": bool(rule.get("partial", False))}
+                    "title": str(rule["title"]), "recommendation": str(rule["recommendation"]), "aspect": str(rule.get("aspect", ""))}
             if kind == "forbid-import":
                 item["from"] = [glob_regex(glob) for glob in rule["from"]]
                 item["to"] = [glob_regex(glob) for glob in rule["to"]]
@@ -64,7 +63,7 @@ def matches(rule: dict, path: str, roots=()) -> bool:
 
 
 def _finding(rule: dict, location: str, evidence: str) -> dict:
-    keys = ("framework", "rule", "severity", "title", "recommendation", "aspect", "principle")
+    keys = ("framework", "rule", "severity", "title", "recommendation", "aspect")
     return {**{key: rule[key] for key in keys}, "location": location, "evidence": evidence[:200]}
 
 

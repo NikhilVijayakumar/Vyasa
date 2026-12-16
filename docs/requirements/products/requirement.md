@@ -48,13 +48,13 @@ Dhi's Operations team is **AI employees**. There are no hold or escalate buttons
 **Vyasa raises a proposal and shows its state. It holds nothing about a person.** Dhi handles every human step with its own handover protocol (decided 2026-12-16).
 
 1. The product owner drafts it, the product team reviews it, and the product owner says share or drop (`Feature proposal`).
-2. Dhi's scheduler raises a shared one as a task of kind `proposal` in the product's Yojana project (Riddhi) and starts `Product proposal review`.
+2. Sharing only **saves** it into Dhi's database. Nothing is processed or notified until a director opens the Dhi app, which takes in what every app sent.
 3. Dhi Operations and the Dhi CEO ask their questions; the product's owner and architect answer, as AI employees.
 4. The CEO passes it to the directors or dismisses it. Anything unclear goes to the directors.
 5. Any one director approves or declines in Dhi or on Telegram. Their comment stays in Dhi. There is no separate approval to start the discussion.
 6. Dhi writes `done` with `output_ref` `approved` or `declined`. An approved proposal also becomes an approved `Build:` story in the product's project. Vyasa shows it as active.
 
-States Vyasa shows: `todo`/`doing` in discussion, `blocked` held, `waiting_on_human` with the directors, `done` active (approved) or declined. Vyasa has no approve or decline control. The workflow is added by Chakra's `scripts/dhi_proposal_seed.py`.
+States, kept in Dhi: `sent`, `discussing`, `with_directors`, `approved` (shown as active), `declined`. Vyasa has no approve or decline control. The workflow is added by Chakra's `scripts/dhi_proposal_seed.py`.
 
 ## Data boundary
 

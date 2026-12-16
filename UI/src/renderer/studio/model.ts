@@ -32,16 +32,14 @@ export function standing(tasks: Task[]): Standing {
     blocked: tasks.filter((t) => t.status === 'blocked').length, tested: done.filter((t) => t.review_status === 'approved').length };
 }
 
-export type ProposalState = 'discussing' | 'held' | 'awaiting' | 'approved' | 'declined';
-const DECISION = { approved: 'approved', declined: 'declined' } as const; // kept in the task's output_ref
+/** A proposal is saved into Dhi, which takes it in when it is opened. Vyasa only shows its state. */
+export interface Proposal { id: string; product: string; ref: string; title: string; description: string; status: string }
 
-/** A feature proposal is a Yojana task of kind "proposal": todo/doing = in discussion, blocked = held, waiting_on_human = with the directors in Dhi. */
-export function proposalState(task: Task): ProposalState {
-  if (task.status === 'done') return task.output_ref === DECISION.declined ? 'declined' : 'approved';
-  return task.status === 'waiting_on_human' ? 'awaiting' : task.status === 'blocked' ? 'held' : 'discussing';
+export type ProposalState = 'sent' | 'discussing' | 'awaiting' | 'approved' | 'declined';
+
+export function proposalState(proposal: Pick<Proposal, 'status'>): ProposalState {
+  return proposal.status === 'with_directors' ? 'awaiting' : (proposal.status as ProposalState);
 }
-
-export const proposals = (tasks: Task[]): Task[] => tasks.filter((t) => t.kind === 'proposal');
 
 /** What the AI employees spent, from the work log. A run that reported no number adds nothing. */
 export function spent(runs: Run[]): { seconds: number; tokens: number } {
