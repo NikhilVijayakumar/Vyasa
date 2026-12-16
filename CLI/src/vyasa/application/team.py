@@ -21,9 +21,17 @@ RULES = Path(__file__).resolve().parents[1] / "data" / "stacks.json"
 MANIFESTS = ("package.json", "pyproject.toml", "chakra-app.json")
 
 
+def studio_home(environ: Mapping[str, str]) -> Path | None:
+    """The data folder shared with Chakra: named, else the folder holding this app's own data, which is where Chakra puts it."""
+    if named := environ.get("VYASA_STUDIO_HOME") or environ.get("CHAKRA_HOME"):
+        return Path(named)
+    own = environ.get("CHAKRA_APP_DATA")
+    return Path(own).parent if own else None
+
+
 def studio_database(environ: Mapping[str, str]) -> Path | None:
-    home = environ.get("VYASA_STUDIO_HOME") or environ.get("CHAKRA_HOME")
-    path = Path(home) / "riddhi" / "riddhi.sqlite" if home else None
+    home = studio_home(environ)
+    path = home / "riddhi" / "riddhi.sqlite" if home else None
     return path if path and path.is_file() else None
 
 

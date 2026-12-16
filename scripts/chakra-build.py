@@ -17,6 +17,16 @@ UI = ROOT / "UI"
 NPM = "npm.cmd" if sys.platform == "win32" else "npm"
 
 
+def write_repos(target: Path) -> None:
+    """The product repositories of this machine, resolved now, so the installed app finds them with nothing to set up."""
+    sys.path.insert(0, str(ROOT / "CLI" / "src"))
+    from vyasa.application import repos
+
+    source = next(f for f in (ROOT / "repos.env", ROOT / "repos.env.example") if f.is_file())
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text("".join(f"{product}={path.as_posix()}\n" for product, path in repos.read(source).items() if path.is_dir()), encoding="utf-8")
+
+
 def build(out: Path) -> None:
     if not (UI / "node_modules" / "electron-vite" / "package.json").is_file():
         subprocess.run([NPM, "ci"], cwd=UI, check=True)
@@ -31,6 +41,7 @@ def build(out: Path) -> None:
     with tempfile.TemporaryDirectory(prefix="vyasa-cli-") as folder:
         subprocess.run([sys.executable, str(ROOT / "scripts" / "build.py"), "--only", "cli", "--target", folder], cwd=ROOT, check=True)
         shutil.copytree(Path(folder) / "Vyasa" / "Vyasa-CLI", out / "Vyasa-CLI", ignore=shutil.ignore_patterns("__pycache__"))
+    write_repos(out / "Vyasa-CLI" / "app" / "vyasa" / "data" / "repos.env")
     version = json.loads((UI / "package.json").read_text("utf-8"))["version"]
     manifest = {"name": "Vyasa", "version": version, "entry": "index.html", "backend": {"path": "Vyasa-CLI"},
                 "main": {"path": "chakra-main.cjs", "electron": True}}
