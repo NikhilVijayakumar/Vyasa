@@ -49,6 +49,10 @@ Unlike Dhi (advice to directors), Vyasa engineering has two duties:
 | A7 | Conformance sweep | Application | Weekly, and after F3 | No |
 | A8 | Defect or small change | Application | A bug or a change with no new contract | No |
 
+`Feature proposal` (draft, need, design and technical review; the product owner says share or drop) is in Samanvaya. A shared one goes to Dhi's `Product proposal review`: Operations and the CEO question it, the product's owner and architect answer, the CEO passes or dismisses it, and any one director approves or declines. An approved proposal becomes a `Build:` story in the product's project.
+
+The assessments' evidence step also runs `vyasa principles <repository>`.
+
 ### Assessment workflows
 
 A quality team finds, plans, fixes and verifies, without waiting for a new feature. All four have the same shape and are drafts in Samanvaya. None is scheduled.

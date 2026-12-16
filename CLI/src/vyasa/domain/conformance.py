@@ -50,9 +50,16 @@ def validate_rules(data: object) -> list[dict]:
         raise IndexStoreError(INVALID_INPUT, f"invalid conformance rules: {error}") from error
 
 
-def matches(rule: dict, path: str) -> bool:
-    return (rule["kind"] in ("forbid", "same-keys") and any(glob.match(path) for glob in rule["include"])
-            and not any(glob.match(path) for glob in rule["exclude"]))
+def local(path: str, roots) -> str:
+    """The path inside its own package: `UI/src/a.ts` is `src/a.ts` when `UI` holds a manifest. Rules are written against a package."""
+    best = max((root for root in roots if path.startswith(root + "/")), key=len, default="")
+    return path[len(best) + 1:] if best else path
+
+
+def matches(rule: dict, path: str, roots=()) -> bool:
+    inside = local(path, roots)
+    return (rule["kind"] in ("forbid", "same-keys") and any(glob.match(inside) for glob in rule["include"])
+            and not any(glob.match(inside) for glob in rule["exclude"]))
 
 
 def _finding(rule: dict, location: str, evidence: str) -> dict:
@@ -60,7 +67,7 @@ def _finding(rule: dict, location: str, evidence: str) -> dict:
     return {**{key: rule[key] for key in keys}, "location": location, "evidence": evidence[:200]}
 
 
-def evaluate(rules: list[dict], files: dict[str, str], exists) -> list[dict]:
+def evaluate(rules: list[dict], files: dict[str, str], exists, roots=()) -> list[dict]:
     """`files` maps repository-relative paths to text; `exists` answers for required paths."""
     findings = []
     for rule in rules:
@@ -70,7 +77,7 @@ def evaluate(rules: list[dict], files: dict[str, str], exists) -> list[dict]:
             if not exists(rule["path"]):
                 findings.append(_finding(rule, rule["path"], "missing"))
             continue
-        selected = [path for path in sorted(files) if matches(rule, path)]
+        selected = [path for path in sorted(files) if matches(rule, path, roots)]
         if rule["kind"] == "forbid":
             for path in selected:
                 for number, line in enumerate(files[path].splitlines(), 1):
@@ -90,10 +97,10 @@ def evaluate(rules: list[dict], files: dict[str, str], exists) -> list[dict]:
     return findings
 
 
-def evaluate_graph(rules: list[dict], graph) -> list[dict]:
+def evaluate_graph(rules: list[dict], graph, roots=()) -> list[dict]:
     """The rules about which file imports which."""
     def among(globs: list, path: str) -> bool:
-        return any(glob.match(path) for glob in globs)
+        return any(glob.match(local(path, roots)) for glob in globs)
 
     findings = []
     for rule in rules:
@@ -108,10 +115,10 @@ def evaluate_graph(rules: list[dict], graph) -> list[dict]:
     return findings
 
 
-def not_checked(rules: list[dict], paths: list[str]) -> list[str]:
+def not_checked(rules: list[dict], paths: list[str], roots=()) -> list[str]:
     """Rules no file of the repository falls under: they say nothing about it, which is not a pass."""
     def any_of(globs: list) -> bool:
-        return any(glob.match(path) for glob in globs for path in paths)
+        return any(glob.match(local(path, roots)) for glob in globs for path in paths)
 
     idle = []
     for rule in rules:

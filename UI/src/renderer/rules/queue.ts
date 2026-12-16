@@ -11,7 +11,7 @@ type Env<T> = { data: T };
 export interface QueueState { label: string; left: number | null; message: string }
 
 /** Wait for the first output of a freshly opened session (the agent is up), then type the line. */
-function typeWhenReady(termId: string, line: string): void {
+export function typeWhenReady(termId: string, line: string): void {
   let off = (): void => undefined;
   const timer = setTimeout(() => { off(); void ipc.invoke('terminal:input', { id: termId, data: line + '\r' }); }, 15000);
   off = on('terminal:data', (m) => {

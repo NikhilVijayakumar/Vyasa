@@ -25,15 +25,18 @@ def check(repository: str, frameworks: list[str]) -> dict:
     needs_graph = any(rule["kind"] in GRAPH_KINDS for rule in rules)
     paths: list[str] = []  # every file seen, to tell a rule that passed from one that had nothing to look at
 
+    manifests, _unread = read_files(root, lambda path: path.rsplit("/", 1)[-1] in ("package.json", "pyproject.toml"))
+    roots = [path.rsplit("/", 1)[0] for path in manifests if "/" in path]
+
     def wanted(path: str) -> bool:
         paths.append(path)
-        return any(matches(rule, path) for rule in rules)
+        return any(matches(rule, path, roots) for rule in rules)
 
     files, skipped = read_files(root, wanted)
-    findings = evaluate(rules, files, lambda required: (root / required).exists())
+    findings = evaluate(rules, files, lambda required: (root / required).exists(), roots)
     if needs_graph:
         graph, unread = load(repository)
-        findings += evaluate_graph(rules, graph)
+        findings += evaluate_graph(rules, graph, roots)
         skipped = sorted({*skipped, *unread})
-    return {"findings": findings[:MAX_FINDINGS], "rules": len(rules), "notChecked": not_checked(rules, paths), "skipped": sorted(skipped),
+    return {"findings": findings[:MAX_FINDINGS], "rules": len(rules), "notChecked": not_checked(rules, paths, roots), "skipped": sorted(skipped),
             "truncated": len(findings) > MAX_FINDINGS}

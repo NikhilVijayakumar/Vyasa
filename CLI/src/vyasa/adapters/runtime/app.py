@@ -13,7 +13,7 @@ from nikhi.adhara_sutra import Application, ProtocolError
 
 from vyasa import __version__
 from vyasa.adapters.runtime import scan_job
-from vyasa.application import delivery, operations, products
+from vyasa.application import advisories, delivery, operations, principles, products
 from vyasa.domain.index import INVALID_INPUT, IndexStoreError
 from vyasa.domain.workspace_config import ConfigError
 
@@ -77,6 +77,14 @@ def create_app(environ: Mapping[str, str] | None = None, name: str = "vyasa") ->
     action("product.list", lambda p: products.listing(env))
     action("product.link", lambda p: products.link(env, p["product"], p["project_id"], p["name"]), required=("product", "project_id", "name"))
     action("product.approve", lambda p: products.approve(env, p["product"], p["project_id"], p["stacks"], p["employees"], p["user"]), required=("product", "project_id", "stacks", "employees", "user"))
+    action("principle.list", lambda p: principles.sources(env))
+    action("principle.get", lambda p: principles.get(env, p["project_id"], p["aspect"]), required=("project_id", "aspect"))
+    action("principle.save", lambda p: principles.save(env, p["project_id"], p["aspect"], p["fields"], p["base_hash"]), required=("project_id", "aspect", "fields", "base_hash"))
+    action("principle.review", lambda p: principles.review(env, str(p.get("done") or "")), ("done",))
+    action("principle.amend", lambda p: principles.amend(env, p["changes"]), required=("changes",))
+    action("principle.advisories", lambda p: advisories.report(env))
+    action("principle.references", lambda p: principles.references(env, p["project_id"], p["aspect"]), required=("project_id", "aspect"))
+    action("principle.audit", lambda p: principles.audit(env, p["project_id"], p.get("aspect", "")), ("aspect",), ("project_id",))
     action("delivery.create_repository", lambda p: delivery.create_repository(env, p["root"], p["name"], p["stacks"]), required=("root", "name", "stacks"))
     action("project.dependencies", lambda p: operations.project_dependencies(env, p["project_id"]), required=("project_id",))
     action("project.context", lambda p: operations.project_context(env, p["project_id"]), required=("project_id",))
