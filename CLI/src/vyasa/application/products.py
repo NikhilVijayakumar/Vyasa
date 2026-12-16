@@ -11,7 +11,7 @@ import sqlite3
 from collections.abc import Mapping
 from pathlib import Path
 
-from vyasa.application import delivery, team
+from vyasa.application import delivery, operations, repos, team
 from vyasa.domain.index import INVALID_INPUT, IndexStoreError
 
 APP = team.APP
@@ -23,18 +23,13 @@ def _key(text: str) -> str:
     return re.sub(r"[^a-z0-9]", "", text.lower())
 
 
-def _home(environ: Mapping[str, str]) -> Path | None:
-    home = environ.get("VYASA_STUDIO_HOME") or environ.get("CHAKRA_HOME")
-    return Path(home) if home else None
-
-
 def _open(path: Path) -> sqlite3.Connection | None:
     return sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True) if path.is_file() else None
 
 
 def company(environ: Mapping[str, str]) -> dict | None:
     """The Dhi company that lists this app, with its apps. None when there is no Dhi or no such company."""
-    home = _home(environ)
+    home = team.studio_home(environ)
     db = _open(home / "riddhi" / "dhi" / "dhi.sqlite") if home else None
     if db is None:
         return None
@@ -70,13 +65,38 @@ def owners(environ: Mapping[str, str]) -> dict[str, dict]:
         db.close()
 
 
+def mapped(environ: Mapping[str, str], wanted: list[str]) -> dict[str, dict]:
+    """Product -> the indexed repository at the path `repos.env` gives it. A path the index has not seen is left out: scan its workspace."""
+    folders = {path: product for product, path in repos.paths(environ).items() if product in wanted and path.is_dir()}
+    found, cursor = {}, None
+    while folders:
+        try:
+            data = operations.search_projects(environ, limit=100, **({"cursor": cursor} if cursor else {}))["data"]
+        except IndexStoreError:  # no index yet
+            break
+        for project in data["projects"]:
+            for checkout in operations.project_checkouts(environ, project["project_id"])["data"]["checkouts"]:
+                if product := folders.pop(Path(checkout["path"]).resolve(), None):
+                    found[product] = {"id": project["project_id"], "name": project["display_name"]}
+        cursor = data.get("next_cursor")
+        if not cursor:
+            break
+    return found
+
+
+def repository_of(environ: Mapping[str, str], product: str) -> dict | None:
+    """The repository chosen by hand, else the mapped one."""
+    return delivery._read(environ)["products"].get(product) or mapped(environ, [product]).get(product)  # noqa: SLF001
+
+
 def listing(environ: Mapping[str, str]) -> dict:
     """The company and its products. No Dhi means no products: the page then shows workspaces only."""
     firm = company(environ)
     if firm is None:
         return {"company": None, "products": [], "generalOwner": None}
     people, saved = owners(environ), delivery._read(environ)  # noqa: SLF001
-    products = [{"key": a, "name": a.title(), "owner": people.get(a), "repository": saved["products"].get(a), "approval": saved["approvals"].get(a)} for a in firm["apps"]]
+    found = mapped(environ, [a for a in firm["apps"] if a not in saved["products"]])
+    products = [{"key": a, "name": a.title(), "owner": people.get(a), "repository": saved["products"].get(a) or found.get(a), "approval": saved["approvals"].get(a)} for a in firm["apps"]]
     return {"company": {"id": firm["id"], "name": firm["name"]}, "products": products, "generalOwner": people.get(_key(GENERAL))}
 
 
@@ -108,4 +128,4 @@ def approve(environ: Mapping[str, str], product: str, project_id: str, stacks: l
 
 
 def _links_to(environ: Mapping[str, str], product: str) -> str:
-    return (delivery._read(environ)["products"].get(product) or {}).get("id", "")  # noqa: SLF001
+    return (repository_of(environ, product) or {}).get("id", "")

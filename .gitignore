@@ -3,3 +3,6 @@ graphify-out/
 .idea/
 __pycache__/
 /.env
+
+# per-machine repository paths
+/repos.env
