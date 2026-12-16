@@ -128,7 +128,12 @@ export function RepoPage({ id, name, onBack, start }: { id: string; name: string
 
 function FlowView({ workflowId, view }: { workflowId: string; view: 'team' | 'workflow' }): React.JSX.Element {
   const { literal: t } = useLanguage();
-  const { data, error } = useLoad(() => studio<{ steps: FlowStep[] }>('workflowShow', { workflowId }), [workflowId]);
+  // the people come from the division asked about
+  const { data, error } = useLoad(async () => {
+    const divisions = await studio<{ items: { id: string; name: string }[] }>('divisionList');
+    const division = divisions.items.find((d) => d.name === 'Vyasa Engineering') ?? divisions.items[0];
+    return studio<{ steps: FlowStep[] }>('workflowShow', { workflowId, divisionId: division?.id });
+  }, [workflowId]);
   const [chosen, setChosen] = useState(0);
   if (error) return <Alert severity="error">{error}</Alert>;
   if (!data) return <Typography>{t['common.loading']}</Typography>;

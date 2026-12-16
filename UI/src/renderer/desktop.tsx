@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { IpcService, useDataState, StateType } from '@nikhilvijayakumar/astra';
-import { Apps } from './apps';
 import { AgentBar, TerminalPanel, on, type Checkout } from './terminal';
 import { AnalysisShell } from './analysis/AnalysisShell';
 import { ProjectFilterFields } from './analysis/filter-fields';
@@ -77,7 +76,7 @@ function DataBlock({ title, data }: { title: string; data: unknown }): React.JSX
 export function Desktop(): React.JSX.Element {
   const { literal: t } = useLanguage();
   const themeContext = useTheme();
-  const [page, setPage] = useState<'products' | 'principles' | 'workspaces' | 'work' | 'apps' | 'analysis' | 'settings'>('products');
+  const [page, setPage] = useState<'products' | 'principles' | 'workspaces' | 'work' | 'analysis' | 'settings'>('products');
   const [query, setQuery] = useState('');
   const [technology, setTechnology] = useState('');
   const [workspace, setWorkspace] = useState('');
@@ -228,7 +227,7 @@ export function Desktop(): React.JSX.Element {
 
   const noIndex = (message?: string): boolean => /not available|run a scan|no configuration file/i.test(message || '');
   const workspaces = workspaceState.data?.data?.workspaces || [];
-  const pageTitle: Record<string, string> = { products: 'nav.products', principles: 'nav.principles', workspaces: 'nav.workspaces', work: 'nav.work', apps: 'nav.apps', analysis: 'nav.analysis', settings: 'nav.settings' };
+  const pageTitle: Record<string, string> = { products: 'nav.products', principles: 'nav.principles', workspaces: 'nav.workspaces', work: 'nav.work', analysis: 'nav.analysis', settings: 'nav.settings' };
   // Any new terminal session (an agent from a project, or an app from Apps) moves the window to Work, where it runs.
   useEffect(() => on('terminal:opened', () => setPage('work')), []);
   const agentScope = selected && detail ? { projectId: selected, label: detail.display_name, checkouts: checkoutsState.data?.data?.checkouts || [] } : null;
@@ -301,8 +300,6 @@ export function Desktop(): React.JSX.Element {
         <NavItem id="products" />
         <NavItem id="principles" />
         <NavItem id="workspaces" />
-        <NavItem id="work" />
-        <NavItem id="apps" />
         <NavItem id="analysis" />
         <Divider sx={{ my: 1 }} />
         <NavItem id="settings" />
@@ -395,7 +392,6 @@ export function Desktop(): React.JSX.Element {
               </Box>
             </Paper>
           </Stack>)}
-          {page === 'apps' && <Apps />}
           {page === 'analysis' && <AnalysisShell capabilities={capabilities} workspaces={workspaces} technologies={technologyState.data?.data.technologies || []} technologiesDisabled={technologyState.isError || technologyState.state === StateType.LOADING} refreshKey={analysisRefresh} onScan={() => { setScanWorkspace(''); setScanOpen(true); }} />}
           {page === 'settings' && <Paper variant="outlined" sx={{ p: 3 }}>
             <Typography variant="h5" gutterBottom>{t['settings.title']}</Typography>
