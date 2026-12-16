@@ -43,33 +43,18 @@ Design improvement, product development, performance improvement, security impro
 
 Dhi's Operations team is **AI employees**. There are no hold or escalate buttons in Vyasa: holding, escalating and flagging blockers happen between the AI employees (Dhi and the product owner), recorded on the Yojana task. Vyasa shows the result, read-only.
 
-## Feature proposals (two gates before the human)
+## Feature proposals
 
-AI work is tracked in Riddhi's Yojana; human work in Dharma's Yojana. A proposal crosses from one to the other.
+**Vyasa raises a proposal and shows its state. It holds nothing about a person.** Dhi handles every human step with its own handover protocol (decided 2026-12-16).
 
-1. The product owner studies the app and drafts a proposal. **The product owner decides whether to pass it to the Operations team.**
-2. It travels as a task in **Riddhi's Yojana** to the AI Operations team. AI employees discuss it: functional, technical and design as needed.
-3. It moves into the **Dhi workflow**. A human-facing proposal lives in Dhi's common operations project (the "human proposal" project) in **Dharma's Yojana**.
-4. **The AI director decides whether to share it with the human user.** Declined proposals never reach the user.
-5. The user approves or declines. Only then does development start.
+1. The product owner drafts it, the product team reviews it, and the product owner says share or drop (`Feature proposal`).
+2. Dhi's scheduler raises a shared one as a task of kind `proposal` in the product's Yojana project (Riddhi) and starts `Product proposal review`.
+3. Dhi Operations and the Dhi CEO ask their questions; the product's owner and architect answer, as AI employees.
+4. The CEO passes it to the directors or dismisses it. Anything unclear goes to the directors.
+5. Any one director approves or declines in Dhi or on Telegram. Their comment stays in Dhi. There is no separate approval to start the discussion.
+6. Dhi writes `done` with `output_ref` `approved` or `declined`. An approved proposal also becomes an approved `Build:` story in the product's project. Vyasa shows it as active.
 
-A proposal is a task of kind `proposal` in the product's Yojana project (Riddhi). States: `todo`/`doing` in discussion, `blocked` held (reason in `blocker_reason`), `waiting_on_human` shared with the user, `done` decided (`output_ref` is `approved` or `declined`). The AI employees create and move it through Chakra's studio; Vyasa lists it and records the user's decision.
-
-Vyasa only writes its request to its own app's Yojana in Riddhi and reads the answer there. **Dhi reads the request, writes the human proposal into Dharma's Yojana, and writes the approval or decline back onto the Riddhi task.** Vyasa never reads or writes Dharma (see Data boundary).
-
-## Proposal task contract (for Dhi and the AI employees)
-
-Create and move proposals with Chakra's studio ops, in the product's Yojana project (the one linked to the product's repository):
-
-| Step | Op | Record |
-|---|---|---|
-| Product owner drafts and passes it on | `studio.taskAdd` | `title`, `description` (up to 2000 characters), `kind: "proposal"`, `assignee_id` = the Operations employee |
-| Operations and the teams discuss | `studio.taskUpdate` | `status: "doing"`; keep `output_ref` empty until the person decides |
-| Held by an AI employee | `studio.taskUpdate` | `status: "blocked"`, `blocker_kind: "other"`, `blocker_reason` (shown to the person) |
-| AI director shares it with the person | `studio.taskUpdate` | `status: "waiting_on_human"`; Dhi also writes the human proposal into Dharma's Yojana |
-| The person decides (Vyasa) | `studio.taskUpdate` | `status: "done"`, `output_ref: "approved"` or `"declined"` |
-
-Only a task in `waiting_on_human` shows Approve and Decline in Vyasa. Dhi reads `output_ref` to learn the decision and then closes its Dharma task. A decided proposal gets no artifact review.
+States Vyasa shows: `todo`/`doing` in discussion, `blocked` held, `waiting_on_human` with the directors, `done` active (approved) or declined. Vyasa has no approve or decline control. The workflow is added by Chakra's `scripts/dhi_proposal_seed.py`.
 
 ## Data boundary
 

@@ -26,6 +26,12 @@ const deliveryLink = deliveryRequest((o) => (validProjectId(o.id) && text(o.stud
 const deliveryTime = deliveryRequest((o) => (validProjectId(o.id) && text(o.user, 80) && Number.isInteger(o.seconds) ? { project_id: o.id, user: o.user, seconds: o.seconds } : null));
 const deliveryRepository = deliveryRequest((o) => (text(o.root, 500) && text(o.name, 80) && names(o.stacks) ? { root: o.root, name: o.name, stacks: o.stacks } : null));
 
+/** Principle files: the backend checks the aspect, the fields and the path again. */
+const principle = (build: (o: Record<string, unknown>) => Payload | null) => deliveryRequest((o) => {
+  const rest = validProjectId(o.id) && typeof o.aspect === 'string' && /^[a-z-]{1,40}$/.test(o.aspect) ? build(o) : null;
+  return rest ? { project_id: o.id, aspect: o.aspect, ...rest } : null;
+});
+
 const activity = (input: unknown): Payload => {
   const { id, activity: value } = object(input, 'Invalid activity request.');
   // 'auto' clears the mark, so the activity is derived from the evidence again
@@ -92,6 +98,12 @@ const RULE_COMMANDS: Record<string, Command> = {
   'vyasa:product-link': { action: 'product.link', payload: deliveryRequest((o) => (typeof o.product === 'string' && /^[a-z0-9]{1,40}$/.test(o.product) && validProjectId(o.id) && typeof o.name === 'string' && o.name.length >= 1 && o.name.length <= 200 ? { product: o.product, project_id: o.id, name: o.name } : null)) },
   'vyasa:product-approve': { action: 'product.approve', payload: deliveryRequest((o) => (typeof o.product === 'string' && /^[a-z0-9]{1,40}$/.test(o.product) && validProjectId(o.id) && names(o.stacks) && names(o.employees) && text(o.user, 80) && (o.user as string).length > 0
     ? { product: o.product, project_id: o.id, stacks: o.stacks, employees: o.employees, user: o.user } : null)) },
+  'vyasa:principle-list': { action: 'principle.list', payload: none },
+  'vyasa:principle-get': { action: 'principle.get', payload: principle(() => ({})) },
+  'vyasa:principle-save': { action: 'principle.save', payload: principle((o) => (o.fields && typeof o.fields === 'object' && text(o.baseHash, 64) ? { fields: o.fields, base_hash: o.baseHash } : null)) },
+  'vyasa:principle-lock': { action: 'principle.lock', payload: principle((o) => (text(o.hash, 64) && text(o.user, 80) ? { hash: o.hash, user: o.user } : null)) },
+  'vyasa:principle-references': { action: 'principle.references', payload: principle(() => ({})) },
+  'vyasa:principle-audit': { action: 'principle.audit', payload: deliveryRequest((o) => (validProjectId(o.id) && (o.aspect === '' || (typeof o.aspect === 'string' && /^[a-z-]{1,40}$/.test(o.aspect))) ? { project_id: o.id, aspect: o.aspect } : null)) },
   'vyasa:delivery-time': { action: 'delivery.add_time', payload: deliveryTime },
   'vyasa:repository-create': { action: 'delivery.create_repository', payload: deliveryRepository },
   'vyasa:workforce-scope-list': { action: 'workforce.scope.list', payload: ruleRequest('Invalid workforce request.', () => ({})) },

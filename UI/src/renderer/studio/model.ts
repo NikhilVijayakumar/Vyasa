@@ -33,9 +33,9 @@ export function standing(tasks: Task[]): Standing {
 }
 
 export type ProposalState = 'discussing' | 'held' | 'awaiting' | 'approved' | 'declined';
-export const DECISION = { approved: 'approved', declined: 'declined' } as const; // kept in the task's output_ref
+const DECISION = { approved: 'approved', declined: 'declined' } as const; // kept in the task's output_ref
 
-/** A feature proposal is a Yojana task of kind "proposal": todo/doing = AI teams discuss it, blocked = held, waiting_on_human = the AI director shared it with the person. */
+/** A feature proposal is a Yojana task of kind "proposal": todo/doing = in discussion, blocked = held, waiting_on_human = with the directors in Dhi. */
 export function proposalState(task: Task): ProposalState {
   if (task.status === 'done') return task.output_ref === DECISION.declined ? 'declined' : 'approved';
   return task.status === 'waiting_on_human' ? 'awaiting' : task.status === 'blocked' ? 'held' : 'discussing';

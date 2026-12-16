@@ -35,6 +35,7 @@ Status: proposal. The planning template below extends the one Chakra uses today;
 | Security audit report | F2 | No: scope, method, finding, severity, evidence, owner, fix date |
 | Version update record | F3 | No: dependency, from, to, apps affected, result, held back and why |
 | Framework rule proposal | F4 | No: problem, evidence, check or judgement, false positives, decision |
+| Feature proposal: title, problem and who has it, evidence, proposed feature, out of scope, effect, functional, design and technical notes, frameworks and principles affected, cost (tokens per model), risks, success measure, open questions | `Feature proposal` | Yes |
 | Verification report | A1 to A8 | No: planned, delivered, status, evidence |
 
 ## Added sections for L2 and L3 plans
