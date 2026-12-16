@@ -43,7 +43,7 @@ function Figure({ label, value }: { label: string; value: string }): React.JSX.E
   return <Box><Typography variant="h6">{value}</Typography><Typography variant="body2" color="text.secondary">{label}</Typography></Box>;
 }
 
-export function RepoWork({ id, name }: { id: string; name: string }): React.JSX.Element {
+export function RepoWork({ id, name, finished }: { id: string; name: string; finished?: React.ReactNode }): React.JSX.Element {
   const { literal: t } = useLanguage();
   const { data, error, loading, reload } = useLoad(() => loadRepository(id), [id]);
   const mine = useTimeSpent(id, data?.user, data?.view.seconds ?? 0);
@@ -123,6 +123,7 @@ export function RepoWork({ id, name }: { id: string; name: string }): React.JSX.
         <Figure label={t['repo.reviewTime']} value={t['repo.notTracked']} />
       </Stack>
       {hosted() && view.studioProject && <RunPanel key={view.studioProject} projectId={view.studioProject} onChange={async () => reload()} />}
+      {hosted() && finished}
     </Stack>
 
     <Dialog open={starting} onClose={busy ? undefined : () => setStarting(false)} maxWidth="sm" fullWidth>

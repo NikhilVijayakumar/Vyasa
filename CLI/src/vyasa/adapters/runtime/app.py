@@ -13,7 +13,7 @@ from nikhi.adhara_sutra import Application, ProtocolError
 
 from vyasa import __version__
 from vyasa.adapters.runtime import scan_job
-from vyasa.application import advisories, delivery, operations, principles, products
+from vyasa.application import advisories, delivery, operations, principles, products, quality_report
 from vyasa.domain.index import INVALID_INPUT, IndexStoreError
 from vyasa.domain.workspace_config import ConfigError
 
@@ -83,6 +83,7 @@ def create_app(environ: Mapping[str, str] | None = None, name: str = "vyasa") ->
     action("principle.review", lambda p: principles.review(env, str(p.get("done") or "")), ("done",))
     action("principle.amend", lambda p: principles.amend(env, p["changes"]), required=("changes",))
     action("principle.advisories", lambda p: advisories.report(env))
+    action("principle.report", lambda p: quality_report.write(env, p["project_id"]), required=("project_id",))
     action("principle.references", lambda p: principles.references(env, p["project_id"], p["aspect"]), required=("project_id", "aspect"))
     action("principle.audit", lambda p: principles.audit(env, p["project_id"], p.get("aspect", "")), ("aspect",), ("project_id",))
     action("delivery.create_repository", lambda p: delivery.create_repository(env, p["root"], p["name"], p["stacks"]), required=("root", "name", "stacks"))

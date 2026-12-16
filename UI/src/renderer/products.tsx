@@ -3,9 +3,8 @@ import React, { useState } from 'react';
 import { useLanguage } from '@nikhilvijayakumar/prati';
 import { Alert, Box, Button, Card, CardContent, Chip, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { backend, hosted, useLoad } from './studio/api';
-import { ProductProposals } from './studio/ProductProposals';
+import { RepoPage } from './repo-page';
 import { ProductReport } from './studio/ProductReport';
-import { ProductRun } from './studio/ProductRun';
 import { ProductStart, type Approval } from './studio/ProductStart';
 
 interface Owner { id: string; name: string }
@@ -22,9 +21,8 @@ export function Products(): React.JSX.Element {
   }, []);
   const [failed, setFailed] = useState('');
   const [starting, setStarting] = useState<Product | null>(null);
-  const [proposing, setProposing] = useState<Product | null>(null);
+  const [open, setOpen] = useState('');
   const [reporting, setReporting] = useState<Product | null>(null);
-  const [running, setRunning] = useState<Product | null>(null);
   const link = async (product: string, id: string): Promise<void> => {
     const repo = data?.repositories.find((r) => r.project_id === id);
     if (!repo) return;
@@ -34,6 +32,19 @@ export function Products(): React.JSX.Element {
   if (error) return <Alert severity="warning">{error}</Alert>;
   const list = data?.list;
   if (!list?.company) return <Alert severity="info">{t['products.none']}</Alert>;
+  const shown = list.products.find((p) => p.key === open);
+  if (shown?.repository) {
+    // the first start of a product needs your approval of its repository, framework and team
+    const first = !shown.approval && <Box>
+      <Alert severity="info" sx={{ mb: 1 }}>{t['product.approveHelp']}</Alert>
+      <Button variant="contained" disabled={!shown.owner} onClick={() => setStarting(shown)}>{t['product.startButton']}</Button>
+    </Box>;
+    return <>
+      <RepoPage id={shown.repository.id} name={shown.repository.name} onBack={() => setOpen('')} start={first || undefined} />
+      {starting?.repository && starting.owner && <ProductStart product={starting.key} name={starting.name} ownerId={starting.owner.id} ownerName={starting.owner.name} repository={starting.repository} approval={starting.approval}
+        onClose={() => setStarting(null)} onDone={() => { setStarting(null); reload(); }} />}
+    </>;
+  }
   return <Box>
     <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 2 }}>
       <Chip label={list.company.name} color="primary" />
@@ -49,16 +60,10 @@ export function Products(): React.JSX.Element {
           {p.repository && !data?.repositories.some((r) => r.project_id === p.repository!.id) && <MenuItem value={p.repository.id}>{p.repository.name}</MenuItem>}
           {data?.repositories.map((r) => <MenuItem key={r.project_id} value={r.project_id}>{r.display_name}</MenuItem>)}
         </TextField>
-        <Button variant="contained" sx={{ mt: 2 }} disabled={!hosted() || !p.repository || !p.owner} onClick={() => setStarting(p)}>{t['product.startButton']}</Button>
-        <Button sx={{ mt: 2, ml: 1 }} disabled={!hosted() || !p.repository} onClick={() => setRunning(p)}>{t['product.runButton']}</Button>
+        <Button variant="contained" sx={{ mt: 2 }} disabled={!p.repository} onClick={() => setOpen(p.key)}>{t['repoPage.open']}</Button>
         <Button sx={{ mt: 2, ml: 1 }} disabled={!hosted() || !p.repository} onClick={() => setReporting(p)}>{t['report.button']}</Button>
-        <Button sx={{ mt: 2, ml: 1 }} disabled={!hosted() || !p.repository} onClick={() => setProposing(p)}>{t['proposal.button']}</Button>
       </CardContent></Card>)}
     </Box>
-    {starting?.repository && starting.owner && <ProductStart product={starting.key} name={starting.name} ownerId={starting.owner.id} ownerName={starting.owner.name} repository={starting.repository} approval={starting.approval}
-      onClose={() => setStarting(null)} onDone={() => { setRunning(starting); setStarting(null); reload(); }} />}
-    {running?.repository && <ProductRun name={running.name} repositoryId={running.repository.id} onClose={() => setRunning(null)} />}
-    {proposing?.repository && <ProductProposals name={proposing.name} repositoryId={proposing.repository.id} onClose={() => setProposing(null)} />}
     {reporting?.repository && <ProductReport name={reporting.name} repositoryId={reporting.repository.id} onClose={() => setReporting(null)} />}
   </Box>;
 }

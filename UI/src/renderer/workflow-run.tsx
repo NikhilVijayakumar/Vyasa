@@ -73,6 +73,8 @@ export function RunPanel({ projectId, onChange }: { projectId: string; onChange?
   const work = usePicker();
   const review = usePicker({ harness: t['stage.reviewHarness'], model: t['stage.reviewModel'], none: t['stage.sameAsWork'] });
   const [one, setOne] = useState('');
+  const [history, setHistory] = useState<{ at: string; task_id: string; summary: string; runtime: string }[] | null>(null);
+  const [note, setNote] = useState<{ id: string; text: string } | null>(null);
   const [error, setError] = useState('');
   const [output, setOutput] = useState<{ id: string; text: string } | null>(null);
   const version = useRuns();
@@ -91,6 +93,14 @@ export function RunPanel({ projectId, onChange }: { projectId: string; onChange?
     try { await after(); await studio('taskRun', { projectId, taskId: task.id, ...use }); await after(); } catch (e) { setError((e as Error).message); }
     setOne(''); tasks.reload();
   };
+  const showHistory = async (): Promise<void> => {
+    if (history) { setHistory(null); return; }
+    try { setHistory((await studio<{ entries: { at: string; task_id: string; summary: string; runtime: string }[] }>('worklogList', { projectId })).entries); } catch (e) { setError((e as Error).message); }
+  };
+  /** A note to the employee who has the task; it is put in front of them the next time they work. */
+  const sendNote = async (task: FlowTask): Promise<void> => {
+    try { await studio('feedbackAdd', { employeeId: task.assignee_id, projectId, taskId: task.id, source: 'user', text: note!.text.trim() }); setNote(null); } catch (e) { setError((e as Error).message); }
+  };
   const show = async (task: FlowTask): Promise<void> => {
     if (output?.id === task.id) { setOutput(null); return; }
     try { setOutput({ id: task.id, text: (await studio<{ content: string }>('artifactRead', { projectId, path: task.output_ref })).content }); } catch (e) { setError((e as Error).message); }
@@ -106,7 +116,12 @@ export function RunPanel({ projectId, onChange }: { projectId: string; onChange?
       <Button variant="contained" disabled={busy || !work.ready || done.done === done.total} onClick={() => void runAll(projectId, choices, after)}>{t['flows.runAll']}</Button>
       {state && !state.message && <><Button onClick={() => { state.stopping = true; }}>{t['flows.stop']}</Button><CircularProgress size={20} aria-label={t['common.loading']} /></>}
       <Button onClick={tasks.reload}>{t['flows.reload']}</Button>
+      <Button aria-expanded={Boolean(history)} onClick={() => void showHistory()}>{t['flows.history']}</Button>
     </Stack>
+    {history && <Paper variant="outlined" sx={{ p: 1 }}>
+      {!history.length && <Typography variant="body2">{t['flows.none']}</Typography>}
+      {history.map((entry, i) => <Typography key={i} variant="caption" display="block">{`${entry.at} · ${entry.task_id} · ${entry.summary || entry.runtime}`}</Typography>)}
+    </Paper>}
     {done.total > 0 && <Box>
       <Typography variant="body2" fontWeight={600}>{t['stage.complete'].replace('{percent}', String(done.percent)).replace('{done}', String(done.done)).replace('{total}', String(done.total))}{state && !state.message ? ` · ${t['stage.running'].replace('{n}', String(state.steps))}` : ''}</Typography>
       <LinearProgress variant="determinate" value={done.percent} aria-label={t['repo.progressLabel']} />
@@ -125,10 +140,15 @@ export function RunPanel({ projectId, onChange }: { projectId: string; onChange?
                 <Typography variant="caption" color="text.secondary">{[name(task.assignee_id), task.status === 'done' && task.runtime ? `${t['stage.ranOn']} ${task.runtime}${task.model ? ` · ${task.model}` : ''}` : ''].filter(Boolean).join(' · ')}</Typography>
               </Box>
               <Chip size="small" color={task.status === 'done' ? 'success' : task.status === 'blocked' ? 'error' : 'default'} label={t[`stage.status.${task.status}`] ?? task.status} />
+              {task.assignee_id && <Button size="small" aria-expanded={note?.id === task.id} onClick={() => setNote(note?.id === task.id ? null : { id: task.id, text: '' })}>{t['flows.feedback']}</Button>}
               {task.output_ref && <Button size="small" aria-expanded={output?.id === task.id} onClick={() => void show(task)}>{t['flows.output']}</Button>}
               {(runnable(task, all) || task.status === 'blocked') && <Button size="small" variant="outlined" disabled={busy || !work.ready} onClick={() => void runOne(task)}>{t['flows.run']}</Button>}
               {one === task.id && <CircularProgress size={18} aria-label={t['common.loading']} />}
             </Stack>
+            {note?.id === task.id && <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
+              <TextField fullWidth size="small" label={t['flows.feedback']} value={note.text} onChange={(e) => setNote({ id: task.id, text: e.target.value })} inputProps={{ maxLength: 2000 }} />
+              <Button variant="outlined" disabled={!note.text.trim()} onClick={() => void sendNote(task)}>{t['flows.send']}</Button>
+            </Stack>}
             {task.blocker_reason && task.status === 'blocked' && <Typography variant="caption" color="error">{task.blocker_reason}</Typography>}
             {output?.id === task.id && <Box component="pre" sx={{ whiteSpace: 'pre-wrap', fontSize: 13, m: 0, mt: 1 }}>{output.text}</Box>}
           </Paper>)}

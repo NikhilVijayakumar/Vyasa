@@ -104,6 +104,7 @@ const RULE_COMMANDS: Record<string, Command> = {
   'vyasa:principle-review': { action: 'principle.review', payload: deliveryRequest((o) => (o.done === undefined || text(o.done, 80) ? { done: o.done ?? '' } : null)) },
   'vyasa:principle-amend': { action: 'principle.amend', payload: deliveryRequest((o) => (Array.isArray(o.changes) && o.changes.length <= 100 ? { changes: o.changes } : null)) },
   'vyasa:principle-advisories': { action: 'principle.advisories', payload: none },
+  'vyasa:principle-report': { action: 'principle.report', payload: projectId },
   'vyasa:principle-references': { action: 'principle.references', payload: principle(() => ({})) },
   'vyasa:principle-audit': { action: 'principle.audit', payload: deliveryRequest((o) => (validProjectId(o.id) && (o.aspect === '' || (typeof o.aspect === 'string' && /^[a-z-]{1,40}$/.test(o.aspect))) ? { project_id: o.id, aspect: o.aspect } : null)) },
   'vyasa:delivery-time': { action: 'delivery.add_time', payload: deliveryTime },

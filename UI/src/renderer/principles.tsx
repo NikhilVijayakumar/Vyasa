@@ -4,7 +4,11 @@ import { useLanguage } from '@nikhilvijayakumar/prati';
 import { Alert, Box, Button, Card, CardContent, Checkbox, Chip, FormControlLabel, IconButton, MenuItem, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import { IpcService } from '@nikhilvijayakumar/astra';
+import { Tab, Tabs } from '@mui/material';
+import { Chat } from './chat';
 import { GuidelineReview } from './guideline-review';
+import { Proposals } from './proposals';
+import { FlowPicker } from './repo-page';
 import { chatLine, leadOf } from './rules/model';
 import { typeWhenReady } from './rules/queue';
 import { backend, useLoad } from './studio/api';
@@ -18,10 +22,40 @@ interface Shown { version: number; hash: string; fields: Fields; inherited: (Fie
 
 const ipc = new IpcService();
 
+const FLOWS = ['Guideline authoring', 'Guideline review', 'Guideline adoption'];
+const OWN = { id: 'guidelines', name: 'Vyasa Guidelines' };
+type Tabbed = 'library' | 'team' | 'workflow' | 'work' | 'chat' | 'proposals';
+let lastTab: Tabbed = 'library';
+
+/** Guidelines are worked on like any repository: team, workflow, runs, audit, chat and proposals, beside the guidelines themselves. */
+export function Principles(): React.JSX.Element {
+  const { literal: t } = useLanguage();
+  const [tab, setTab] = useState<Tabbed>(lastTab);
+  lastTab = tab;
+  return <Stack spacing={2}>
+    <Tabs value={tab} onChange={(_e, next: Tabbed) => setTab(next)} variant="scrollable">
+      {(['library', 'team', 'workflow', 'work', 'chat', 'proposals'] as const).map((key) => <Tab key={key} value={key} label={t[key === 'library' ? 'nav.principles' : `repoPage.${key}`]} />)}
+    </Tabs>
+    {tab === 'library' && <Library />}
+    {(tab === 'team' || tab === 'workflow') && <FlowPicker key={tab} view={tab} only={FLOWS} />}
+    {tab === 'work' && <><GuidelineReview /><GuidelineAudit /></>}
+    {tab === 'chat' && <Chat about={OWN} />}
+    {tab === 'proposals' && <Proposals about={OWN} />}
+  </Stack>;
+}
+
+/** The guideline audit, one aspect or all, of a chosen repository (or of the one given). */
+export function GuidelineAudit({ repo, name }: { repo?: string; name?: string }): React.JSX.Element {
+  const list = useLoad(() => backend<{ sources: Source[]; aspects: string[] }>('vyasa:principle-list', {}), []);
+  const sources = repo ? [{ id: repo, name: name ?? repo, layer: 'product' as const, repo }] : (list.data?.sources ?? []).filter((s) => s.repo);
+  if (list.error) return <Alert severity="warning">{list.error}</Alert>;
+  return <Audit sources={sources} aspects={list.data?.aspects ?? []} initial={repo ?? ''} />;
+}
+
 // Asking an agent moves the window to Work; the choice is kept for the way back.
 let kept: { layer: Layer; source: string; aspect: string } = { layer: 'framework', source: '', aspect: 'localization' };
 
-export function Principles(): React.JSX.Element {
+function Library(): React.JSX.Element {
   const { literal: t } = useLanguage();
   const list = useLoad(() => backend<{ sources: Source[]; aspects: string[]; rules: Rule[] }>('vyasa:principle-list', {}), []);
   const [layer, setLayer] = useState<Layer>(kept.layer);
@@ -34,7 +68,6 @@ export function Principles(): React.JSX.Element {
   if (list.error) return <Alert severity="warning">{list.error}</Alert>;
   if (list.loading) return <Typography>{t['common.loading']}</Typography>;
   return <Stack spacing={2} sx={{ maxWidth: 900 }}>
-    <GuidelineReview />
     <ToggleButtonGroup exclusive size="small" value={layer} onChange={(_e, next: Layer | null) => { if (next) setLayer(next); }} aria-label={t['principles.scope']}>
       {(['common', 'language', 'framework', 'product'] as const).map((l) => <ToggleButton key={l} value={l}>{t[`principles.layer.${l}`]}</ToggleButton>)}
     </ToggleButtonGroup>
@@ -47,9 +80,8 @@ export function Principles(): React.JSX.Element {
       </TextField>
     </Stack>
     {id ? <Editor key={`${id}/${aspect}`} projectId={id} aspect={aspect} rules={list.data?.rules ?? []} /> : <Alert severity="info">{t['principles.noSource']}</Alert>}
-    {id && <Chat key={`chat/${id}/${aspect}`} scope={id} repo={repo || (list.data?.sources.find((s) => s.repo)?.repo ?? '')} aspect={aspect} />}
+    {id && <LeadChat key={`chat/${id}/${aspect}`} scope={id} repo={repo || (list.data?.sources.find((s) => s.repo)?.repo ?? '')} aspect={aspect} />}
     {repo && <References key={`ref/${id}/${aspect}`} projectId={id} aspect={aspect} />}
-    <Audit sources={(list.data?.sources ?? []).filter((s) => s.repo)} aspect={aspect} initial={repo} />
   </Stack>;
 }
 
@@ -106,7 +138,7 @@ function Editor({ projectId, aspect, rules }: { projectId: string; aspect: strin
   </Stack></CardContent></Card>;
 }
 
-function Chat({ scope, repo, aspect }: { scope: string; repo: string; aspect: string }): React.JSX.Element {
+function LeadChat({ scope, repo, aspect }: { scope: string; repo: string; aspect: string }): React.JSX.Element {
   const { literal: t } = useLanguage();
   const agents = useLoad(async () => (await ipc.invoke<{ id: string; label: string }[]>('terminal:agents')).data ?? [], []);
   const [chosen, setChosen] = useState('');
@@ -151,8 +183,9 @@ interface Result { aspect: string; source: string; version: number; latest: numb
 interface Report { results: Result[]; unlocked: string[]; skipped: string[]; truncated: boolean }
 const COLOURS = { pass: 'success', fail: 'error', 'needs review': 'warning', 'not checked': 'default' } as const;
 
-function Audit({ sources, aspect, initial }: { sources: Source[]; aspect: string; initial: string }): React.JSX.Element {
+function Audit({ sources, aspects, initial }: { sources: Source[]; aspects: string[]; initial: string }): React.JSX.Element {
   const { literal: t } = useLanguage();
+  const [aspect, setAspect] = useState('design');
   const [target, setTarget] = useState(initial);
   const [report, setReport] = useState<Report | null>(null);
   const [error, setError] = useState('');
@@ -167,6 +200,9 @@ function Audit({ sources, aspect, initial }: { sources: Source[]; aspect: string
     <Typography variant="body2" color="text.secondary">{t['principles.auditHelp']}</Typography>
     <TextField select size="small" label={t['principles.target']} value={sources.some((s) => s.repo === target) ? target : ''} onChange={(e) => { setTarget(e.target.value); setReport(null); }}>
       {sources.map((s) => <MenuItem key={s.repo} value={s.repo}>{s.name}</MenuItem>)}
+    </TextField>
+    <TextField select size="small" label={t['principles.aspect']} value={aspects.includes(aspect) ? aspect : ''} onChange={(e) => { setAspect(e.target.value); setReport(null); }}>
+      {aspects.map((a) => <MenuItem key={a} value={a}>{t[`principles.aspect.${a}`]}</MenuItem>)}
     </TextField>
     <Stack direction="row" spacing={1}>
       <Button variant="contained" disabled={busy || !target} onClick={() => void run(aspect)}>{t['principles.runAspect']}</Button>

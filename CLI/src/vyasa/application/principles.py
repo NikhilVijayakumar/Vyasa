@@ -2,7 +2,7 @@
 
 Common and programming-language guidelines bind the frameworks; common, language and framework guidelines bind the apps, which may add their own.
 The drafts that ship with Vyasa (`data/guidelines/<scope>/<aspect>.md`) are version 1. Publishing adds a version (the AI team decides those).
-An app stays on version 1 until a director approves a move: an approved proposal in Dhi with lines `adopt <scope>/<aspect>@<n>`.
+An app takes the latest version the first time it is audited, without asking; after that it stays until a director approves a move: an approved proposal in Dhi with lines `adopt <scope>/<aspect>@<n>`.
 No repository is ever written to. A principle may name a framework's conformance rule, read where it lives.
 """
 from __future__ import annotations
@@ -228,12 +228,18 @@ def adopted(environ: Mapping[str, str], project_id: str) -> dict[str, int]:
     return found
 
 
+def _pins(environ: Mapping[str, str]) -> dict:
+    """project -> "scope/aspect" -> the version that repository first took on."""
+    text = _text(data_directory(environ) / "adoption.json")
+    return json.loads(text) if text else {}
+
+
 def _binding_fields(published: dict, moved: dict | None, scope_id: str, aspect: str) -> dict | None:
     """The version that binds: the latest, or for an app (`moved` is given) the one it has adopted."""
     history = _versions(published, scope_id, aspect)
     if not history:
         return None
-    number = len(history) if moved is None else min(moved.get(f"{scope_id}/{aspect}", 1), len(history))
+    number = len(history) if moved is None else min(moved.get(f"{scope_id}/{aspect}", len(history)), len(history))
     return {"version": number, "latest": len(history), **parse(history[number - 1])}
 
 
@@ -261,7 +267,10 @@ def get(environ: Mapping[str, str], scope_id: str, aspect: str) -> dict:
     text = history[-1] if history else ""
     scopes = _all(environ)
     scope = _scope(scopes, scope_id)
-    moved = adopted(environ, scope["repo"]) if scope["layer"] == "product" else None
+    moved = None
+    if scope["layer"] == "product":
+        approved, first = adopted(environ, scope["repo"]), _pins(environ).get(scope["repo"], {})
+        moved = first | {key: max(first.get(key, 1), number) for key, number in approved.items()}
     inherited = [{"name": s["name"], **found} for s in _binding(environ, scopes, scope)
                  if (found := _binding_fields(published, moved, s["id"], aspect))]
     return {"version": len(history), "hash": _hash(text), "fields": parse(text), "inherited": inherited}
@@ -419,7 +428,19 @@ def audit(environ: Mapping[str, str], project_id: str, aspect: str = "") -> dict
     idle, incomplete = set(report["notChecked"]), bool(report["skipped"] or report["truncated"])
 
     published, results, unlocked = _published(environ), [], []
-    moved = adopted(environ, project_id) if target["layer"] == "product" else None
+    moved = None
+    if target["layer"] == "product":  # the first audit takes each binding guideline at its latest version
+        pins = _pins(environ)
+        first = pins.setdefault(project_id, {})
+        for name in ASPECTS:
+            for source_id in binding:
+                if history := _versions(published, source_id, name):
+                    first.setdefault(f"{source_id}/{name}", len(history))
+        store = data_directory(environ) / "adoption.json"
+        store.parent.mkdir(parents=True, exist_ok=True)
+        store.write_text(json.dumps(pins, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+        approved = adopted(environ, project_id)
+        moved = first | {key: max(first.get(key, 1), number) for key, number in approved.items()}
     for name in [aspect] if aspect else ASPECTS:
         found = [(source, fields) for source_id, source in binding.items() if (fields := _binding_fields(published, moved, source_id, name))]
         if not found:
