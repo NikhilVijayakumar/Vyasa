@@ -65,7 +65,6 @@ export function productOwners(people: Employee[], repository: string): Owner[] {
   return owners.sort((a, b) => fits(a) - fits(b) || a.product.localeCompare(b.product));
 }
 
-export const HARNESSES: [string, string][] = [['lmstudio', 'Strata (local)'], ['opencode', 'OpenCode'], ['agy', 'Antigravity'], ['claude', 'Claude'], ['codex', 'Codex']];
 export const GROUPS = ['plan', 'work', 'qa', 'audit'] as const;
 export type Group = (typeof GROUPS)[number];
 
