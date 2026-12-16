@@ -3,6 +3,7 @@ import { useLanguage } from '@nikhilvijayakumar/prati';
 import {
   Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, LinearProgress, MenuItem, Paper, Stack, TextField, Typography
 } from '@mui/material';
+import { RunPanel } from '../workflow-run';
 import { backend, currentUser, hosted, studio, useLoad } from './api';
 import { ASSESSMENT, STACKS, duration, productOwners, progress, spent, teamOf, type Employee, type Run, type Task, type Workflow } from './model';
 
@@ -42,7 +43,7 @@ function Figure({ label, value }: { label: string; value: string }): React.JSX.E
   return <Box><Typography variant="h6">{value}</Typography><Typography variant="body2" color="text.secondary">{label}</Typography></Box>;
 }
 
-export function RepoWork({ id, name }: { id: string; name: string }): React.JSX.Element {
+export function RepoWork({ id, name, finished }: { id: string; name: string; finished?: React.ReactNode }): React.JSX.Element {
   const { literal: t } = useLanguage();
   const { data, error, loading, reload } = useLoad(() => loadRepository(id), [id]);
   const mine = useTimeSpent(id, data?.user, data?.view.seconds ?? 0);
@@ -53,6 +54,7 @@ export function RepoWork({ id, name }: { id: string; name: string }): React.JSX.
   const [detail, setDetail] = useState('');
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState('');
+  const [waiting, setWaiting] = useState(false);
 
   if (loading && !data) return <CircularProgress size={24} aria-label={t['common.loading']} />;
   if (error || !data) return <Alert severity="error" action={<Button onClick={reload}>{t['common.retry']}</Button>}>{error}</Alert>;
@@ -71,9 +73,10 @@ export function RepoWork({ id, name }: { id: string; name: string }): React.JSX.
     setBusy(true);
     setFailed('');
     try {
-      const made = await studio<{ projectId: string }>('repoWork', {
+      const made = await studio<{ projectId?: string }>('repoWork', {
         projectId: view.studioProject || undefined, name, divisionId, workflowId, productOwnerId: ownerId || undefined, title: title.trim(), description: `Repository: ${view.path}\n${detail.trim()}` });
-      if (made.projectId !== view.studioProject) await backend('vyasa:delivery-link', { id, studioProject: made.projectId });
+      setWaiting(!made.projectId); // no project yet: the start waits for a director in Dhi
+      if (made.projectId && made.projectId !== view.studioProject) await backend('vyasa:delivery-link', { id, studioProject: made.projectId });
       setStarting(false);
       reload();
     } catch (e) { setFailed((e as Error).message); }
@@ -89,6 +92,7 @@ export function RepoWork({ id, name }: { id: string; name: string }): React.JSX.
       </Stack>
       {failed && !starting && <Alert severity="error">{failed}</Alert>}
       {!hosted() && <Alert severity="info">{t['repo.needsChakra']}</Alert>}
+      {waiting && <Alert severity="info">{t['flows.approval']}</Alert>}
       {view.isFramework && <Alert severity="info">{t['repo.framework'].replace('{name}', view.isFramework)}</Alert>}
 
       <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" alignItems="center">
@@ -118,6 +122,8 @@ export function RepoWork({ id, name }: { id: string; name: string }): React.JSX.
         <Figure label={t['repo.yourTime']} value={duration(mine)} />
         <Figure label={t['repo.reviewTime']} value={t['repo.notTracked']} />
       </Stack>
+      {hosted() && view.studioProject && <RunPanel key={view.studioProject} projectId={view.studioProject} onChange={async () => reload()} />}
+      {hosted() && finished}
     </Stack>
 
     <Dialog open={starting} onClose={busy ? undefined : () => setStarting(false)} maxWidth="sm" fullWidth>

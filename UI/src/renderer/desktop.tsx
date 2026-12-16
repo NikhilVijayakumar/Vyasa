@@ -12,12 +12,9 @@ import { SkillsPanel } from './rules/SkillsPanel';
 import { WorkspaceBrief } from './rules/WorkspaceBrief';
 import { NewRepository } from './studio/NewRepository';
 import { Overall } from './studio/Overall';
-import { RepoWork } from './studio/RepoWork';
+import { RepoPage } from './repo-page';
 import { Products } from './products';
 import { Principles } from './principles';
-import { Workflows } from './workflows';
-import { Chat } from './chat';
-import { Proposals } from './proposals';
 import { useRuleQueue } from './rules/queue';
 import { DataTable, ThemeToggle, useLanguage, useTheme } from '@nikhilvijayakumar/prati';
 import {
@@ -80,7 +77,7 @@ function DataBlock({ title, data }: { title: string; data: unknown }): React.JSX
 export function Desktop(): React.JSX.Element {
   const { literal: t } = useLanguage();
   const themeContext = useTheme();
-  const [page, setPage] = useState<'products' | 'principles' | 'flows' | 'chat' | 'proposals' | 'workspaces' | 'work' | 'apps' | 'analysis' | 'settings'>('products');
+  const [page, setPage] = useState<'products' | 'principles' | 'workspaces' | 'work' | 'apps' | 'analysis' | 'settings'>('products');
   const [query, setQuery] = useState('');
   const [technology, setTechnology] = useState('');
   const [workspace, setWorkspace] = useState('');
@@ -231,7 +228,7 @@ export function Desktop(): React.JSX.Element {
 
   const noIndex = (message?: string): boolean => /not available|run a scan|no configuration file/i.test(message || '');
   const workspaces = workspaceState.data?.data?.workspaces || [];
-  const pageTitle: Record<string, string> = { products: 'nav.products', principles: 'nav.principles', flows: 'nav.flows', chat: 'nav.chat', proposals: 'nav.proposals', workspaces: 'nav.workspaces', work: 'nav.work', apps: 'nav.apps', analysis: 'nav.analysis', settings: 'nav.settings' };
+  const pageTitle: Record<string, string> = { products: 'nav.products', principles: 'nav.principles', workspaces: 'nav.workspaces', work: 'nav.work', apps: 'nav.apps', analysis: 'nav.analysis', settings: 'nav.settings' };
   // Any new terminal session (an agent from a project, or an app from Apps) moves the window to Work, where it runs.
   useEffect(() => on('terminal:opened', () => setPage('work')), []);
   const agentScope = selected && detail ? { projectId: selected, label: detail.display_name, checkouts: checkoutsState.data?.data?.checkouts || [] } : null;
@@ -262,7 +259,7 @@ export function Desktop(): React.JSX.Element {
         {selected && detail && <Stack spacing={2}>
           <Typography variant="h5">{detail.display_name}</Typography>
           {agentScope && <AgentBar scope={agentScope} />}
-          <RepoWork key={selected} id={selected} name={detail.display_name} />
+          <RepoPage key={selected} id={selected} name={detail.display_name} />
           {capabilities.project_activity && <Button onClick={() => { void markActivity(detail.activity === 'active' ? 'inactive' : 'active'); }}>{detail.activity === 'active' ? t['activity.markInactive'] : t['activity.markActive']}</Button>}
           {capabilities.project_activity && detail.activity_mark && <Button onClick={() => { void markActivity('auto'); }}>{t['dash.clearOverride']}</Button>}
           <Button variant="outlined" disabled={!projectScanSupported} onClick={() => setProjectScanOpen(true)}>{t['project.scan']}</Button>
@@ -303,9 +300,6 @@ export function Desktop(): React.JSX.Element {
       <List>
         <NavItem id="products" />
         <NavItem id="principles" />
-        <NavItem id="flows" />
-        <NavItem id="chat" />
-        <NavItem id="proposals" />
         <NavItem id="workspaces" />
         <NavItem id="work" />
         <NavItem id="apps" />
@@ -338,9 +332,6 @@ export function Desktop(): React.JSX.Element {
 
           {page === 'products' && <Products />}
           {page === 'principles' && <Principles />}
-          {page === 'flows' && <Workflows />}
-          {page === 'chat' && <Chat />}
-          {page === 'proposals' && <Proposals />}
           {page === 'workspaces' && wsDetail && workspace && ruleScreen && <RuleDetail root={workspace} ruleId={ruleScreen.id} onBack={() => setRuleScreen(null)} onChanged={() => setAnalysisRefresh((n) => n + 1)} />}
           {page === 'workspaces' && wsDetail && workspace && skillScreen && <SkillDetail root={workspace} skillId={skillScreen.id} onBack={() => setSkillScreen(null)} onChanged={() => setAnalysisRefresh((n) => n + 1)} />}
           {page === 'workspaces' && !ruleScreen && !skillScreen && (!wsDetail || !workspace ? <>

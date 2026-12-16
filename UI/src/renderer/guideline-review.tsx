@@ -2,12 +2,12 @@
 // each lead is given only their own guidelines, and only the publish step's named changes reach them, once.
 import React, { useState } from 'react';
 import { useLanguage } from '@nikhilvijayakumar/prati';
-import { Alert, Button, Card, CardContent, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Button, Card, CardContent, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { backend, hosted, studio, useLoad } from './studio/api';
 import { RunPanel, tasksOf, type FlowTask } from './workflow-run';
 
 const PROJECT = 'Vyasa Guidelines';
-const WORKFLOW = 'Guideline review';
+const WORKFLOWS = ['Guideline authoring', 'Guideline review'];
 const PUBLISH = 'Guidelines: publish new versions';
 const MARK = '\n\nYour guidelines (scope/aspect@version: principles):\n';
 
@@ -21,6 +21,7 @@ export function GuidelineReview(): React.JSX.Element {
   const status = useLoad(() => backend<Status>('vyasa:principle-review', {}), []);
   const project = useLoad(async () => (hosted() ? projectOf() : ''), []);
   const [notes, setNotes] = useState('');
+  const [WORKFLOW, setWorkflow] = useState(WORKFLOWS[0]!);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ severity: 'error' | 'info' | 'success'; text: string } | null>(null);
   const s = status.data;
@@ -75,6 +76,9 @@ export function GuidelineReview(): React.JSX.Element {
     {s && <Alert severity={s.due ? 'warning' : 'success'}>{!s.reviewed ? t['guideline.review.never'] : `${s.due ? t['guideline.review.due'] : t['guideline.review.ok']} ${s.reviewed}`}</Alert>}
     {message && <Alert severity={message.severity}>{message.text}</Alert>}
     {!hosted() ? <Alert severity="info">{t['guideline.review.hosted']}</Alert> : <>
+      <TextField select size="small" label={t['flows.workflow']} value={WORKFLOW} onChange={(e) => setWorkflow(e.target.value)} sx={{ maxWidth: 360 }}>
+        {WORKFLOWS.map((name) => <MenuItem key={name} value={name}>{name}</MenuItem>)}
+      </TextField>
       <TextField multiline minRows={2} size="small" label={t['guideline.review.notes']} value={notes} onChange={(e) => setNotes(e.target.value)} />
       <Button variant={s?.due ? 'contained' : 'outlined'} disabled={busy || !s} onClick={() => void start()} sx={{ alignSelf: 'flex-start' }}>{t['flows.start']}</Button>
       {project.data && <RunPanel key={project.data} projectId={project.data} onChange={async (tasks) => { await brief(project.data!); await changed(tasks); }} />}

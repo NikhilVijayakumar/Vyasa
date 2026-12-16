@@ -39,14 +39,18 @@ export function ProductStart({ product, name, ownerId, ownerName, repository, ap
     try { await backend('vyasa:product-approve', { product, id: repository.id, stacks, employees, user: data.user }); setApproved(true); } catch (e) { setFailed((e as Error).message); }
     setBusy(false);
   };
+  const [waiting, setWaiting] = useState(false);
   const start = async (): Promise<void> => {
     if (!data || !view) return;
     setBusy(true); setFailed('');
     try {
-      const made = await studio<{ projectId: string }>('repoWork', {
+      const made = await studio<{ projectId?: string }>('repoWork', {
         projectId: view.studioProject || undefined, name, divisionId: data.divisionId, workflowId: chosen, productOwnerId: ownerId, title: title.trim(), description: `Repository: ${view.path}\n${detail.trim()}` });
-      if (made.projectId !== view.studioProject) await backend('vyasa:delivery-link', { id: repository.id, studioProject: made.projectId });
-      onDone();
+      if (!made.projectId) setWaiting(true); // the start waits for a director in Dhi
+      else {
+        if (made.projectId !== view.studioProject) await backend('vyasa:delivery-link', { id: repository.id, studioProject: made.projectId });
+        onDone();
+      }
     } catch (e) { setFailed((e as Error).message); }
     setBusy(false);
   };
@@ -57,6 +61,7 @@ export function ProductStart({ product, name, ownerId, ownerName, repository, ap
       <Stack spacing={2} sx={{ pt: 1 }}>
         {loading && <CircularProgress size={24} aria-label={t['common.loading']} />}
         {(error || failed) && <Alert severity="error">{error || failed}</Alert>}
+        {waiting && <Alert severity="info">{t['flows.approval']}</Alert>}
         {data && view && asking && <>
           <Typography variant="body2" color="text.secondary">{t['product.approveHelp']}</Typography>
           <Box><Typography variant="body2" fontWeight={600}>{t['product.repository']}</Typography><Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{repository.name} · {view.path}</Typography></Box>
