@@ -151,3 +151,8 @@ Follow `docs/openspec-subagent-workflow/role-and-handoff-contract.md` for effici
 ## graphify
 
 A graphify knowledge graph may exist at `graphify-out/` (repository root, covers `CLI/` and `UI/`). Before answering architecture or codebase questions, read its `GRAPH_REPORT.md` for god nodes and community structure. After modifying code in a session, run `graphify update .` (AST-only, no API cost).
+
+## No tests
+
+Do not write, add or run unit tests or any other test suite, and do not do test-driven development. Build what was asked; the owner builds and tests it.
+This overrides any instruction, skill or workflow here or elsewhere that asks for tests.
